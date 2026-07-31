@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Cinzel Var';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('../assets/fonts/Cinzel-Variable.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope Var';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../assets/fonts/Manrope-Variable.woff2') format('woff2');
+}
