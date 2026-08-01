@@ -10,9 +10,17 @@ export interface FloorInfo {
   label: string | null
   /** Short text for the on-marker corner badge. Null for surface. */
   badge: string | null
+  /**
+   * Numeric floor position, only when there's real vertical ambiguity to
+   * resolve (a structure with 2+ known floors, or a non-zero z_level) — used
+   * by the floor selector (see FloorSelector.tsx) to filter markers down to
+   * one floor at a time. Null for surface and for single-floor interiors
+   * ('•' badge): nothing to disambiguate there, so those always stay shown.
+   */
+  ordinal: number | null
 }
 
-const SURFACE_INFO: FloorInfo = { key: SURFACE_KEY, label: null, badge: null }
+const SURFACE_INFO: FloorInfo = { key: SURFACE_KEY, label: null, badge: null, ordinal: null }
 
 /**
  * HoYoLAB's API has no floor *names* anywhere (checked /v3/map/info in full,
@@ -51,14 +59,14 @@ export function getFloorInfo(point: MapPoint, floorOrdinals: Map<number, number[
     const key = `g${group_id}:${floor_id}`
     if (floors.length > 1) {
       const ordinal = floors.indexOf(floor_id) + 1
-      return { key, label: `Étage ${ordinal}`, badge: String(ordinal) }
+      return { key, label: `Étage ${ordinal}`, badge: String(ordinal), ordinal }
     }
     // Only one known floor for this structure — "Étage 1" would misleadingly
     // imply a 2nd exists to switch to. Still worth flagging as non-surface.
-    return { key, label: 'Intérieur', badge: '•' }
+    return { key, label: 'Intérieur', badge: '•', ordinal: null }
   }
   if (point.z_level !== 0) {
-    return { key: `z${point.z_level}`, label: `Niveau ${point.z_level}`, badge: String(point.z_level) }
+    return { key: `z${point.z_level}`, label: `Niveau ${point.z_level}`, badge: String(point.z_level), ordinal: point.z_level }
   }
   return SURFACE_INFO
 }

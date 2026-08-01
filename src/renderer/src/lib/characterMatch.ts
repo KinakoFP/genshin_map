@@ -4,15 +4,15 @@ import { BOSS_MATERIAL_TO_ENEMY } from '../data/bossMaterialToEnemy'
 import characterCostsRaw from '../data/characterCosts.json'
 import type { CharacterEntry } from '../data/charactersData'
 
-interface CostEntry {
+export interface CostEntry {
   name: string
   count: number
 }
-interface CharacterCostRecord {
+export interface CharacterCostRecord {
   ascension: CostEntry[][] | null
   talent: CostEntry[][] | null
 }
-const CHARACTER_COSTS = characterCostsRaw as Record<string, CharacterCostRecord>
+export const CHARACTER_COSTS = characterCostsRaw as Record<string, CharacterCostRecord>
 
 function flattenByName(nodes: MapLabelNode[]): Map<string, MapLabelNode> {
   const map = new Map<string, MapLabelNode>()

@@ -3,8 +3,8 @@ import { RegionSelector } from './RegionSelector'
 
 export function RightCluster({
   areas,
+  currentMapId,
   onSelectRegion,
-  onSwitchMap,
   isOnSubmap,
   onReturnToTeyvat,
   interactive,
@@ -18,8 +18,8 @@ export function RightCluster({
   loading
 }: {
   areas: AreaLabel[]
+  currentMapId: number
   onSelectRegion: (area: AreaLabel) => void
-  onSwitchMap: (mapId: number) => void
   isOnSubmap: boolean
   onReturnToTeyvat: () => void
   interactive: boolean
@@ -36,8 +36,8 @@ export function RightCluster({
     <div className="right-cluster">
       <RegionSelector
         areas={areas}
+        currentMapId={currentMapId}
         onSelectRegion={onSelectRegion}
-        onSwitchMap={onSwitchMap}
         isOnSubmap={isOnSubmap}
         onReturnToTeyvat={onReturnToTeyvat}
       />

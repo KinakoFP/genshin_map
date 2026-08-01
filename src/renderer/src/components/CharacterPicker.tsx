@@ -17,13 +17,11 @@ const ELEMENT_COLOR: Record<string, string> = {
 export function CharacterPicker({
   selected,
   onSelect,
-  onClear,
-  onOpenCalculator
+  onClear
 }: {
   selected: CharacterEntry | null
   onSelect: (character: CharacterEntry) => void
   onClear?: () => void
-  onOpenCalculator?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -73,28 +71,6 @@ export function CharacterPicker({
               <span className="char-picker__trigger-name">{selected.name}</span>
               <span className="char-picker__trigger-element">{selected.element}</span>
             </span>
-            {onOpenCalculator && (
-              <span
-                className="char-picker__trigger-calc"
-                role="button"
-                title="Calculateur d'ascension et de talents"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onOpenCalculator()
-                }}
-              >
-                <svg viewBox="0 0 16 16" width="13" height="13">
-                  <rect x="2" y="1.5" width="12" height="13" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
-                  <line x1="2" y1="5" x2="14" y2="5" stroke="currentColor" strokeWidth="1.3" />
-                  <circle cx="4.7" cy="7.5" r="0.9" fill="currentColor" />
-                  <circle cx="8" cy="7.5" r="0.9" fill="currentColor" />
-                  <circle cx="11.3" cy="7.5" r="0.9" fill="currentColor" />
-                  <circle cx="4.7" cy="10.5" r="0.9" fill="currentColor" />
-                  <circle cx="8" cy="10.5" r="0.9" fill="currentColor" />
-                  <circle cx="11.3" cy="10.5" r="0.9" fill="currentColor" />
-                </svg>
-              </span>
-            )}
             {onClear && (
               <span
                 className="char-picker__trigger-clear"

@@ -17,7 +17,10 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
     fetchMapInfo(mapId, lang),
     fetchLabelTree(mapId, lang),
     fetchPointList(mapId, lang),
-    // Sub-maps (Enkanomiya, The Chasm depths...) have no nation breakdown of their own.
+    // get_area_pageLabel turns out to be global — it returns the same full
+    // area list (every Teyvat nation plus every sub-map jump point)
+    // regardless of which map_id it's queried with. .catch(() => []) is kept
+    // as a defensive fallback in case that ever isn't true for some map_id.
     fetchAreaLabels(mapId, lang).catch(() => [])
   ])
   const entry = { fetchedAt: Date.now(), mapInfo, labelTree, points, areas }

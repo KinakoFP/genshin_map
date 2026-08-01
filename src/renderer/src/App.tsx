@@ -3,6 +3,7 @@ import type L from 'leaflet'
 import { useMapData, LANG, type MapData } from './hooks/useMapData'
 import { useCollectedState } from './hooks/useCollectedState'
 import { useRouteTour } from './hooks/useRouteTour'
+import { useAllMapsData } from './hooks/useAllMapsData'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
 import { CornerBrackets } from './components/CornerBrackets'
@@ -13,11 +14,12 @@ import { ZoomRail } from './components/ZoomRail'
 import { AttributionChip } from './components/AttributionChip'
 import { WindowControls } from './components/WindowControls'
 import { RouteTourPanel } from './components/RouteTourPanel'
+import { FloorSelector } from './components/FloorSelector'
 import type { FlyTarget } from './components/FlyToController'
 import { areaToBounds, getEffectiveOrigin, pointsToBounds, type LatLngPair } from './lib/coordTransform'
 import { getAncestorIds, getFarmLabelIds } from './lib/characterMatch'
 import { splitWorldBosses } from './lib/labelTreeTransform'
-import { buildFloorOrdinals } from './lib/floors'
+import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
 import type { CharacterEntry } from './data/charactersData'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapPoint } from '../../shared/mapTypes'
 
@@ -39,6 +41,22 @@ export default function App() {
   const [pendingCharacter, setPendingCharacter] = useState<CharacterEntry | null>(null)
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null)
   const [contentBounds, setContentBounds] = useState<[LatLngPair, LatLngPair] | null>(null)
+  // An area the user picked whose bounds live on a different map (its
+  // `map_id`) than the one active when they picked it — e.g. selecting
+  // "Mondstadt" while on Enkanomiya. Resolved once that map's own data has
+  // actually loaded (see the effect below); see also handleSelectRegion.
+  const [pendingArea, setPendingArea] = useState<AreaLabel | null>(null)
+  // A label the user located that has no points on the current map — see
+  // handleLocateLabel — resolved once the target map (chosen from
+  // globalPointsByLabel) has actually loaded.
+  const [pendingLocate, setPendingLocate] = useState<{ mapId: number; labelId: number } | null>(null)
+  // null = every floor shown at once (default); see FloorSelector.tsx.
+  const [selectedFloor, setSelectedFloor] = useState<number | null>(null)
+
+  // Every map's points (Teyvat + every sub-map), loaded in the background —
+  // lets the sidebar count and locate labels game-wide instead of only on
+  // whichever map is currently open. See hooks/useAllMapsData.ts.
+  const { pointsByLabel: globalPointsByLabel } = useAllMapsData()
 
   useEffect(() => window.api.onFocusChange(setInteractive), [])
 
@@ -71,6 +89,25 @@ export default function App() {
   // floors (see routeGrouping.ts) — every floor renders at once, nothing is
   // filtered by it. See lib/floors.ts.
   const floorOrdinals = useMemo(() => buildFloorOrdinals(routePoints), [routePoints])
+
+  // Distinct floor numbers actually present among the currently checked
+  // categories — drives which tabs FloorSelector shows, and stays empty
+  // (hiding the selector) for categories with no multi-floor structures.
+  const visibleFloors = useMemo(() => {
+    const set = new Set<number>()
+    for (const point of routePoints) {
+      if (!visibleLabelIds.has(point.label_id)) continue
+      const ordinal = getFloorInfo(point, floorOrdinals).ordinal
+      if (ordinal !== null) set.add(ordinal)
+    }
+    return [...set].sort((a, b) => a - b)
+  }, [routePoints, visibleLabelIds, floorOrdinals])
+
+  // Drop the floor filter once it no longer applies — switching maps,
+  // clearing categories, or unchecking the last category that had that floor.
+  useEffect(() => {
+    if (selectedFloor !== null && !visibleFloors.includes(selectedFloor)) setSelectedFloor(null)
+  }, [selectedFloor, visibleFloors])
 
   const routeTour = useRouteTour({
     points: routePoints,
@@ -121,6 +158,29 @@ export default function App() {
     }
   }, [pendingCharacter, currentMapId, data, applyCharacterFarmList])
 
+  // Same pattern as pendingCharacter above: picking a region that lives on a
+  // different map (e.g. Mondstadt while on Enkanomiya, or vice versa) first
+  // switches to that area's own map, then flies there once its data loads.
+  useEffect(() => {
+    if (pendingArea && currentMapId === pendingArea.map_id && data && data.mapInfo.id === pendingArea.map_id) {
+      setFlyTarget({ bounds: areaToBounds(pendingArea, getEffectiveOrigin(data.mapInfo)) })
+      setPendingArea(null)
+    }
+  }, [pendingArea, currentMapId, data])
+
+  // Same pattern again, for handleLocateLabel's cross-map case: a label with
+  // no points on the map that was active when it was clicked (e.g. a boss
+  // only reachable inside Enkanomiya) switches map first, then flies once
+  // that map's own data has loaded.
+  useEffect(() => {
+    if (pendingLocate && currentMapId === pendingLocate.mapId && data && data.mapInfo.id === pendingLocate.mapId) {
+      const labelPoints = data.points.filter((p) => p.label_id === pendingLocate.labelId)
+      const bounds = pointsToBounds(labelPoints, getEffectiveOrigin(data.mapInfo))
+      if (bounds) setFlyTarget({ bounds })
+      setPendingLocate(null)
+    }
+  }, [pendingLocate, currentMapId, data])
+
   const resetToBaseView = useCallback(() => {
     setVisibleLabelIds(new Set())
     setExpandRequest(null)
@@ -145,20 +205,24 @@ export default function App() {
     [routeTour.activeLabelId, routeTour.start, routeTour.stop]
   )
 
+  // HoYoLAB's area list is global — every nation and every sub-map jump
+  // point, each tagged with the map_id its bounds actually belong to (see
+  // AreaLabel) — regardless of which map_id the list itself was fetched
+  // for. So one handler covers every case: flying within the current map
+  // (area.map_id matches), jumping from Teyvat into a sub-map, jumping back
+  // from a sub-map to Teyvat, or even sub-map to sub-map.
   const handleSelectRegion = useCallback(
     (area: AreaLabel) => {
       if (!data) return
-      setFlyTarget({ bounds: areaToBounds(area, getEffectiveOrigin(data.mapInfo)) })
+      if (area.map_id === currentMapId) {
+        setFlyTarget({ bounds: areaToBounds(area, getEffectiveOrigin(data.mapInfo)) })
+        return
+      }
+      routeTour.stop()
+      setPendingArea(area)
+      setCurrentMapId(area.map_id)
     },
-    [data]
-  )
-
-  const handleSwitchMap = useCallback(
-    (mapId: number) => {
-      resetToBaseView()
-      setCurrentMapId(mapId)
-    },
-    [resetToBaseView]
+    [data, currentMapId, routeTour.stop]
   )
 
   const handleReturnToTeyvat = useCallback(() => {
@@ -169,11 +233,28 @@ export default function App() {
   const handleLocateLabel = useCallback(
     (labelId: number) => {
       if (!data) return
-      const labelPoints = data.points.filter((p) => p.label_id === labelId)
-      const bounds = pointsToBounds(labelPoints, getEffectiveOrigin(data.mapInfo))
-      if (bounds) setFlyTarget({ bounds })
+      const localPoints = data.points.filter((p) => p.label_id === labelId)
+      // Make sure locating actually shows something: if this category isn't
+      // checked yet (or was only visible via a farm list scoped elsewhere),
+      // turn it on so the marker(s) render once we get there.
+      setVisibleLabelIds((prev) => (prev.has(labelId) ? prev : new Set(prev).add(labelId)))
+      if (localPoints.length > 0) {
+        const bounds = pointsToBounds(localPoints, getEffectiveOrigin(data.mapInfo))
+        if (bounds) setFlyTarget({ bounds })
+        return
+      }
+      // Nothing on the current map — e.g. a boss (like Yae Miko's) that only
+      // spawns inside Enkanomiya while we're looking at Teyvat. Find which
+      // other map actually has it and jump there.
+      const elsewhere = globalPointsByLabel.get(labelId)
+      if (!elsewhere || elsewhere.length === 0) return
+      const countByMap = new Map<number, number>()
+      for (const { mapId } of elsewhere) countByMap.set(mapId, (countByMap.get(mapId) ?? 0) + 1)
+      const [targetMapId] = [...countByMap.entries()].sort((a, b) => b[1] - a[1])[0]
+      setPendingLocate({ mapId: targetMapId, labelId })
+      setCurrentMapId(targetMapId)
     },
-    [data]
+    [data, globalPointsByLabel]
   )
 
   const handleSelectCharacter = useCallback(
@@ -233,6 +314,7 @@ export default function App() {
             flyTarget={flyTarget}
             currentTourGroup={currentTourGroup}
             floorOrdinals={floorOrdinals}
+            selectedFloor={selectedFloor}
             onMapReady={handleMapReady}
           />
         )}
@@ -249,7 +331,7 @@ export default function App() {
       {data && (
         <CategorySidebar
           labelTree={displayLabelTree}
-          points={data.points}
+          globalPointsByLabel={globalPointsByLabel}
           collected={collected}
           visibleLabelIds={visibleLabelIds}
           onChangeVisible={setVisibleLabelIds}
@@ -265,6 +347,8 @@ export default function App() {
         />
       )}
 
+      <FloorSelector floors={visibleFloors} selected={selectedFloor} onSelect={setSelectedFloor} />
+
       {routeTour.activeLabelId !== null && (
         <RouteTourPanel
           labelTree={displayLabelTree}
@@ -279,8 +363,8 @@ export default function App() {
 
       <RightCluster
         areas={availableAreas}
+        currentMapId={currentMapId}
         onSelectRegion={handleSelectRegion}
-        onSwitchMap={handleSwitchMap}
         isOnSubmap={currentMapId !== TEYVAT_MAP_ID}
         onReturnToTeyvat={handleReturnToTeyvat}
         interactive={interactive}

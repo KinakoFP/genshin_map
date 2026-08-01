@@ -82,7 +82,8 @@ export function MarkerLayer({
   collected,
   onToggleCollected,
   restrictToPointIds,
-  floorOrdinals
+  floorOrdinals,
+  selectedFloor
 }: {
   points: MapPoint[]
   labelTree: MapLabelNode[]
@@ -95,10 +96,14 @@ export function MarkerLayer({
    *  that label's points are held back until the tour advances to them. */
   restrictToPointIds?: { labelId: number; pointIds: Set<number> } | null
   /** group_id -> sorted floor_ids, from lib/floors.ts buildFloorOrdinals() —
-   *  used only to compute each point's floor badge, never to filter what's
-   *  shown: every floor of a checked category renders at once, distinguished
-   *  by the badge (see lib/iconCache.ts). */
+   *  used to compute each point's floor badge, and (together with
+   *  `selectedFloor`) to filter which floor's points are shown. */
   floorOrdinals: Map<number, number[]>
+  /** From FloorSelector: null shows every floor at once (default), a number
+   *  restricts rendering to points whose FloorInfo.ordinal matches — points
+   *  with no ordinal (surface, single-floor interiors) are unaffected either
+   *  way since there's no ambiguity to resolve for them. */
+  selectedFloor: number | null
 }): null {
   const map = useMap()
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null)
@@ -118,7 +123,11 @@ export function MarkerLayer({
   // mount and a likely contributor to general map sluggishness.
   useEffect(() => {
     const clusterGroup = L.markerClusterGroup({
-      maxClusterRadius: 70,
+      // Lower radius = clusters need less on-screen spread before they split
+      // apart, so groups break into individual markers earlier while zooming
+      // in (at a lower zoom level) instead of staying clumped until much
+      // closer in. Was 70.
+      maxClusterRadius: 18,
       // No disableClusteringAtZoom: that was forcing every marker to render
       // unclustered from zoom -2 on (almost the whole -4..4 range) — on a
       // dense category (e.g. "Bois", ~11k points) that's thousands of live,
@@ -164,8 +173,9 @@ export function MarkerLayer({
       const label = labelsById.get(labelId)
       for (const point of labelPoints) {
         if (restriction && !restriction.has(point.id)) continue
-        if (tracked.has(point.id)) continue
         const floorInfo = getFloorInfo(point, floorOrdinals)
+        if (selectedFloor !== null && floorInfo.ordinal !== null && floorInfo.ordinal !== selectedFloor) continue
+        if (tracked.has(point.id)) continue
         const [px, py] = gameToPixel(point.x_pos, point.y_pos, origin)
         const isCollected = collected.has(point.id)
         const marker: ClusterableMarker = L.marker(pixelToLatLng(px, py), {
@@ -183,7 +193,9 @@ export function MarkerLayer({
       const stillVisible = visibleLabelIds.has(entry.labelId)
       const restriction = restrictToPointIds?.labelId === entry.labelId ? restrictToPointIds.pointIds : null
       const stillInRestriction = !restriction || restriction.has(pointId)
-      if (!stillVisible || !stillInRestriction) {
+      const stillFloorMatches =
+        selectedFloor === null || entry.floorInfo.ordinal === null || entry.floorInfo.ordinal === selectedFloor
+      if (!stillVisible || !stillInRestriction || !stillFloorMatches) {
         toRemove.push(entry.marker)
         tracked.delete(pointId)
       }
@@ -191,7 +203,7 @@ export function MarkerLayer({
 
     if (toAdd.length) clusterGroup.addLayers(toAdd)
     if (toRemove.length) clusterGroup.removeLayers(toRemove)
-  }, [visibleLabelIds, pointsByLabel, labelsById, origin, collected, restrictToPointIds, floorOrdinals])
+  }, [visibleLabelIds, pointsByLabel, labelsById, origin, collected, restrictToPointIds, floorOrdinals, selectedFloor])
 
   // Collected state: swap the icon only on the marker(s) that actually changed.
   // Bounded by currently-tracked (visible-this-session) markers, not the full dataset.

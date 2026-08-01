@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import type { MapLabelNode, MapPoint } from '../../../shared/mapTypes'
+import type { MapLabelNode } from '../../../shared/mapTypes'
+import type { GlobalPoint } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
 import { getFarmLabelIds } from '../lib/characterMatch'
 
@@ -28,7 +29,7 @@ function findNodeById(nodes: MapLabelNode[], id: number): MapLabelNode | null {
 export function CharacterMaterialsPanel({
   character,
   labelTree,
-  points,
+  globalPointsByLabel,
   collected,
   visibleLabelIds,
   onChangeVisible,
@@ -39,7 +40,8 @@ export function CharacterMaterialsPanel({
 }: {
   character: CharacterEntry
   labelTree: MapLabelNode[]
-  points: MapPoint[]
+  /** label_id -> every point for it across every map — see hooks/useAllMapsData.ts. */
+  globalPointsByLabel: Map<number, GlobalPoint[]>
   collected: Set<number>
   visibleLabelIds: Set<number>
   onChangeVisible: (next: Set<number>) => void
@@ -54,9 +56,9 @@ export function CharacterMaterialsPanel({
     .map((id) => {
       const node = findNodeById(labelTree, id)
       if (!node) return null
-      const labelPoints = points.filter((p) => p.label_id === id)
-      const done = labelPoints.filter((p) => collected.has(p.id)).length
-      return { node, total: labelPoints.length, done }
+      const entries = globalPointsByLabel.get(id) ?? []
+      const done = entries.filter(({ point }) => collected.has(point.id)).length
+      return { node, total: entries.length, done }
     })
     .filter((r): r is { node: MapLabelNode; total: number; done: number } => r !== null)
 

@@ -44,6 +44,7 @@ export function MapView({
   flyTarget,
   currentTourGroup,
   floorOrdinals,
+  selectedFloor,
   onMapReady
 }: {
   mapData: MapData
@@ -54,6 +55,8 @@ export function MapView({
   /** The active farming tour's current group, if any — see useRouteTour. */
   currentTourGroup: { labelId: number; points: MapPoint[] } | null
   floorOrdinals: Map<number, number[]>
+  /** See FloorSelector.tsx — null shows every floor at once. */
+  selectedFloor: number | null
   onMapReady?: (map: L.Map, contentBounds: [LatLngPair, LatLngPair]) => void
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
@@ -132,6 +135,7 @@ export function MapView({
         onToggleCollected={onToggleCollected}
         restrictToPointIds={restrictToPointIds}
         floorOrdinals={floorOrdinals}
+        selectedFloor={selectedFloor}
       />
       <RouteLayer stops={routeStops} />
     </MapContainer>

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import type { MapLabelNode, MapPoint } from '../../../shared/mapTypes'
+import type { MapLabelNode } from '../../../shared/mapTypes'
+import type { GlobalPoint } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
 import { CharacterMaterialsPanel } from './CharacterMaterialsPanel'
 import { CharacterPicker } from './CharacterPicker'
 import { AscensionCalculator } from './AscensionCalculator'
+import { DomainToday } from './DomainToday'
 
 interface Progress {
   done: number
@@ -195,7 +197,7 @@ function CategoryGroup({
 
 export function CategorySidebar({
   labelTree,
-  points,
+  globalPointsByLabel,
   collected,
   visibleLabelIds,
   onChangeVisible,
@@ -210,7 +212,10 @@ export function CategorySidebar({
   onToggleRoute
 }: {
   labelTree: MapLabelNode[]
-  points: MapPoint[]
+  /** label_id -> every point for it across every map (Teyvat + sub-maps) —
+   *  see hooks/useAllMapsData.ts — so counts and "done" reflect the whole
+   *  game, not just whichever map is currently on screen. */
+  globalPointsByLabel: Map<number, GlobalPoint[]>
   collected: Set<number>
   visibleLabelIds: Set<number>
   onChangeVisible: (next: Set<number>) => void
@@ -227,7 +232,6 @@ export function CategorySidebar({
   const [query, setQuery] = useState('')
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [highlightIds, setHighlightIds] = useState<Set<number>>(new Set())
-  const [calculatorOpen, setCalculatorOpen] = useState(false)
 
   useEffect(() => {
     if (!expandRequest) return
@@ -240,25 +244,15 @@ export function CategorySidebar({
   const filtered = useMemo(() => filterTree(labelTree, query.trim()), [labelTree, query])
   const isSearching = query.trim().length > 0
 
-  const pointsByLabel = useMemo(() => {
-    const map = new Map<number, MapPoint[]>()
-    for (const p of points) {
-      const arr = map.get(p.label_id)
-      if (arr) arr.push(p)
-      else map.set(p.label_id, [p])
-    }
-    return map
-  }, [points])
-
   const leafProgress = useMemo(() => {
     const map = new Map<number, Progress>()
-    for (const [labelId, labelPoints] of pointsByLabel) {
+    for (const [labelId, entries] of globalPointsByLabel) {
       let done = 0
-      for (const p of labelPoints) if (collected.has(p.id)) done++
-      map.set(labelId, { done, total: labelPoints.length })
+      for (const { point } of entries) if (collected.has(point.id)) done++
+      map.set(labelId, { done, total: entries.length })
     }
     return map
-  }, [pointsByLabel, collected])
+  }, [globalPointsByLabel, collected])
 
   const overall = useMemo(() => {
     let done = 0
@@ -295,58 +289,65 @@ export function CategorySidebar({
           selected={selectedCharacter}
           onSelect={onSelectCharacter}
           onClear={selectedCharacter ? onClearCharacter : undefined}
-          onOpenCalculator={selectedCharacter ? () => setCalculatorOpen(true) : undefined}
         />
-        {calculatorOpen && selectedCharacter && (
-          <AscensionCalculator character={selectedCharacter} onClose={() => setCalculatorOpen(false)} />
-        )}
-        {selectedCharacter && (
-          <CharacterMaterialsPanel
-            character={selectedCharacter}
-            labelTree={labelTree}
-            points={points}
-            collected={collected}
-            visibleLabelIds={visibleLabelIds}
-            onChangeVisible={onChangeVisible}
-            onLocateLabel={onLocateLabel}
-            onResetLabel={onResetLabels}
-            routeLabelId={routeLabelId}
-            onToggleRoute={onToggleRoute}
-          />
-        )}
-        <div className="sidebar__search">
-          <svg viewBox="0 0 16 16" width="14" height="14" className="sidebar__search-icon">
-            <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M11 11 L15 15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Rechercher un objet..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <ul className="cat-tree">
-          {filtered.map((node) => (
-            <CategoryGroup
-              key={node.id}
-              node={node}
-              depth={0}
+        {selectedCharacter ? (
+          // Character mode: picking someone (here or from DomainToday) swaps
+          // the whole browse view below for their farm list + full cost
+          // breakdown, in place — leaving is the clear (×) button above,
+          // same spot it's always been, rather than a separate close control.
+          <>
+            <CharacterMaterialsPanel
+              character={selectedCharacter}
+              labelTree={labelTree}
+              globalPointsByLabel={globalPointsByLabel}
+              collected={collected}
               visibleLabelIds={visibleLabelIds}
-              expandedIds={expandedIds}
-              forceExpanded={isSearching}
-              leafProgress={leafProgress}
-              highlightIds={highlightIds}
+              onChangeVisible={onChangeVisible}
+              onLocateLabel={onLocateLabel}
+              onResetLabel={onResetLabels}
               routeLabelId={routeLabelId}
-              onToggle={handleToggle}
-              onToggleExpand={handleToggleExpand}
-              onReset={onResetLabels}
-              onLocate={onLocateLabel}
               onToggleRoute={onToggleRoute}
             />
-          ))}
-          {filtered.length === 0 && <li className="cat-empty">Aucun résultat pour « {query} »</li>}
-        </ul>
+            <AscensionCalculator key={selectedCharacter.name} character={selectedCharacter} />
+          </>
+        ) : (
+          <>
+            <DomainToday selectedCharacter={selectedCharacter} onSelectCharacter={onSelectCharacter} />
+            <div className="sidebar__search">
+              <svg viewBox="0 0 16 16" width="14" height="14" className="sidebar__search-icon">
+                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M11 11 L15 15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Rechercher un objet..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <ul className="cat-tree">
+              {filtered.map((node) => (
+                <CategoryGroup
+                  key={node.id}
+                  node={node}
+                  depth={0}
+                  visibleLabelIds={visibleLabelIds}
+                  expandedIds={expandedIds}
+                  forceExpanded={isSearching}
+                  leafProgress={leafProgress}
+                  highlightIds={highlightIds}
+                  routeLabelId={routeLabelId}
+                  onToggle={handleToggle}
+                  onToggleExpand={handleToggleExpand}
+                  onReset={onResetLabels}
+                  onLocate={onLocateLabel}
+                  onToggleRoute={onToggleRoute}
+                />
+              ))}
+              {filtered.length === 0 && <li className="cat-empty">Aucun résultat pour « {query} »</li>}
+            </ul>
+          </>
+        )}
         {overall.total > 0 && (
           <div className="sidebar__footer">
             <div className="sidebar__footer-label">

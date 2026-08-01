@@ -145,7 +145,14 @@ body,
   pointer-events: none;
 }
 .corner-bracket--tl {
-  top: 18px;
+  /* Sits below WindowControls (top:12..25px) instead of at the same 18px
+     inset as the other three corners — sharing that spot put the accent's
+     stroke right under the close/minimize dots. Any overlap with the
+     sidebar collapse handle's collapsed-state circle below (see
+     SidebarCollapseHandle) is harmless: the handle's z-index (6) is above
+     this bracket's (2), so the handle simply paints over the stroke rather
+     than crossing visibly through it. */
+  top: 30px;
   left: 18px;
   border-top: 2px solid oklch(0.75 0.12 55 / 0.8);
   border-left: 2px solid oklch(0.75 0.12 55 / 0.8);
@@ -243,8 +250,13 @@ body,
 .window-controls {
   position: absolute;
   z-index: 7;
-  top: 34px;
-  left: 30px;
+  /* left:26 lines up with the sidebar's own left edge/inset (.sidebar,
+     .sidebar-handle) instead of hugging the bare window corner — that read
+     as too tight against the corner-bracket accent below it (see
+     .corner-bracket--tl). top:12 keeps a clear ~5px gap above that accent's
+     top edge (30px). */
+  top: 12px;
+  left: 18px;
   display: flex;
   gap: 8px;
   /* Electron computes native drag regions separately from CSS paint order —
@@ -302,7 +314,7 @@ body,
   border-color: var(--hairline-strong);
 }
 .sidebar-handle.is-collapsed {
-  transform: translateX(-326px);
+  transform: translateX(-300px);
 }
 .sidebar-handle svg {
   transition: transform 0.32s var(--ease-float);
@@ -316,7 +328,7 @@ body,
 .sidebar {
   position: absolute;
   z-index: 5;
-  top: 26px;
+  top: 35px;
   bottom: 26px;
   left: 26px;
   width: 300px;
@@ -448,7 +460,6 @@ body,
   color: var(--text-tertiary);
 }
 
-.char-picker__trigger-calc,
 .char-picker__trigger-clear {
   display: grid;
   place-items: center;
@@ -460,115 +471,21 @@ body,
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.char-picker__trigger-calc:hover {
-  background: rgba(214, 178, 110, 0.15);
-  color: var(--gold-400);
-}
 .char-picker__trigger-clear:hover {
   background: rgba(224, 138, 107, 0.2);
   color: var(--danger);
 }
 
-/* ---------- Ascension/talent calculator ---------- */
+/* ---------- Ascension/talent calculator (inline in the sidebar) ---------- */
 
-.calc-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  animation: fadeSlideDown 0.15s var(--ease-out);
-  /* Full-screen overlay — always covers .app-drag-region's band, so its
-     level sliders/buttons need this or real clicks near the top get eaten
-     as a window-drag attempt instead. */
-  -webkit-app-region: no-drag;
-}
-
-.calc-modal {
-  width: 460px;
-  max-height: min(700px, 86vh);
-  display: flex;
-  flex-direction: column;
-  background: var(--glass-strong);
-  border: 1px solid color-mix(in srgb, var(--element-color) 45%, var(--hairline-strong));
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-panel), 0 0 0 1px color-mix(in srgb, var(--element-color) 12%, transparent);
-  overflow: hidden;
-}
-
-.calc-modal__header {
+.calc-inline {
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: var(--space-4);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--element-color) 16%, transparent), transparent 70%);
-  border-bottom: 1px solid var(--hairline-cool);
-}
-.calc-modal__avatar {
-  display: block;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  padding: 2px;
-  flex-shrink: 0;
-  background: conic-gradient(var(--element-color), color-mix(in srgb, var(--element-color) 40%, transparent), var(--element-color));
-  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--element-color) 55%, transparent);
-}
-.calc-modal__avatar img,
-.calc-modal__avatar .char-avatar-fallback {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--ink-900);
-  display: block;
-}
-.calc-modal__meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.calc-modal__title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 16px;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.calc-modal__element {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--element-color);
-}
-.calc-modal__close {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: none;
-  background: none;
-  color: var(--text-tertiary);
-  cursor: pointer;
-}
-.calc-modal__close:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
+  margin: 0 22px 16px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--element-color) 35%, var(--hairline-cool));
 }
 
-.calc-modal__body {
-  overflow-y: auto;
-  padding: var(--space-4);
+.calc-inline__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -1024,6 +941,109 @@ body,
   opacity: 1;
   background: rgba(143, 227, 211, 0.22);
   color: var(--teal-300);
+}
+
+/* ---------- Domain today (featured strip, above the category tree) ---------- */
+
+.domain-today {
+  flex-shrink: 0;
+  margin: 0 22px 16px;
+  padding: 12px 12px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, rgba(201, 161, 92, 0.14), rgba(201, 161, 92, 0.04));
+  border: 1px solid rgba(201, 161, 92, 0.35);
+}
+.domain-today__header {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.domain-today__icon {
+  color: var(--gold-500);
+  flex-shrink: 0;
+  align-self: center;
+}
+.domain-today__title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--gold-200);
+}
+.domain-today__day {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-500);
+}
+.domain-today__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px 8px;
+}
+.domain-today__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  min-width: 0;
+}
+.domain-today__avatar {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  line-height: 0;
+}
+.domain-today__avatar img,
+.domain-today__avatar .char-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-tile);
+  object-fit: cover;
+  background: var(--ink-900);
+  border: 2px solid var(--element-color, var(--hairline-strong));
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.domain-today__item:hover .domain-today__avatar img,
+.domain-today__item:hover .domain-today__avatar .char-avatar-fallback {
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--element-color) 60%, transparent);
+  transform: scale(1.05);
+}
+.domain-today__item.is-selected .domain-today__avatar img,
+.domain-today__item.is-selected .domain-today__avatar .char-avatar-fallback {
+  box-shadow: 0 0 0 2px var(--void), 0 0 0 4px var(--gold-500);
+}
+.domain-today__name {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.domain-today__avatar--more {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-tile);
+  background: rgba(201, 161, 92, 0.14);
+  border: 2px dashed rgba(201, 161, 92, 0.5);
+  color: var(--gold-400);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s;
+}
+.domain-today__item--more:hover .domain-today__avatar--more {
+  background: rgba(201, 161, 92, 0.22);
+  border-color: var(--gold-400);
 }
 
 /* ---------- Sidebar search (bottom-border only, no box) ---------- */
@@ -1711,6 +1731,51 @@ input[type='range'].teyvat-slider::-moz-range-thumb {
 .route-tour__btn--stop:hover:not(:disabled) {
   background: rgba(224, 138, 107, 0.2);
   color: var(--danger);
+}
+
+/* ---------- Floor selector ---------- */
+/* Same constrained band as .route-tour, stacked just above it (62 + panel
+   height + gap) so both can be visible together without overlapping. */
+.floor-select {
+  position: absolute;
+  z-index: 5;
+  bottom: 118px;
+  left: 352px;
+  right: 120px;
+  display: flex;
+  justify-content: center;
+  animation: float-in 0.3s ease both;
+}
+.floor-select__panel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-chip);
+  background: var(--glass-soft);
+  border: 1px solid var(--hairline-cool);
+  box-shadow: var(--shadow-float);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.floor-select__tab {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: calc(var(--radius-chip) - 4px);
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.floor-select__tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+.floor-select__tab.is-active {
+  background: var(--gold-500);
+  color: var(--ink-900);
 }
 
 /* ---------- State messages ---------- */

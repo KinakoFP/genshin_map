@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+import { useMemo, useState, type CSSProperties } from 'react'
 import type { CharacterEntry } from '../data/charactersData'
 import characterCostsRaw from '../data/characterCosts.json'
 import {
@@ -13,7 +12,6 @@ import {
   type CostCategory,
   type CharacterCostRecord
 } from '../lib/characterCost'
-import { CharacterAvatar } from './CharacterAvatar'
 
 const CHARACTER_COSTS = characterCostsRaw as Record<string, CharacterCostRecord>
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -178,21 +176,20 @@ function LevelRange({
   )
 }
 
-export function AscensionCalculator({ character, onClose }: { character: CharacterEntry; onClose: () => void }) {
+/**
+ * Rendered inline in the sidebar (see CategorySidebar.tsx) whenever a
+ * character is selected — not a popup: CharacterPicker's own header/clear
+ * button above it already covers the avatar/name/element display and the
+ * "leave this view" action, so there's no separate header or close button
+ * here anymore.
+ */
+export function AscensionCalculator({ character }: { character: CharacterEntry }) {
   const record = CHARACTER_COSTS[character.name]
   const elementColor = ELEMENT_COLOR[character.element] ?? '#c9a15c'
   const [ascendFrom, setAscendFrom] = useState(1)
   const [ascendTo, setAscendTo] = useState(90)
   const [talentFrom, setTalentFrom] = useState(1)
   const [talentTo, setTalentTo] = useState(10)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const ascensionCost = useMemo(
     () => (record?.ascension && ascendTo > ascendFrom ? sumAscensionByLevel(record.ascension, ascendFrom, ascendTo) : []),
@@ -207,91 +204,73 @@ export function AscensionCalculator({ character, onClose }: { character: Charact
   }, [record, talentFrom, talentTo])
   const total = useMemo(() => mergeCosts(ascensionCost, talentCost), [ascensionCost, talentCost])
 
-  return createPortal(
-    <div className="calc-backdrop" onClick={onClose}>
-      <div className="calc-modal" style={{ '--element-color': elementColor } as CSSProperties} onClick={(e) => e.stopPropagation()}>
-        <div className="calc-modal__header">
-          <span className="calc-modal__avatar">
-            <CharacterAvatar character={character} />
-          </span>
-          <span className="calc-modal__meta">
-            <span className="calc-modal__title">{character.name}</span>
-            <span className="calc-modal__element">{character.element}</span>
-          </span>
-          <button className="calc-modal__close" onClick={onClose} title="Fermer">
-            <svg viewBox="0 0 16 16" width="13" height="13">
-              <path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
+  return (
+    <div className="calc-inline" style={{ '--element-color': elementColor } as CSSProperties}>
+      {!record && <p className="calc-empty calc-empty--body">Aucune donnée de coût pour ce personnage.</p>}
 
-        {!record && <p className="calc-empty calc-empty--body">Aucune donnée de coût pour ce personnage.</p>}
+      {record && (
+        <div className="calc-inline__body">
+          <section className="calc-section">
+            <h3>Ascension</h3>
+            {record.ascension ? (
+              <>
+                <LevelRange
+                  label="Niveau de personnage"
+                  from={ascendFrom}
+                  to={ascendTo}
+                  onFromChange={setAscendFrom}
+                  onToChange={setAscendTo}
+                  min={1}
+                  max={90}
+                />
+                <div className="calc-ticks">
+                  {[1, ...ASCEND_LEVEL_THRESHOLDS, 90].map((lvl) => (
+                    <span key={lvl} className="calc-ticks__mark">
+                      {lvl}
+                    </span>
+                  ))}
+                </div>
+                <GroupedCostList items={ascensionCost} />
+              </>
+            ) : (
+              <p className="calc-empty">Indisponible pour ce personnage.</p>
+            )}
+          </section>
 
-        {record && (
-          <div className="calc-modal__body">
-            <section className="calc-section">
-              <h3>Ascension</h3>
-              {record.ascension ? (
-                <>
-                  <LevelRange
-                    label="Niveau de personnage"
-                    from={ascendFrom}
-                    to={ascendTo}
-                    onFromChange={setAscendFrom}
-                    onToChange={setAscendTo}
-                    min={1}
-                    max={90}
-                  />
-                  <div className="calc-ticks">
-                    {[1, ...ASCEND_LEVEL_THRESHOLDS, 90].map((lvl) => (
-                      <span key={lvl} className="calc-ticks__mark">
-                        {lvl}
-                      </span>
+          <section className="calc-section">
+            <h3>Talents (×3)</h3>
+            {!record.talent ? (
+              <p className="calc-empty">Indisponible pour le·la Voyageur·se (dépend de l'élément débloqué).</p>
+            ) : (
+              <>
+                <div className="calc-range">
+                  <select value={talentFrom} onChange={(e) => setTalentFrom(Number(e.target.value))}>
+                    {TALENT_LEVELS.map((lvl) => (
+                      <option key={lvl} value={lvl} disabled={lvl >= talentTo}>
+                        Nv. {lvl}
+                      </option>
                     ))}
-                  </div>
-                  <GroupedCostList items={ascensionCost} />
-                </>
-              ) : (
-                <p className="calc-empty">Indisponible pour ce personnage.</p>
-              )}
-            </section>
+                  </select>
+                  <span className="calc-range__arrow">→</span>
+                  <select value={talentTo} onChange={(e) => setTalentTo(Number(e.target.value))}>
+                    {TALENT_LEVELS.map((lvl) => (
+                      <option key={lvl} value={lvl} disabled={lvl <= talentFrom}>
+                        Nv. {lvl}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <GroupedCostList items={talentCost} />
+              </>
+            )}
+          </section>
 
-            <section className="calc-section">
-              <h3>Talents (×3)</h3>
-              {!record.talent ? (
-                <p className="calc-empty">Indisponible pour le·la Voyageur·se (dépend de l'élément débloqué).</p>
-              ) : (
-                <>
-                  <div className="calc-range">
-                    <select value={talentFrom} onChange={(e) => setTalentFrom(Number(e.target.value))}>
-                      {TALENT_LEVELS.map((lvl) => (
-                        <option key={lvl} value={lvl} disabled={lvl >= talentTo}>
-                          Nv. {lvl}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="calc-range__arrow">→</span>
-                    <select value={talentTo} onChange={(e) => setTalentTo(Number(e.target.value))}>
-                      {TALENT_LEVELS.map((lvl) => (
-                        <option key={lvl} value={lvl} disabled={lvl <= talentFrom}>
-                          Nv. {lvl}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <GroupedCostList items={talentCost} />
-                </>
-              )}
-            </section>
-
-            <section className="calc-section calc-section--total">
-              <h3>Total</h3>
-              <GroupedCostList items={total} />
-            </section>
-          </div>
-        )}
-      </div>
-    </div>,
-    document.body
+          <section className="calc-section calc-section--total">
+            <h3>Total</h3>
+            <GroupedCostList items={total} />
+          </section>
+        </div>
+      )}
+    </div>
   )
 }

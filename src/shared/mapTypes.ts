@@ -64,6 +64,14 @@ export interface AreaLabel {
   l_y: number
   r_x: number
   r_y: number
+  /**
+   * The map_id whose coordinate space l_x/l_y/r_x/r_y are defined in. The
+   * area list itself is global — fetching it for any map_id returns every
+   * Teyvat nation *and* every sub-map jump point (Enkanomiya, the Chasm
+   * depths...) — so this field is what actually tells you which map an
+   * entry belongs to, not which map_id you happened to query with.
+   */
+  map_id: number
 }
 
 export interface MapDataPayload {
