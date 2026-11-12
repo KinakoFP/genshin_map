@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import type { CharacterEntry } from '../data/charactersData'
-import characterCostsRaw from '../data/characterCosts.json'
+import { CHARACTER_COSTS, useCharacterDataVersion } from '../data/characterStore'
 import {
   sumAscensionByLevel,
   sumTalent,
@@ -9,11 +9,9 @@ import {
   categorizeCost,
   ASCEND_LEVEL_THRESHOLDS,
   type CostEntry,
-  type CostCategory,
-  type CharacterCostRecord
+  type CostCategory
 } from '../lib/characterCost'
 
-const CHARACTER_COSTS = characterCostsRaw as Record<string, CharacterCostRecord>
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 const ELEMENT_COLOR: Record<string, string> = {
@@ -184,7 +182,8 @@ function LevelRange({
  * here anymore.
  */
 export function AscensionCalculator({ character }: { character: CharacterEntry }) {
-  const record = CHARACTER_COSTS[character.name]
+  const dataVersion = useCharacterDataVersion()
+  const record = useMemo(() => CHARACTER_COSTS[character.name], [character.name, dataVersion])
   const elementColor = ELEMENT_COLOR[character.element] ?? '#c9a15c'
   const [ascendFrom, setAscendFrom] = useState(1)
   const [ascendTo, setAscendTo] = useState(90)

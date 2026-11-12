@@ -2046,6 +2046,471 @@
     ],
     "error": null
   },
+  "Alyosha": {
+    "name": "Alyosha",
+    "ascension": [
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 20000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104141,
+          "name": "Éclat d'améthyste vajrada",
+          "count": 1,
+          "rarity": 2,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 101276,
+          "name": "Floc-d'herbe",
+          "count": 3,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112149,
+          "name": "Graine chimérique",
+          "count": 3,
+          "rarity": 1,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 40000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104142,
+          "name": "Fragment d'améthyste vajrada",
+          "count": 3,
+          "rarity": 3,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113091,
+          "name": "Queue coupée du rôdeur céleste",
+          "count": 2,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101276,
+          "name": "Floc-d'herbe",
+          "count": 10,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112149,
+          "name": "Graine chimérique",
+          "count": 15,
+          "rarity": 1,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 60000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104142,
+          "name": "Fragment d'améthyste vajrada",
+          "count": 6,
+          "rarity": 3,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113091,
+          "name": "Queue coupée du rôdeur céleste",
+          "count": 4,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101276,
+          "name": "Floc-d'herbe",
+          "count": 20,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112150,
+          "name": "Noyau chimérique",
+          "count": 12,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 80000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104143,
+          "name": "Morceau d'améthyste vajrada",
+          "count": 3,
+          "rarity": 4,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113091,
+          "name": "Queue coupée du rôdeur céleste",
+          "count": 8,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101276,
+          "name": "Floc-d'herbe",
+          "count": 30,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112150,
+          "name": "Noyau chimérique",
+          "count": 18,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 100000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104143,
+          "name": "Morceau d'améthyste vajrada",
+          "count": 6,
+          "rarity": 4,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113091,
+          "name": "Queue coupée du rôdeur céleste",
+          "count": 12,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101276,
+          "name": "Floc-d'herbe",
+          "count": 45,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112151,
+          "name": "Cœur chimérique",
+          "count": 12,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 120000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104144,
+          "name": "Pierre d'améthyste vajrada",
+          "count": 6,
+          "rarity": 5,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113091,
+          "name": "Queue coupée du rôdeur céleste",
+          "count": 20,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101276,
+          "name": "Floc-d'herbe",
+          "count": 60,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112151,
+          "name": "Cœur chimérique",
+          "count": 24,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ]
+    ],
+    "talent": [
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 12500,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104368,
+          "name": "Enseignement de la Persévérance",
+          "count": 3,
+          "rarity": 2,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112149,
+          "name": "Graine chimérique",
+          "count": 6,
+          "rarity": 1,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 17500,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104369,
+          "name": "Guide de la Persévérance",
+          "count": 2,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112150,
+          "name": "Noyau chimérique",
+          "count": 3,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 25000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104369,
+          "name": "Guide de la Persévérance",
+          "count": 4,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112150,
+          "name": "Noyau chimérique",
+          "count": 4,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 30000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104369,
+          "name": "Guide de la Persévérance",
+          "count": 6,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112150,
+          "name": "Noyau chimérique",
+          "count": 6,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 37500,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104369,
+          "name": "Guide de la Persévérance",
+          "count": 9,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112150,
+          "name": "Noyau chimérique",
+          "count": 9,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 120000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104370,
+          "name": "Philosophie de la Persévérance",
+          "count": 4,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112151,
+          "name": "Cœur chimérique",
+          "count": 4,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113083,
+          "name": "Élixir de l'hérétique",
+          "count": 1,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 260000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104370,
+          "name": "Philosophie de la Persévérance",
+          "count": 6,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112151,
+          "name": "Cœur chimérique",
+          "count": 6,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113083,
+          "name": "Élixir de l'hérétique",
+          "count": 1,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 450000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104370,
+          "name": "Philosophie de la Persévérance",
+          "count": 12,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112151,
+          "name": "Cœur chimérique",
+          "count": 9,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113083,
+          "name": "Élixir de l'hérétique",
+          "count": 2,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 700000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104370,
+          "name": "Philosophie de la Persévérance",
+          "count": 16,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112151,
+          "name": "Cœur chimérique",
+          "count": 12,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113083,
+          "name": "Élixir de l'hérétique",
+          "count": 2,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 104319,
+          "name": "Couronne de la sagesse",
+          "count": 1,
+          "rarity": 5,
+          "typeText": "Matériau d'aptitude de personnage"
+        }
+      ]
+    ],
+    "error": null
+  },
   "Amber": {
     "name": "Amber",
     "ascension": [
@@ -37093,6 +37558,471 @@
         {
           "id": 113043,
           "name": "Cloche de daka",
+          "count": 2,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 104319,
+          "name": "Couronne de la sagesse",
+          "count": 1,
+          "rarity": 5,
+          "typeText": "Matériau d'aptitude de personnage"
+        }
+      ]
+    ],
+    "error": null
+  },
+  "Odette": {
+    "name": "Odette",
+    "ascension": [
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 20000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104161,
+          "name": "Éclat de jade shivada",
+          "count": 1,
+          "rarity": 2,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 101275,
+          "name": "Fleur de féegivre",
+          "count": 3,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112146,
+          "name": "Paillette éthérée",
+          "count": 3,
+          "rarity": 1,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 40000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104162,
+          "name": "Fragment de jade shivada",
+          "count": 3,
+          "rarity": 3,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113090,
+          "name": "Branche fleurie imbrûlable",
+          "count": 2,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101275,
+          "name": "Fleur de féegivre",
+          "count": 10,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112146,
+          "name": "Paillette éthérée",
+          "count": 15,
+          "rarity": 1,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 60000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104162,
+          "name": "Fragment de jade shivada",
+          "count": 6,
+          "rarity": 3,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113090,
+          "name": "Branche fleurie imbrûlable",
+          "count": 4,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101275,
+          "name": "Fleur de féegivre",
+          "count": 20,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112147,
+          "name": "Cristal éthéré",
+          "count": 12,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 80000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104163,
+          "name": "Morceau de jade shivada",
+          "count": 3,
+          "rarity": 4,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113090,
+          "name": "Branche fleurie imbrûlable",
+          "count": 8,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101275,
+          "name": "Fleur de féegivre",
+          "count": 30,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112147,
+          "name": "Cristal éthéré",
+          "count": 18,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 100000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104163,
+          "name": "Morceau de jade shivada",
+          "count": 6,
+          "rarity": 4,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113090,
+          "name": "Branche fleurie imbrûlable",
+          "count": 12,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101275,
+          "name": "Fleur de féegivre",
+          "count": 45,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112148,
+          "name": "Écaille éthérée",
+          "count": 12,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 120000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104164,
+          "name": "Pierre de jade shivada",
+          "count": 6,
+          "rarity": 5,
+          "typeText": "Matériau d'élévation de personnage"
+        },
+        {
+          "id": 113090,
+          "name": "Branche fleurie imbrûlable",
+          "count": 20,
+          "rarity": 4,
+          "typeText": "Matériau d'amélioration de personnage"
+        },
+        {
+          "id": 101275,
+          "name": "Fleur de féegivre",
+          "count": 60,
+          "rarity": null,
+          "typeText": "Produit de Snezhnaya"
+        },
+        {
+          "id": 112148,
+          "name": "Écaille éthérée",
+          "count": 24,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ]
+    ],
+    "talent": [
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 12500,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104365,
+          "name": "Enseignement de la Charité",
+          "count": 3,
+          "rarity": 2,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112146,
+          "name": "Paillette éthérée",
+          "count": 6,
+          "rarity": 1,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 17500,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104366,
+          "name": "Guide de la Charité",
+          "count": 2,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112147,
+          "name": "Cristal éthéré",
+          "count": 3,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 25000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104366,
+          "name": "Guide de la Charité",
+          "count": 4,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112147,
+          "name": "Cristal éthéré",
+          "count": 4,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 30000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104366,
+          "name": "Guide de la Charité",
+          "count": 6,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112147,
+          "name": "Cristal éthéré",
+          "count": 6,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 37500,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104366,
+          "name": "Guide de la Charité",
+          "count": 9,
+          "rarity": 3,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112147,
+          "name": "Cristal éthéré",
+          "count": 9,
+          "rarity": 2,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 120000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104367,
+          "name": "Philosophie de la Charité",
+          "count": 4,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112148,
+          "name": "Écaille éthérée",
+          "count": 4,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113088,
+          "name": "Branche flétrie et tordue",
+          "count": 1,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 260000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104367,
+          "name": "Philosophie de la Charité",
+          "count": 6,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112148,
+          "name": "Écaille éthérée",
+          "count": 6,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113088,
+          "name": "Branche flétrie et tordue",
+          "count": 1,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 450000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104367,
+          "name": "Philosophie de la Charité",
+          "count": 12,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112148,
+          "name": "Écaille éthérée",
+          "count": 9,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113088,
+          "name": "Branche flétrie et tordue",
+          "count": 2,
+          "rarity": 5,
+          "typeText": "Matériau d'amélioration de personnage"
+        }
+      ],
+      [
+        {
+          "id": 202,
+          "name": "Mora",
+          "count": 700000,
+          "rarity": null,
+          "typeText": "Monnaie"
+        },
+        {
+          "id": 104367,
+          "name": "Philosophie de la Charité",
+          "count": 16,
+          "rarity": 4,
+          "typeText": "Matériau d'aptitude de personnage"
+        },
+        {
+          "id": 112148,
+          "name": "Écaille éthérée",
+          "count": 12,
+          "rarity": 3,
+          "typeText": "Matériau d'amélioration de personnage et d'arme"
+        },
+        {
+          "id": 113088,
+          "name": "Branche flétrie et tordue",
           "count": 2,
           "rarity": 5,
           "typeText": "Matériau d'amélioration de personnage"
