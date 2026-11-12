@@ -3,6 +3,7 @@ import type L from 'leaflet'
 import { useMapData, LANG, type MapData } from './hooks/useMapData'
 import { useCollectedState } from './hooks/useCollectedState'
 import { useRouteTour } from './hooks/useRouteTour'
+import { refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
 import { useAllMapsData } from './hooks/useAllMapsData'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
@@ -27,6 +28,10 @@ const EMPTY_POINTS: MapPoint[] = []
 const ZERO_ORIGIN: [number, number] = [0, 0]
 
 export default function App() {
+  useCharacterDataVersion() // re-render children when fresh character data lands
+  useEffect(() => {
+    void refreshCharacterData()
+  }, [])
   const [currentMapId, setCurrentMapId] = useState(TEYVAT_MAP_ID)
   const { data, loading, error, refresh } = useMapData(currentMapId)
   const { collected, toggle, resetLabels } = useCollectedState()

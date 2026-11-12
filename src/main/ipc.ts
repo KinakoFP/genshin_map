@@ -2,6 +2,7 @@ import { app, ipcMain } from 'electron'
 import { fetchAreaLabels, fetchLabelTree, fetchMapInfo, fetchPointList, TEYVAT_MAP_ID } from './hoyolabApi'
 import { cacheStore, getCollectedIds, resetCollectedForLabels, toggleCollected } from './store'
 import { getTileOverrides, openTileOverridesDir, tileOverridesDir } from './tileOverrides'
+import { loadCharacterData } from './characterData'
 import type { OverlaySession } from './overlay'
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6 hours
@@ -32,6 +33,8 @@ export function registerIpcHandlers(overlay: OverlaySession): void {
   ipcMain.handle('map:getData', async (_event, lang: string, forceRefresh = false, mapId = TEYVAT_MAP_ID) => {
     return loadMapData(mapId, lang, forceRefresh)
   })
+
+  ipcMain.handle('characters:getData', (_event, forceRefresh = false) => loadCharacterData(forceRefresh))
 
   ipcMain.handle('collected:getAll', () => [...getCollectedIds()])
 

@@ -1,8 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { MapDataPayload } from '../shared/mapTypes'
+import type { CharacterDataPayload } from '../shared/characterTypes'
 
 const api = {
-  getMapData: (lang: string, forceRefresh = false, mapId?: number) =>
+  getMapData: (lang: string, forceRefresh = false, mapId?: number): Promise<MapDataPayload> =>
     ipcRenderer.invoke('map:getData', lang, forceRefresh, mapId),
+  getCharacterData: (forceRefresh = false): Promise<CharacterDataPayload> =>
+    ipcRenderer.invoke('characters:getData', forceRefresh),
   getCollected: (): Promise<number[]> => ipcRenderer.invoke('collected:getAll'),
   toggleCollected: (pointId: number): Promise<number[]> =>
     ipcRenderer.invoke('collected:toggle', pointId),

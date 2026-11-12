@@ -6,7 +6,7 @@ export function BrandEmblem() {
         <div className="brand-emblem__halo" />
       </div>
       <div className="brand-emblem__text">
-        <div className="brand-emblem__title">Skibidi toilet map</div>
+        <div className="brand-emblem__title">Genshin Map</div>
         <div className="brand-emblem__subtitle">EXPLORATION · TRACKER</div>
       </div>
     </div>

@@ -40,6 +40,14 @@
     "commonFamilyKey": "Coquille spectrale"
   },
   {
+    "name": "Alyosha",
+    "element": "Électro",
+    "rarity": 4,
+    "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6a7ba976/faa96b61235674d245e3134c4175f684.png",
+    "specialty": "Floc-d'herbe",
+    "commonFamilyKey": "Graine chimérique"
+  },
+  {
     "name": "Amber",
     "element": "Pyro",
     "rarity": 4,
@@ -648,6 +656,14 @@
     "commonFamilyKey": "Garde-main ancien"
   },
   {
+    "name": "Odette",
+    "element": "Cryo",
+    "rarity": 5,
+    "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6a7ba976/38c83cb1b5c605921b3d773d9e5dffc2.png",
+    "specialty": "Fleur de féegivre",
+    "commonFamilyKey": "Paillette éthérée"
+  },
+  {
     "name": "Ororon",
     "element": "Électro",
     "rarity": 4,
@@ -659,7 +675,7 @@
     "name": "Prune",
     "element": "Anémo",
     "rarity": 4,
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/character_icon/UI_AvatarIcon_Prune.png",
+    "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6a0cf98d/e1a65f12e336519381e38a4068d537d3.png",
     "specialty": "Glacelée d'hiver",
     "commonFamilyKey": "Insigne des Pilleurs"
   },

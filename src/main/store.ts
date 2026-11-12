@@ -1,5 +1,6 @@
 import Store from 'electron-store'
 import type { MapDataPayload, MapPoint } from '../shared/mapTypes'
+import type { CharacterDataPayload } from '../shared/characterTypes'
 
 interface CacheSchema {
   [key: string]: MapDataPayload
@@ -21,6 +22,8 @@ interface WindowSchema {
 }
 
 export const cacheStore = new Store<CacheSchema>({ name: 'map-cache' })
+
+export const characterStore = new Store<{ data?: CharacterDataPayload }>({ name: 'character-data' })
 
 export const collectedStore = new Store<CollectedSchema>({
   name: 'collected-points',

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { CHARACTERS, type CharacterEntry } from '../data/charactersData'
+import { useCharacterDataVersion } from '../data/characterStore'
 import { CharacterAvatar } from './CharacterAvatar'
 
 const ELEMENT_COLOR: Record<string, string> = {
@@ -51,6 +52,7 @@ export function CharacterPicker({
     return () => document.removeEventListener('mousedown', handleClick)
   }, [open])
 
+  useCharacterDataVersion()
   const filtered = CHARACTERS.filter((c) => c.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
 
   return (

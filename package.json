@@ -30,7 +30,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^33.2.1",
     "electron-vite": "^2.3.0",
-    "genshin-db": "^5.2.12",
+    "genshin-db": "^5.2.13",
     "typescript": "^5.7.2",
     "vite": "^5.4.11"
   }

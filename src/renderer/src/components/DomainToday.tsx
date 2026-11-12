@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { CHARACTERS, type CharacterEntry } from '../data/charactersData'
+import { useCharacterDataVersion } from '../data/characterStore'
 import { CharacterAvatar } from './CharacterAvatar'
 import { getCharactersFarmableToday, getTodayLabel } from '../lib/domainToday'
 
@@ -35,9 +36,10 @@ export function DomainToday({
   selectedCharacter: CharacterEntry | null
   onSelectCharacter: (character: CharacterEntry) => void
 }) {
+  const dataVersion = useCharacterDataVersion()
   const now = new Date()
   const dayIndex = now.getDay()
-  const farmable = useMemo(() => getCharactersFarmableToday(CHARACTERS, now), [dayIndex])
+  const farmable = useMemo(() => getCharactersFarmableToday(CHARACTERS, now), [dayIndex, dataVersion])
   const [expanded, setExpanded] = useState(false)
 
   if (farmable.length === 0) return null

@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TEYVAT_MAP_ID, type MapPoint } from '../../../shared/mapTypes'
-import { SUBMAP_ID_BY_AREA_NAME } from '../data/subMaps'
 import { LANG } from './useMapData'
-
-const ALL_MAP_IDS: number[] = [TEYVAT_MAP_ID, ...new Set(Object.values(SUBMAP_ID_BY_AREA_NAME))]
 
 export interface GlobalPoint {
   mapId: number
@@ -29,22 +26,34 @@ export function useAllMapsData(): {
   loaded: boolean
 } {
   const [byMap, setByMap] = useState<Map<number, MapPoint[]>>(new Map())
+  // Sub-map ids are discovered from the API (every area whose map_id isn't
+  // Teyvat is a sub-map jump point), so new sub-maps show up without a code
+  // change. `null` until the Teyvat payload (which carries the area list) is in.
+  const [expectedIds, setExpectedIds] = useState<number[] | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    for (const mapId of ALL_MAP_IDS) {
-      window.api
-        .getMapData(LANG, false, mapId)
-        .then((result) => {
-          if (cancelled) return
-          setByMap((prev) => {
-            const next = new Map(prev)
-            next.set(mapId, result.points)
-            return next
-          })
-        })
-        .catch(() => {})
+    const store = (mapId: number, points: MapPoint[]): void => {
+      if (cancelled) return
+      setByMap((prev) => new Map(prev).set(mapId, points))
     }
+    window.api
+      .getMapData(LANG, false, TEYVAT_MAP_ID)
+      .then((teyvat) => {
+        if (cancelled) return
+        store(TEYVAT_MAP_ID, teyvat.points)
+        const subIds = [...new Set(teyvat.areas.map((a) => a.map_id))].filter((id) => id !== TEYVAT_MAP_ID)
+        setExpectedIds([TEYVAT_MAP_ID, ...subIds])
+        for (const mapId of subIds) {
+          window.api
+            .getMapData(LANG, false, mapId)
+            .then((result) => store(mapId, result.points))
+            // A sub-map with no tiles yet (fetchMapInfo throws) is skipped,
+            // but still counted as settled so `loaded` can become true.
+            .catch(() => store(mapId, []))
+        }
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
@@ -63,7 +72,7 @@ export function useAllMapsData(): {
     return map
   }, [byMap])
 
-  const loaded = ALL_MAP_IDS.every((id) => byMap.has(id))
+  const loaded = expectedIds !== null && expectedIds.every((id) => byMap.has(id))
 
   return { pointsByLabel, loaded }
 }
