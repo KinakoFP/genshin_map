@@ -8,7 +8,10 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "start": "electron-vite preview"
+    "start": "electron-vite preview",
+    "dev:web": "vite --config vite.tauri.config.ts",
+    "build:web": "vite build --config vite.tauri.config.ts",
+    "tauri": "tauri"
   },
   "dependencies": {
     "electron-store": "^8.2.0",
@@ -22,6 +25,7 @@
     "electron-overlay-window": "^4.1.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
     "@types/leaflet": "^1.9.12",
     "@types/leaflet.markercluster": "^1.5.4",
     "@types/node": "^22.10.2",

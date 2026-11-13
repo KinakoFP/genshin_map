@@ -1,0 +1,106 @@
+//! HoYoLAB map API client + 6h on-disk cache (port of main/hoyolabApi.ts and
+//! loadMapData in main/ipc.ts). Payloads stay `serde_json::Value`: the shape is
+//! defined by shared/mapTypes.ts on the TS side, Rust only passes it through.
+use crate::store::{data_dir, now_ms, read_json, write_json};
+use serde_json::{json, Value};
+use std::sync::OnceLock;
+use tauri::AppHandle;
+
+pub const TEYVAT_MAP_ID: i64 = 2;
+const BASE_URL: &str = "https://sg-public-api.hoyolab.com/common/map_user/ys_obc";
+const CACHE_TTL_MS: u64 = 6 * 60 * 60 * 1000;
+
+pub fn client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder().user_agent("Mozilla/5.0").build().expect("http client")
+    })
+}
+
+async fn get(path: &str, params: Vec<(&'static str, String)>) -> Result<Value, String> {
+    let url = format!("{BASE_URL}{path}");
+    let res = client()
+        .get(&url)
+        .query(&[("app_sn", "ys_obc")])
+        .query(&params)
+        .send()
+        .await
+        .map_err(|e| format!("HoYoLAB API request failed: {e}"))?;
+    if !res.status().is_success() {
+        return Err(format!("HoYoLAB API request failed: {} {url}", res.status()));
+    }
+    let mut body: Value = res.json().await.map_err(|e| e.to_string())?;
+    if body["retcode"].as_i64() != Some(0) {
+        return Err(format!("HoYoLAB API error: {} {}", body["retcode"], body["message"]));
+    }
+    Ok(body["data"].take())
+}
+
+fn params(map_id: i64, lang: &str) -> Vec<(&'static str, String)> {
+    vec![("map_id", map_id.to_string()), ("lang", lang.to_string())]
+}
+
+async fn fetch_map_info(map_id: i64, lang: &str) -> Result<Value, String> {
+    let mut data = get("/v3/map/info", params(map_id, lang)).await?;
+    let mut info = data["info"].take();
+    let has_pyramid = info["detail_v2"]["map_version"].as_str().is_some_and(|s| !s.is_empty());
+    let detail = info["detail"].as_str().unwrap_or("").to_string();
+    if detail.is_empty() && !has_pyramid {
+        return Err(format!(
+            "\"{}\" n'a pas de tuiles disponibles sur cette carte (map_id={map_id}).",
+            info["name"].as_str().unwrap_or("?")
+        ));
+    }
+    let obj = info.as_object_mut().ok_or("unexpected map info shape")?;
+    if detail.is_empty() {
+        obj.remove("detail");
+    } else {
+        obj.insert("detail".into(), serde_json::from_str(&detail).map_err(|e| e.to_string())?);
+    }
+    Ok(info)
+}
+
+async fn fetch_label_tree(map_id: i64, lang: &str) -> Result<Value, String> {
+    Ok(get("/v2/map/label/tree", params(map_id, lang)).await?["tree"].take())
+}
+
+async fn fetch_point_list(map_id: i64, lang: &str) -> Result<Value, String> {
+    Ok(get("/v3/map/point/list", params(map_id, lang)).await?["point_list"].take())
+}
+
+/// Nation/area boxes + sub-map jump points, highest `sort` first.
+async fn fetch_area_labels(map_id: i64, lang: &str) -> Result<Value, String> {
+    let mut list = get("/v1/map/get_area_pageLabel", params(map_id, lang)).await?["list"].take();
+    if let Some(arr) = list.as_array_mut() {
+        arr.sort_by_key(|a| std::cmp::Reverse(a["sort"].as_i64().unwrap_or(0)));
+    }
+    Ok(list)
+}
+
+pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool) -> Result<Value, String> {
+    let path = data_dir(app).join("map-cache").join(format!("{map_id}_{lang}.json"));
+    if !force {
+        if let Some(cached) = read_json::<Value>(&path) {
+            let fetched = cached["fetchedAt"].as_u64().unwrap_or(0);
+            if now_ms().saturating_sub(fetched) < CACHE_TTL_MS {
+                return Ok(cached);
+            }
+        }
+    }
+    let (info, tree, points, areas) = futures::try_join!(
+        fetch_map_info(map_id, lang),
+        fetch_label_tree(map_id, lang),
+        fetch_point_list(map_id, lang),
+        // Global list (same for every map_id); a failure here shouldn't sink the map.
+        async { Ok(fetch_area_labels(map_id, lang).await.unwrap_or_else(|_| json!([]))) }
+    )?;
+    let entry = json!({
+        "fetchedAt": now_ms(),
+        "mapInfo": info,
+        "labelTree": tree,
+        "points": points,
+        "areas": areas,
+    });
+    let _ = write_json(&path, &entry);
+    Ok(entry)
+}
