@@ -6,6 +6,9 @@ import './styles/fonts.css'
 import './styles/theme.css'
 import './styles/index.css'
 import App from './App'
+import { installTauriApi } from './lib/tauriApi'
+
+installTauriApi()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

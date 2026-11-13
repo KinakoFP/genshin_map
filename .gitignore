@@ -24,3 +24,8 @@ Thumbs.db
 # Env
 .env
 .env.local
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/
+dist-tauri/
