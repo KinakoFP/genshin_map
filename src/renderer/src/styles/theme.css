@@ -1,53 +1,49 @@
 :root {
   color-scheme: dark;
 
-  /* Palette — "Carnet de Teyvat" floating chrome: night-glass panels, gold leaf
-     accents, cool teal for secondary emphasis. Kept dark & translucent throughout
-     since this sits on top of gameplay. Exact OKLCH values below are lifted verbatim
-     from the design_handoff_map_frame handoff (source of truth for this redesign). */
-  --void: #060a12;
-  /* Alpha bumped above the handoff's original values (0.6/0.65) — those assumed
-     a backdrop-filter blur softening whatever sits behind the panel. This app's
-     window is a real transparent always-on-top overlay over a running game, where
-     backdrop-filter is extremely expensive (continuous compositor resample of a
-     live 60fps scene) rather than the cheap one-off blur it is on a normal page,
-     so panels are flat translucent color with no blur — the extra opacity keeps
-     them legible over busy game footage without it. */
-  --glass: oklch(0.1 0.02 260 / 0.78);
-  --glass-strong: oklch(0.12 0.02 260 / 0.94);
-  --glass-soft: oklch(0.1 0.02 260 / 0.8);
-  --hairline: oklch(0.5 0.1 55 / 0.4);
-  --hairline-strong: oklch(0.6 0.1 55 / 0.8);
-  --hairline-cool: oklch(0.4 0.05 258 / 0.6);
+  /* Palette — "Verre arcanique": graphite glass panels, crisp near-white text,
+     a single mint accent for interactive state, warm amber reserved for
+     5★ / completion. Panels are flat translucent color, never backdrop-filter:
+     this window floats over a live 60fps game, where a blur would force a
+     continuous compositor resample of the scene behind it. */
+  --void: #0b0f14;
+  --glass: rgba(16, 21, 28, 0.84);
+  --glass-strong: rgba(16, 21, 28, 0.92);
+  --glass-solid: rgba(18, 24, 32, 0.97);
+  --surface-1: rgba(255, 255, 255, 0.04);
+  --surface-2: rgba(255, 255, 255, 0.07);
+  --surface-3: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
 
-  --gold-200: #f3ddab;
-  --gold-400: oklch(0.8 0.14 55);
-  --gold-500: oklch(0.78 0.13 55);
-  --gold-600: #a37f3f;
-  --gold-glow: oklch(0.78 0.13 55 / 0.35);
+  --accent: #7ee0c3;
+  --accent-strong: #3fae8e;
+  --accent-soft: rgba(126, 224, 195, 0.14);
+  --accent-line: rgba(126, 224, 195, 0.38);
+  --accent-ink: #bff3e3;
 
-  --teal-300: #8fe3d3;
-  --teal-500: #4fb8a6;
+  --warm: #ffc46b;
+  --warm-soft: rgba(255, 196, 107, 0.12);
+  --warm-ink: #ffe6bf;
 
-  /* Item rarity rings — the same 1-5★ color convention the game itself uses
-     for material/artifact borders, so the ascension calculator reads at a
-     glance instead of every icon looking equally weighted. */
-  --rarity-1: #8b8f96;
+  /* Item rarity — the same 1-5★ color convention the game uses for item
+     borders, so the calculator reads at a glance. */
+  --rarity-1: #8b97a3;
   --rarity-2: #6fbb6f;
   --rarity-3: #5b9fd9;
   --rarity-4: #b07fe0;
-  --rarity-5: var(--gold-500);
-  --rarity-none: var(--hairline-cool);
+  --rarity-5: var(--warm);
+  --rarity-none: var(--hairline-strong);
 
-  --ink-900: #060a12;
-  --text-primary: oklch(0.95 0.01 90);
-  --text-secondary: oklch(0.78 0.015 90);
-  --text-tertiary: oklch(0.5 0.02 90);
+  --ink-900: #0b0f14;
+  --text-primary: #eef2f6;
+  --text-secondary: #c5ced7;
+  --text-tertiary: #8b97a3;
 
-  --danger: #e08a6b;
+  --danger: #f08a74;
 
-  --font-display: 'Cinzel Var', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'Manrope Var', -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Segoe UI', sans-serif;
+  --font-body: 'Inter Variable', -apple-system, 'Segoe UI', sans-serif;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -56,18 +52,22 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-sm: 7px;
+  --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 14px;
+  --radius-panel: 18px;
   --radius-pill: 999px;
-  --radius-tile: 9px;
-  --radius-chip: 14px;
-  --radius-panel: 22px;
-  --radius-rail: 16px;
 
-  --shadow-panel: 0 30px 80px oklch(0 0 0 / 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-float: 0 20px 60px oklch(0 0 0 / 0.4);
+  --shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.4);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-float: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Shared layout metrics (px) — the top bar height and outer gutter every
+     floating panel is positioned from. */
+  --gutter: 16px;
+  --topbar-h: 48px;
+  --panel-top: calc(var(--gutter) + var(--topbar-h) + 12px);
+  --sidebar-w: 340px;
 }

@@ -1,5 +1,6 @@
-//! Runtime character/cost data from genshin-db's GitHub data files (port of
-//! main/characterData.ts). Cached 24h; the UI falls back to bundled JSON.
+//! Runtime character, cost, material-source and talent-domain data from
+//! genshin-db's GitHub data files (port of main/characterFetch.ts). Cached
+//! 24h; the UI falls back to the snapshot bundled at build time.
 use crate::{
     hoyolab::client,
     store::{data_dir, now_ms, read_json, write_json},
@@ -12,6 +13,7 @@ use tauri::AppHandle;
 
 const RAW: &str = "https://raw.githubusercontent.com/theBowja/genshin-db/main/src/data";
 const API_LIST: &str = "https://api.github.com/repos/theBowja/genshin-db/contents/src/data/French/characters";
+const API_DOMAINS: &str = "https://api.github.com/repos/theBowja/genshin-db/contents/src/data/French/domains";
 const CACHE_TTL_MS: u64 = 24 * 60 * 60 * 1000;
 const CONCURRENCY: usize = 16;
 const MORA_ID: i64 = 202;
@@ -39,9 +41,69 @@ struct RawCharacter {
 #[derive(Deserialize)]
 struct RawMaterial {
     #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
     rarity: Option<i64>,
     #[serde(default, rename = "typeText")]
     type_text: Option<String>,
+    #[serde(default)]
+    sources: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct RawReward {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct RawDomain {
+    #[serde(default, rename = "daysOfWeek")]
+    days_of_week: Vec<String>,
+    #[serde(default, rename = "rewardPreview")]
+    reward_preview: Vec<RawReward>,
+}
+
+fn weekday(day: &str) -> Option<u8> {
+    Some(match day {
+        "Dimanche" => 0,
+        "Lundi" => 1,
+        "Mardi" => 2,
+        "Mercredi" => 3,
+        "Jeudi" => 4,
+        "Vendredi" => 5,
+        "Samedi" => 6,
+        _ => return None,
+    })
+}
+
+/// Weekdays (0 = Sunday) each talent book ("Enseignement de ...") can be
+/// farmed, read from the talent-book domains ("Domaine de la maîtrise").
+async fn fetch_talent_book_days() -> Result<HashMap<String, Vec<u8>>, String> {
+    let listing: Vec<Value> = get_json(API_DOMAINS).await?;
+    let files: Vec<String> = listing
+        .iter()
+        .filter_map(|f| f["name"].as_str().map(String::from))
+        .filter(|n| n.starts_with("domainofmastery"))
+        .collect();
+    let domains: Vec<RawDomain> = stream::iter(files)
+        .map(|file| async move { get_json::<RawDomain>(&format!("{RAW}/French/domains/{file}")).await.ok() })
+        .buffer_unordered(CONCURRENCY)
+        .filter_map(|d| async move { d })
+        .collect()
+        .await;
+    let mut out = HashMap::new();
+    for d in domains {
+        let mut days: Vec<u8> = d.days_of_week.iter().filter_map(|x| weekday(x)).collect();
+        days.sort_unstable();
+        days.dedup();
+        if days.is_empty() {
+            continue;
+        }
+        for r in d.reward_preview.iter().filter(|r| r.name.starts_with("Enseignement ")) {
+            out.insert(r.name.clone(), days.clone());
+        }
+    }
+    Ok(out)
 }
 
 async fn get_json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
@@ -54,6 +116,23 @@ async fn get_json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String
 
 fn slug(english_name: &str) -> String {
     english_name.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect()
+}
+
+/// Accent-insensitive sort key, so "Émilie" sorts among the E's like the
+/// TypeScript fetcher's `localeCompare(…, 'fr')`.
+fn sort_key(name: &str) -> String {
+    name.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'à' | 'â' | 'ä' => 'a',
+            'ç' => 'c',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'î' | 'ï' => 'i',
+            'ô' | 'ö' => 'o',
+            'ù' | 'û' | 'ü' => 'u',
+            other => other,
+        })
+        .collect()
 }
 
 fn is_local_specialty(type_text: &str) -> bool {
@@ -89,7 +168,11 @@ async fn fetch_character_data() -> Result<Value, String> {
         .filter(|n| n.ends_with(".json") && !n.starts_with("manekin"))
         .collect();
 
-    let images: Value = get_json(&format!("{RAW}/image/characters.json")).await?;
+    let images_url = format!("{RAW}/image/characters.json");
+    let (images, talent_book_days) = futures::try_join!(
+        get_json::<Value>(&images_url),
+        fetch_talent_book_days(),
+    )?;
 
     let per_file: Vec<PerFile> = stream::iter(files)
         .map(|file| async move {
@@ -111,10 +194,14 @@ async fn fetch_character_data() -> Result<Value, String> {
     // Material meta lives in per-material files named after the English slug;
     // English and French cost lists share ids and order.
     let mut slug_by_id: HashMap<i64, String> = HashMap::new();
+    // English name per French material name: fallback for map labels whose
+    // French translation differs from genshin-db's.
+    let mut english_names: HashMap<String, String> = HashMap::new();
     let mut add_slugs = |fr: &Option<Costs>, en: &Option<Costs>| {
         for (phase, list) in fr.iter().flatten() {
             for (i, m) in list.iter().enumerate() {
                 if let Some(en_name) = en.as_ref().and_then(|c| c.get(phase)).and_then(|l| l.get(i)) {
+                    english_names.entry(m.name.clone()).or_insert_with(|| en_name.name.clone());
                     slug_by_id.entry(m.id).or_insert_with(|| slug(&en_name.name));
                 }
             }
@@ -139,16 +226,29 @@ async fn fetch_character_data() -> Result<Value, String> {
         add_slugs(fr, en);
     }
 
-    let mut meta: HashMap<i64, Meta> = stream::iter(slug_by_id.into_iter().filter(|(id, _)| *id != MORA_ID))
+    let materials: Vec<(i64, Option<RawMaterial>)> = stream::iter(slug_by_id.into_iter().filter(|(id, _)| *id != MORA_ID))
         .map(|(id, s)| async move {
-            let m = get_json::<RawMaterial>(&format!("{RAW}/French/materials/{s}.json")).await.ok();
-            (id, (m.as_ref().and_then(|m| m.rarity), m.and_then(|m| m.type_text)))
+            (id, get_json::<RawMaterial>(&format!("{RAW}/French/materials/{s}.json")).await.ok())
         })
         .buffer_unordered(CONCURRENCY)
-        .collect::<Vec<_>>()
-        .await
-        .into_iter()
-        .collect();
+        .collect()
+        .await;
+    let mut meta: HashMap<i64, Meta> = HashMap::new();
+    // genshin-db "sources" per material, e.g. "Butin d'Opritchniki Fatui": the
+    // UI matches them against map enemies (lib/farmSources.ts).
+    let mut material_sources: HashMap<String, Vec<String>> = HashMap::new();
+    for (id, m) in materials {
+        let Some(m) = m else {
+            meta.insert(id, (None, None));
+            continue;
+        };
+        if let Some(name) = &m.name {
+            if !m.sources.is_empty() {
+                material_sources.insert(name.clone(), m.sources.clone());
+            }
+        }
+        meta.insert(id, (m.rarity, m.type_text));
+    }
     meta.insert(MORA_ID, (None, Some("Monnaie".into())));
 
     let mut characters: Vec<(String, Value)> = Vec::new();
@@ -163,7 +263,7 @@ async fn fetch_character_data() -> Result<Value, String> {
         let specialty = name_where(&is_local_specialty);
         let family = name_where(&|t| t == "Matériau d'amélioration de personnage et d'arme");
         characters.push((
-            p.fr.name.to_lowercase(),
+            sort_key(&p.fr.name),
             json!({
                 "name": p.fr.name,
                 "element": p.fr.element_text.clone().unwrap_or_else(|| "Aucun".into()),
@@ -181,6 +281,9 @@ async fn fetch_character_data() -> Result<Value, String> {
         "fetchedAt": now_ms(),
         "characters": characters.into_iter().map(|c| c.1).collect::<Vec<_>>(),
         "costs": costs,
+        "materialSources": material_sources,
+        "talentBookDays": talent_book_days,
+        "englishNames": english_names,
     }))
 }
 
@@ -205,5 +308,22 @@ pub async fn load_character_data(app: &AppHandle, force: bool) -> Result<Value, 
         }
         // Stale data beats nothing when offline.
         Err(e) => cached.ok_or(e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Network test, run on demand: `cargo test -- --ignored fetches_character_data`.
+    /// Writes the payload to $CHARACTER_DATA_OUT when set, to diff against the
+    /// TypeScript fetcher's snapshot (src/renderer/src/data/characterData.json).
+    #[test]
+    #[ignore]
+    fn fetches_character_data() {
+        let data = tauri::async_runtime::block_on(super::fetch_character_data()).expect("fetch");
+        assert!(data["characters"].as_array().is_some_and(|c| c.len() > 100));
+        assert!(data["talentBookDays"].as_object().is_some_and(|d| d.len() >= 20));
+        if let Ok(path) = std::env::var("CHARACTER_DATA_OUT") {
+            std::fs::write(path, serde_json::to_vec(&data).unwrap()).unwrap();
+        }
     }
 }

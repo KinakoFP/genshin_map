@@ -44,6 +44,9 @@ export interface MapLabelNode {
   depth: number
   point_count: number
   children: MapLabelNode[]
+  /** English label name, added by the backend (same ids in every language):
+   *  fallback when French names differ between HoYoLAB and genshin-db. */
+  name_en?: string
 }
 
 export interface MapPoint {

@@ -1,45 +1,21 @@
-import { CHARACTER_COSTS } from './characterMatch'
-import { TALENT_BOOK_DAY_GROUP, type DomainDayGroup } from '../data/talentDomains'
+import { CHARACTER_COSTS, TALENT_BOOK_DAYS } from '../data/characterStore'
 import type { CharacterEntry } from '../data/charactersData'
 
-const TEACHING_PREFIXES = ["Enseignement de l'", 'Enseignement de la ', 'Enseignement du ', 'Enseignement des ']
-
 /**
- * A character's talent-book family (e.g. "Poésie", "Résistance"), read off
- * the first tier of their generated talent cost table — same source
- * (characterCosts.json) characterMatch.ts already reads for boss materials.
- * Null for characters with no normal talent-book cost at all (Travelers,
- * anyone missing from the generated table).
+ * A character's lowest-tier talent book ("Enseignement de la Poésie"), read
+ * off the first step of their talent cost table. Its farming days come from
+ * genshin-db's domain data (TALENT_BOOK_DAYS), so new nations need no code.
+ * Null for characters with no talent-book cost (Travelers).
  */
-function getTalentBookFamily(characterName: string): string | null {
+function getTalentBook(characterName: string): string | null {
   const firstTier = CHARACTER_COSTS[characterName]?.talent?.[0]
-  if (!firstTier) return null
-  for (const prefix of TEACHING_PREFIXES) {
-    const material = firstTier.find((m) => m.name.startsWith(prefix))
-    if (material) return material.name.slice(prefix.length)
-  }
-  return null
+  return firstTier?.find((m) => m.name.startsWith('Enseignement '))?.name ?? null
 }
 
 const DAY_LABELS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
 export function getTodayLabel(date: Date = new Date()): string {
   return DAY_LABELS[date.getDay()]
-}
-
-function getDayGroup(date: Date): DomainDayGroup | 'sunday' {
-  switch (date.getDay()) {
-    case 0:
-      return 'sunday'
-    case 1:
-    case 4:
-      return 'mon_thu'
-    case 2:
-    case 5:
-      return 'tue_fri'
-    default:
-      return 'wed_sat'
-  }
 }
 
 /**
@@ -51,13 +27,11 @@ export function getCharactersFarmableToday(
   characters: CharacterEntry[],
   date: Date = new Date()
 ): CharacterEntry[] {
-  const group = getDayGroup(date)
+  const today = date.getDay()
   return characters
     .filter((character) => {
-      const family = getTalentBookFamily(character.name)
-      const familyGroup = family ? TALENT_BOOK_DAY_GROUP[family] : undefined
-      if (!familyGroup) return false
-      return group === 'sunday' || familyGroup === group
+      const book = getTalentBook(character.name)
+      return book ? (TALENT_BOOK_DAYS[book]?.includes(today) ?? false) : false
     })
     .sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name))
 }

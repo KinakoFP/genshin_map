@@ -4,6 +4,7 @@ import { cacheStore, getCollectedIds, resetCollectedForLabels, toggleCollected }
 import { getTileOverrides, openTileOverridesDir, tileOverridesDir } from './tileOverrides'
 import { loadCharacterData } from './characterData'
 import type { OverlaySession } from './overlay'
+import type { MapLabelNode } from '../shared/mapTypes'
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6 hours
 
@@ -24,6 +25,24 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
     // as a defensive fallback in case that ever isn't true for some map_id.
     fetchAreaLabels(mapId, lang).catch(() => [])
   ])
+  // Label ids are shared across languages: tag each node with its English
+  // name, used to match items whose French name differs from genshin-db's.
+  if (lang !== 'en-us') {
+    const english = await fetchLabelTree(mapId, 'en-us').catch(() => [] as MapLabelNode[])
+    const enById = new Map<number, string>()
+    const collect = (nodes: MapLabelNode[]): void =>
+      nodes.forEach((n) => {
+        enById.set(n.id, n.name)
+        collect(n.children)
+      })
+    collect(english)
+    const tag = (nodes: MapLabelNode[]): void =>
+      nodes.forEach((n) => {
+        n.name_en = enById.get(n.id)
+        tag(n.children)
+      })
+    tag(labelTree)
+  }
   const entry = { fetchedAt: Date.now(), mapInfo, labelTree, points, areas }
   cacheStore.set(cacheKey, entry)
   return entry

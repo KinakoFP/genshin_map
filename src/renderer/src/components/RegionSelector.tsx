@@ -23,8 +23,8 @@ export function RegionSelector({
   onReturnToTeyvat: () => void
 }) {
   return (
-    <div className="region-select">
-      <svg viewBox="0 0 16 16" width="14" height="14">
+    <label className="region-select">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
         <path
           d="M8 1.5c-2.6 0-4.7 2-4.7 4.6C3.3 9.5 8 14.5 8 14.5s4.7-5 4.7-8.4C12.7 3.5 10.6 1.5 8 1.5Z"
           fill="none"
@@ -34,6 +34,7 @@ export function RegionSelector({
         <circle cx="8" cy="6.1" r="1.6" fill="currentColor" />
       </svg>
       <select
+        aria-label="Aller à une région"
         defaultValue=""
         onChange={(e) => {
           const value = e.target.value
@@ -56,6 +57,6 @@ export function RegionSelector({
           </option>
         ))}
       </select>
-    </div>
+    </label>
   )
 }

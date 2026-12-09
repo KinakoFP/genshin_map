@@ -87,13 +87,22 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
             }
         }
     }
-    let (info, tree, points, areas) = futures::try_join!(
+    let (info, mut tree, points, areas) = futures::try_join!(
         fetch_map_info(map_id, lang),
         fetch_label_tree(map_id, lang),
         fetch_point_list(map_id, lang),
         // Global list (same for every map_id); a failure here shouldn't sink the map.
         async { Ok(fetch_area_labels(map_id, lang).await.unwrap_or_else(|_| json!([]))) }
     )?;
+    // Label ids are shared across languages: tag each node with its English
+    // name, used to match items whose French name differs from genshin-db's.
+    if lang != "en-us" {
+        if let Ok(english) = fetch_label_tree(map_id, "en-us").await {
+            let mut en_by_id = std::collections::HashMap::new();
+            collect_names(&english, &mut en_by_id);
+            tag_english(&mut tree, &en_by_id);
+        }
+    }
     let entry = json!({
         "fetchedAt": now_ms(),
         "mapInfo": info,
@@ -103,4 +112,22 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
     });
     let _ = write_json(&path, &entry);
     Ok(entry)
+}
+
+fn collect_names(nodes: &Value, out: &mut std::collections::HashMap<i64, String>) {
+    for n in nodes.as_array().into_iter().flatten() {
+        if let (Some(id), Some(name)) = (n["id"].as_i64(), n["name"].as_str()) {
+            out.insert(id, name.to_string());
+        }
+        collect_names(&n["children"], out);
+    }
+}
+
+fn tag_english(nodes: &mut Value, en_by_id: &std::collections::HashMap<i64, String>) {
+    for n in nodes.as_array_mut().into_iter().flatten() {
+        if let Some(name) = n["id"].as_i64().and_then(|id| en_by_id.get(&id)) {
+            n["name_en"] = Value::String(name.clone());
+        }
+        tag_english(&mut n["children"], en_by_id);
+    }
 }

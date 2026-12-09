@@ -30,4 +30,11 @@ export interface CharacterDataPayload {
   fetchedAt: number
   characters: CharacterEntry[]
   costs: Record<string, CharacterCostRecord>
+  /** genshin-db "sources" per material (French name), e.g. ["Butin d'Opritchniki Fatui", ...]. */
+  materialSources: Record<string, string[]>
+  /** Weekdays (0 = Sunday) each talent book ("Enseignement de ...") can be farmed. */
+  talentBookDays: Record<string, number[]>
+  /** English name per material (French name key): fallback for matching map
+   *  labels whose French translation differs from genshin-db's. */
+  englishNames: Record<string, string>
 }
