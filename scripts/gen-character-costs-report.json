@@ -1,0 +1,1434 @@
+[
+  {
+    "name": "Aether",
+    "ascensionBossMaterial": null,
+    "talentBossMaterial": null,
+    "ascensionBossSources": null,
+    "talentBossSources": null,
+    "talentDataUnavailable": true
+  },
+  {
+    "name": "Aino",
+    "ascensionBossMaterial": "Moule d'estampage kuuvahkique de précision",
+    "talentBossMaterial": "Plume soyeuse",
+    "ascensionBossSources": [
+      "Butin de Canard à torgnoles (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Albedo",
+    "ascensionBossMaterial": "Pilier de basalte",
+    "talentBossMaterial": "Corne de Monoceros Caeli",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Géo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Alhaitham",
+    "ascensionBossMaterial": "Pseudo-étamines",
+    "talentBossMaterial": "Miroir de mushin",
+    "ascensionBossSources": [
+      "Butin de Wenut de Setekh (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Aloy",
+    "ascensionBossMaterial": "Fleur cristalline",
+    "talentBossMaterial": "Moment en fusion",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Cryo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Alyosha",
+    "ascensionBossMaterial": "Queue coupée du rôdeur céleste",
+    "talentBossMaterial": "Élixir de l'hérétique",
+    "ascensionBossSources": [
+      "Butin de Lion ailé chimérique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Amber",
+    "ascensionBossMaterial": "Graine de feu",
+    "talentBossMaterial": "Souffle de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Arbre enflammé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Arataki Itto",
+    "ascensionBossMaterial": "Régalia de faille",
+    "talentBossMaterial": "Cœur de cendre",
+    "ascensionBossSources": [
+      "Butin de Loup alpha doré (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Arlecchino",
+    "ascensionBossMaterial": "Fragment d'une mélodie dorée",
+    "talentBossMaterial": "Bougie vacillante",
+    "ascensionBossSources": [
+      "Butin de Légat golem (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Baizhu",
+    "ascensionBossMaterial": "Anneau de sombreur éternelle",
+    "talentBossMaterial": "Fougère du monde luxuriant",
+    "ascensionBossSources": [
+      "Butin de Lustrateur inique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Barbara",
+    "ascensionBossMaterial": "Cœur d'eau pure",
+    "talentBossMaterial": "Vertèbre de Borée",
+    "ascensionBossSources": [
+      "Butin d'Océanide (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Beidou",
+    "ascensionBossMaterial": "Prisme d'éclair",
+    "talentBossMaterial": "Souffle de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Électro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Bennett",
+    "ascensionBossMaterial": "Graine de feu",
+    "talentBossMaterial": "Plume de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Arbre enflammé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Candace",
+    "ascensionBossMaterial": "Tétraèdre de lumière",
+    "talentBossMaterial": "Larmes de la divinité calamiteuse",
+    "ascensionBossSources": [
+      "Butin d'Algorithme de semi-intransition matriciaire d'observation en néo-réseau (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Charlotte",
+    "ascensionBossMaterial": "« Appareil Tourbillon »",
+    "talentBossMaterial": "Ficelle de soie sans lumière",
+    "ascensionBossSources": [
+      "Butin de Générateur de champ expérimental (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Chasca",
+    "ascensionBossMaterial": "Regard enchevêtrant",
+    "talentBossMaterial": "Plume soyeuse",
+    "ascensionBossSources": [
+      "Butin de Papille obombrée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Chevreuse",
+    "ascensionBossMaterial": "Corne fontemarine",
+    "talentBossMaterial": "Œil de tourbillon sans lumière",
+    "ascensionBossSources": [
+      "Butin d'Hippocampe perlé millénaire (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Chiori",
+    "ascensionBossMaterial": "Engrenage artificié de rechange : Coppelia",
+    "talentBossMaterial": "Ficelle de soie sans lumière",
+    "ascensionBossSources": [
+      "Butin de Suite cryolienne (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Chongyun",
+    "ascensionBossMaterial": "Duramen de glace",
+    "talentBossMaterial": "Souffle de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Arbre congelé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Citlali",
+    "ascensionBossMaterial": "Talisman d'une terre mystérieuse",
+    "talentBossMaterial": "Verdict négatif",
+    "ascensionBossSources": [
+      "Butin de Spiritoratrice excentrique isolée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Clorinde",
+    "ascensionBossMaterial": "Corne fontemarine",
+    "talentBossMaterial": "Constambre",
+    "ascensionBossSources": [
+      "Butin d'Hippocampe perlé millénaire (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Collei",
+    "ascensionBossMaterial": "Bec crochu majestueux",
+    "talentBossMaterial": "Larmes de la divinité calamiteuse",
+    "ascensionBossSources": [
+      "Butin de Champieffroi panaché (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Columbina",
+    "ascensionBossMaterial": "Corne radieuse",
+    "talentBossMaterial": "Masque du médecin vertueux",
+    "ascensionBossSources": [
+      "Butin de Herra de la nuit glaciale (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Cyno",
+    "ascensionBossMaterial": "Fruit du tonnerre",
+    "talentBossMaterial": "Mudra du général maléfique",
+    "ascensionBossSources": [
+      "Butin d'Arbre foudroyé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Dahlia",
+    "ascensionBossMaterial": "Accumulateur d'air de source secrète",
+    "talentBossMaterial": "Plume érodée",
+    "ascensionBossSources": [
+      "Butin d'Automates de source secrète « Surveillant » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Dehya",
+    "ascensionBossMaterial": "Tétraèdre de lumière",
+    "talentBossMaterial": "Fils de marionnette",
+    "ascensionBossSources": [
+      "Butin d'Algorithme de semi-intransition matriciaire d'observation en néo-réseau (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Diluc",
+    "ascensionBossMaterial": "Graine de feu",
+    "talentBossMaterial": "Plume de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Arbre enflammé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Diona",
+    "ascensionBossMaterial": "Duramen de glace",
+    "talentBossMaterial": "Fragment du démon",
+    "ascensionBossSources": [
+      "Butin d'Arbre congelé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Dori",
+    "ascensionBossMaterial": "Fruit du tonnerre",
+    "talentBossMaterial": "Branche de jade cramoisi",
+    "ascensionBossSources": [
+      "Butin d'Arbre foudroyé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Durin",
+    "ascensionBossMaterial": "Noyau kuuvahkique militaire de type cyclique",
+    "talentBossMaterial": "Rayon érodé",
+    "ascensionBossSources": [
+      "Butin de Croiseur terrestre super-lourd « Forteresse mécanisée » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Émilie",
+    "ascensionBossMaterial": "Fragment d'une mélodie dorée",
+    "talentBossMaterial": "Plume soyeuse",
+    "ascensionBossSources": [
+      "Butin de Légat golem (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Escoffier",
+    "ascensionBossMaterial": "Accumulateur d'air de source secrète",
+    "talentBossMaterial": "Corne érodée",
+    "ascensionBossSources": [
+      "Butin d'Automates de source secrète « Surveillant » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Eula",
+    "ascensionBossMaterial": "Fleur cristalline",
+    "talentBossMaterial": "Couronne du roi-dragon",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Cryo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Faruzan",
+    "ascensionBossMaterial": "Tétraèdre de lumière",
+    "talentBossMaterial": "Fils de marionnette",
+    "ascensionBossSources": [
+      "Butin d'Algorithme de semi-intransition matriciaire d'observation en néo-réseau (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Fischl",
+    "ascensionBossMaterial": "Prisme d'éclair",
+    "talentBossMaterial": "Esprit de Borée",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Électro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Flins",
+    "ascensionBossMaterial": "Moule d'estampage kuuvahkique de précision",
+    "talentBossMaterial": "Échantillon ascensionné : Dame",
+    "ascensionBossSources": [
+      "Butin de Canard à torgnoles (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Fréminet",
+    "ascensionBossMaterial": "Engrenage artificié de rechange : Coppelius",
+    "talentBossMaterial": "Fougère du monde luxuriant",
+    "ascensionBossSources": [
+      "Butin de Suite cryolienne (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Furina",
+    "ascensionBossMaterial": "Eau n'ayant pas transcendé",
+    "talentBossMaterial": "Masse sans lumière",
+    "ascensionBossSources": [
+      "Butin de Tulpa Hydro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Gaming",
+    "ascensionBossMaterial": "Résolution de l'empereur",
+    "talentBossMaterial": "Masse sans lumière",
+    "ascensionBossSources": [
+      "Butin d'Empereur du feu ferreux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Ganyu",
+    "ascensionBossMaterial": "Duramen de glace",
+    "talentBossMaterial": "Ombre du guerrier",
+    "ascensionBossSources": [
+      "Butin d'Arbre congelé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Gorou",
+    "ascensionBossMaterial": "Cœur perpétuel",
+    "talentBossMaterial": "Moment en fusion",
+    "ascensionBossSources": [
+      "Butin de Matrice mécanique perpétuelle (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Hu Tao",
+    "ascensionBossMaterial": "Jade juvénile",
+    "talentBossMaterial": "Fragment du démon",
+    "ascensionBossSources": [
+      "Butin de Géosaure antique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Iansan",
+    "ascensionBossMaterial": "Regard enchevêtrant",
+    "talentBossMaterial": "Verdict négatif",
+    "ascensionBossSources": [
+      "Butin de Papille obombrée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Ifa",
+    "ascensionBossMaterial": "Noyau inerte de statue",
+    "talentBossMaterial": "Échantillon ascensionné : Tour",
+    "ascensionBossSources": [
+      "Butin de Statue de dragon de lave (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Illuga",
+    "ascensionBossMaterial": "Noyau kuuvahkique militaire de type cyclique",
+    "talentBossMaterial": "Corne érodée",
+    "ascensionBossSources": [
+      "Butin de Croiseur terrestre super-lourd « Forteresse mécanisée » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Ineffa",
+    "ascensionBossMaterial": "Accumulateur d'air de source secrète",
+    "talentBossMaterial": "Rayon érodé",
+    "ascensionBossSources": [
+      "Butin d'Automates de source secrète « Surveillant » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Jahoda",
+    "ascensionBossMaterial": "Plume-écaille luminifère",
+    "talentBossMaterial": "Échantillon ascensionné : Cavalier",
+    "ascensionBossSources": [
+      "Butin de Lunillon radieux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Jean",
+    "ascensionBossMaterial": "Graine d'ouragan",
+    "talentBossMaterial": "Plume de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Anémo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kachina",
+    "ascensionBossMaterial": "Flamboigrenade surmûre",
+    "talentBossMaterial": "Bougie vacillante",
+    "ascensionBossSources": [
+      "Butin de Roi yumkasaure glouton de la montagne (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kaedehara Kazuha",
+    "ascensionBossMaterial": "Mécanisme oni",
+    "talentBossMaterial": "Écaille dorée",
+    "ascensionBossSources": [
+      "Butin de Lame oni (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kaeya",
+    "ascensionBossMaterial": "Duramen de glace",
+    "talentBossMaterial": "Esprit de Borée",
+    "ascensionBossSources": [
+      "Butin d'Arbre congelé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kamisato Ayaka",
+    "ascensionBossMaterial": "Cœur perpétuel",
+    "talentBossMaterial": "Branche de jade cramoisi",
+    "ascensionBossSources": [
+      "Butin de Matrice mécanique perpétuelle (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kamisato Ayato",
+    "ascensionBossMaterial": "Rosée du rejet",
+    "talentBossMaterial": "Mudra du général maléfique",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Hydro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kaveh",
+    "ascensionBossMaterial": "Liane d'oblitération",
+    "talentBossMaterial": "Floraison première de l'oasis",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Dendro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Keqing",
+    "ascensionBossMaterial": "Prisme d'éclair",
+    "talentBossMaterial": "Vertèbre de Borée",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Électro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kinich",
+    "ascensionBossMaterial": "Flamboigrenade surmûre",
+    "talentBossMaterial": "Verdict négatif",
+    "ascensionBossSources": [
+      "Butin de Roi yumkasaure glouton de la montagne (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kirara",
+    "ascensionBossMaterial": "Anneau de sombreur éternelle",
+    "talentBossMaterial": "Constambre",
+    "ascensionBossSources": [
+      "Butin de Lustrateur inique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Klee",
+    "ascensionBossMaterial": "Graine de feu",
+    "talentBossMaterial": "Vertèbre de Borée",
+    "ascensionBossSources": [
+      "Butin d'Arbre enflammé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kujou Sara",
+    "ascensionBossMaterial": "Perles tempestives",
+    "talentBossMaterial": "Cœur de cendre",
+    "ascensionBossSources": [
+      "Butin de Manifestation du tonnerre (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Kuki Shinobu",
+    "ascensionBossMaterial": "Croc runique",
+    "talentBossMaterial": "Larmes de la divinité calamiteuse",
+    "ascensionBossSources": [
+      "Butin de Serpent des ruines (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Lan Yan",
+    "ascensionBossMaterial": "Noyau source aux motifs dorés secrets",
+    "talentBossMaterial": "Rayon érodé",
+    "ascensionBossSources": [
+      "Butin d'Automates de source secrète « Configurateur » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Lauma",
+    "ascensionBossMaterial": "Plume-écaille luminifère",
+    "talentBossMaterial": "Plume érodée",
+    "ascensionBossSources": [
+      "Butin de Lunillon radieux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Layla",
+    "ascensionBossMaterial": "Calibre perpétuel",
+    "talentBossMaterial": "Miroir de mushin",
+    "ascensionBossSources": [
+      "Butin de Dragon cataclysmique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Linnea",
+    "ascensionBossMaterial": "Plume de veilleur déchu",
+    "talentBossMaterial": "Élixir de l'hérétique",
+    "ascensionBossSources": [
+      "Butin de Veilleur « Veille déchue » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Lisa",
+    "ascensionBossMaterial": "Prisme d'éclair",
+    "talentBossMaterial": "Griffe de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Électro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Lohen",
+    "ascensionBossMaterial": "Queue coupée prismatique",
+    "talentBossMaterial": "Échantillon ascensionné : Cavalier",
+    "ascensionBossSources": [
+      "Butin de Lunigecko radieux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Lumine",
+    "ascensionBossMaterial": null,
+    "talentBossMaterial": null,
+    "ascensionBossSources": null,
+    "talentBossSources": null,
+    "talentDataUnavailable": true
+  },
+  {
+    "name": "Lynette",
+    "ascensionBossMaterial": "Engrenage artificié de rechange : Coppelia",
+    "talentBossMaterial": "Constambre",
+    "ascensionBossSources": [
+      "Butin de Suite cryolienne (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Lyney",
+    "ascensionBossMaterial": "Résolution de l'empereur",
+    "talentBossMaterial": "Floraison première de l'oasis",
+    "ascensionBossSources": [
+      "Butin d'Empereur du feu ferreux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Mavuika",
+    "ascensionBossMaterial": "Noyau source aux motifs dorés secrets",
+    "talentBossMaterial": "Corne érodée",
+    "ascensionBossSources": [
+      "Butin d'Automates de source secrète « Configurateur » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Mika",
+    "ascensionBossMaterial": "Pseudo-étamines",
+    "talentBossMaterial": "Miroir de mushin",
+    "ascensionBossSources": [
+      "Butin de Wenut de Setekh (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Mona",
+    "ascensionBossMaterial": "Cœur d'eau pure",
+    "talentBossMaterial": "Vertèbre de Borée",
+    "ascensionBossSources": [
+      "Butin d'Océanide (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Mualani",
+    "ascensionBossMaterial": "Marque de bénédiction liante",
+    "talentBossMaterial": "Masse sans lumière",
+    "ascensionBossSources": [
+      "Butin de Tyran qucusaure de flamme dorée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Nahida",
+    "ascensionBossMaterial": "Liane d'oblitération",
+    "talentBossMaterial": "Fils de marionnette",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Dendro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Navia",
+    "ascensionBossMaterial": "Engrenage artificié de rechange : Coppelius",
+    "talentBossMaterial": "Ficelle de soie sans lumière",
+    "ascensionBossSources": [
+      "Butin de Suite cryolienne (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Nefer",
+    "ascensionBossMaterial": "Corne radieuse",
+    "talentBossMaterial": "Échantillon ascensionné : Tour",
+    "ascensionBossSources": [
+      "Butin de Herra de la nuit glaciale (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Neuvillette",
+    "ascensionBossMaterial": "Corne fontemarine",
+    "talentBossMaterial": "Constambre",
+    "ascensionBossSources": [
+      "Butin d'Hippocampe perlé millénaire (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Nicole",
+    "ascensionBossMaterial": "Reste flétri de l'aile du cauchemar",
+    "talentBossMaterial": "Résine contrefaite",
+    "ascensionBossSources": [
+      "Butin de Seigneur chuchoteur de cauchemars des fonds cachés (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Nilou",
+    "ascensionBossMaterial": "Calibre perpétuel",
+    "talentBossMaterial": "Larmes de la divinité calamiteuse",
+    "ascensionBossSources": [
+      "Butin de Dragon cataclysmique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Ningguang",
+    "ascensionBossMaterial": "Pilier de basalte",
+    "talentBossMaterial": "Esprit de Borée",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Géo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Noëlle",
+    "ascensionBossMaterial": "Pilier de basalte",
+    "talentBossMaterial": "Griffe de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Géo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Nomade",
+    "ascensionBossMaterial": "Calibre perpétuel",
+    "talentBossMaterial": "Cloche de daka",
+    "ascensionBossSources": [
+      "Butin de Dragon cataclysmique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Odette",
+    "ascensionBossMaterial": "Branche fleurie imbrûlable",
+    "talentBossMaterial": "Branche flétrie et tordue",
+    "ascensionBossSources": [
+      "Butin de Structure immortelle (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Ororon",
+    "ascensionBossMaterial": "Marque de bénédiction liante",
+    "talentBossMaterial": "Ficelle de soie sans lumière",
+    "ascensionBossSources": [
+      "Butin de Tyran qucusaure de flamme dorée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Prune",
+    "ascensionBossMaterial": "Corne radieuse",
+    "talentBossMaterial": "Masque du médecin vertueux",
+    "ascensionBossSources": [
+      "Butin de Herra de la nuit glaciale (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Qiqi",
+    "ascensionBossMaterial": "Duramen de glace",
+    "talentBossMaterial": "Queue de Borée",
+    "ascensionBossSources": [
+      "Butin d'Arbre congelé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Razor",
+    "ascensionBossMaterial": "Prisme d'éclair",
+    "talentBossMaterial": "Griffe de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Électro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Rosalia",
+    "ascensionBossMaterial": "Duramen de glace",
+    "talentBossMaterial": "Ombre du guerrier",
+    "ascensionBossSources": [
+      "Butin d'Arbre congelé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Sandrone",
+    "ascensionBossMaterial": "Plume de veilleur déchu",
+    "talentBossMaterial": "Contrainte du fou",
+    "ascensionBossSources": [
+      "Butin de Veilleur « Veille déchue » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Dottore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Sangonomiya Kokomi",
+    "ascensionBossMaterial": "Rosée du rejet",
+    "talentBossMaterial": "Papillon infernal",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Hydro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Sayu",
+    "ascensionBossMaterial": "Mécanisme oni",
+    "talentBossMaterial": "Écaille dorée",
+    "ascensionBossSources": [
+      "Butin de Lame oni (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Sethos",
+    "ascensionBossMaterial": "Écaille nuageuse",
+    "talentBossMaterial": "Cloche de daka",
+    "ascensionBossSources": [
+      "Butin de Suanni solitaire (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Shenhe",
+    "ascensionBossMaterial": "Fausse nageoire de l'héritier du dragon",
+    "talentBossMaterial": "Papillon infernal",
+    "ascensionBossSources": [
+      "Butin de Harde d'Élémentosaures abyssaux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Shikanoin Heizou",
+    "ascensionBossMaterial": "Croc runique",
+    "talentBossMaterial": "Signification d'une éternité",
+    "ascensionBossSources": [
+      "Butin de Serpent des ruines (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Shogun Raiden",
+    "ascensionBossMaterial": "Perles tempestives",
+    "talentBossMaterial": "Moment en fusion",
+    "ascensionBossSources": [
+      "Butin de Manifestation du tonnerre (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Sigewinne",
+    "ascensionBossMaterial": "Eau n'ayant pas transcendé",
+    "talentBossMaterial": "Œil de tourbillon sans lumière",
+    "ascensionBossSources": [
+      "Butin de Tulpa Hydro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Skirk",
+    "ascensionBossMaterial": "Regard enchevêtrant",
+    "talentBossMaterial": "Échantillon ascensionné : Cavalier",
+    "ascensionBossSources": [
+      "Butin de Papille obombrée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Sucrose",
+    "ascensionBossMaterial": "Graine d'ouragan",
+    "talentBossMaterial": "Esprit de Borée",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Anémo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Tartaglia",
+    "ascensionBossMaterial": "Cœur d'eau pure",
+    "talentBossMaterial": "Fragment du démon",
+    "ascensionBossSources": [
+      "Butin d'Océanide (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Thomas",
+    "ascensionBossMaterial": "Perle brûlante",
+    "talentBossMaterial": "Papillon infernal",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Pyro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Tighnari",
+    "ascensionBossMaterial": "Bec crochu majestueux",
+    "talentBossMaterial": "Signification d'une éternité",
+    "ascensionBossSources": [
+      "Butin de Champieffroi panaché (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Varesa",
+    "ascensionBossMaterial": "Noyau inerte de statue",
+    "talentBossMaterial": "Plume érodée",
+    "ascensionBossSources": [
+      "Butin de Statue de dragon de lave (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Butin d'Érodé seigneur du feu primordial (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Varka",
+    "ascensionBossMaterial": "Queue coupée prismatique",
+    "talentBossMaterial": "Échantillon ascensionné : Tour",
+    "ascensionBossSources": [
+      "Butin de Lunigecko radieux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Venti",
+    "ascensionBossMaterial": "Graine d'ouragan",
+    "talentBossMaterial": "Queue de Borée",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Anémo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Wriothesley",
+    "ascensionBossMaterial": "« Appareil Tourbillon »",
+    "talentBossMaterial": "Floraison première de l'oasis",
+    "ascensionBossSources": [
+      "Butin de Générateur de champ expérimental (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Garde de l'oasis d'Apep (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Xiangling",
+    "ascensionBossMaterial": "Graine de feu",
+    "talentBossMaterial": "Griffe de Stormterror",
+    "ascensionBossSources": [
+      "Butin d'Arbre enflammé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Stormterror (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Xianyun",
+    "ascensionBossMaterial": "Écaille nuageuse",
+    "talentBossMaterial": "Œil de tourbillon sans lumière",
+    "ascensionBossSources": [
+      "Butin de Suanni solitaire (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Narval stellavore (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Xiao",
+    "ascensionBossMaterial": "Jade juvénile",
+    "talentBossMaterial": "Ombre du guerrier",
+    "ascensionBossSources": [
+      "Butin de Géosaure antique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Xilonen",
+    "ascensionBossMaterial": "Noyau source aux motifs dorés secrets",
+    "talentBossMaterial": "Miroir de mushin",
+    "ascensionBossSources": [
+      "Butin d'Automates de source secrète « Configurateur » (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Xingqiu",
+    "ascensionBossMaterial": "Cœur d'eau pure",
+    "talentBossMaterial": "Queue de Borée",
+    "ascensionBossSources": [
+      "Butin d'Océanide (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi du Loup du Nord (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Xinyan",
+    "ascensionBossMaterial": "Graine de feu",
+    "talentBossMaterial": "Corne de Monoceros Caeli",
+    "ascensionBossSources": [
+      "Butin d'Arbre enflammé (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yae Miko",
+    "ascensionBossMaterial": "Fausse nageoire de l'héritier du dragon",
+    "talentBossMaterial": "Signification d'une éternité",
+    "ascensionBossSources": [
+      "Butin de Harde d'Élémentosaures abyssaux (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Sentinelle de l'éternité (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yanfei",
+    "ascensionBossMaterial": "Jade juvénile",
+    "talentBossMaterial": "Branche de jade cramoisi",
+    "ascensionBossSources": [
+      "Butin de Géosaure antique (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yaoyao",
+    "ascensionBossMaterial": "Liane d'oblitération",
+    "talentBossMaterial": "Cloche de daka",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Dendro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Shouki no Kami (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yelan",
+    "ascensionBossMaterial": "Croc runique",
+    "talentBossMaterial": "Écaille dorée",
+    "ascensionBossSources": [
+      "Butin de Serpent des ruines (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yoimiya",
+    "ascensionBossMaterial": "Perle brûlante",
+    "talentBossMaterial": "Couronne du roi-dragon",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Pyro (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Azhdaha (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yumemizuki Mizuki",
+    "ascensionBossMaterial": "Talisman d'une terre mystérieuse",
+    "talentBossMaterial": "Bougie vacillante",
+    "ascensionBossSources": [
+      "Butin de Spiritoratrice excentrique isolée (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi d'Arlecchino (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Yun Jin",
+    "ascensionBossMaterial": "Régalia de faille",
+    "talentBossMaterial": "Cœur de cendre",
+    "ascensionBossSources": [
+      "Butin de Loup alpha doré (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Signora (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Zhongli",
+    "ascensionBossMaterial": "Pilier de basalte",
+    "talentBossMaterial": "Corne de Monoceros Caeli",
+    "ascensionBossSources": [
+      "Butin d'Hypostase Géo (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Tartaglia (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  },
+  {
+    "name": "Zibai",
+    "ascensionBossMaterial": "Reste flétri de l'aile du cauchemar",
+    "talentBossMaterial": "Échantillon ascensionné : Dame",
+    "ascensionBossSources": [
+      "Butin de Seigneur chuchoteur de cauchemars des fonds cachés (Niv.30+)"
+    ],
+    "talentBossSources": [
+      "Défi de Jeu d'échecs devant la porte (Niv.70+)",
+      "Onglet de conversion de la Table de synthèse"
+    ]
+  }
+]
