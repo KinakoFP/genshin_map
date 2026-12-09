@@ -1,5 +1,6 @@
 import { app, ipcMain } from 'electron'
-import { fetchAreaLabels, fetchLabelTree, fetchMapInfo, fetchPointList, TEYVAT_MAP_ID } from './hoyolabApi'
+import { fetchAreaLabels, fetchLabelTree, fetchMapInfo, fetchPointInfo, fetchPointList, TEYVAT_MAP_ID } from './hoyolabApi'
+import type { PointInfo } from '../shared/mapTypes'
 import { cacheStore, getCollectedIds, resetCollectedForLabels, toggleCollected } from './store'
 import { getTileOverrides, openTileOverridesDir, tileOverridesDir } from './tileOverrides'
 import { loadCharacterData } from './characterData'
@@ -48,7 +49,20 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
   return entry
 }
 
+const pointInfoCache = new Map<string, Promise<PointInfo>>()
+
 export function registerIpcHandlers(overlay: OverlaySession): void {
+  ipcMain.handle('map:getPointInfo', (_event, pointId: number, lang: string, mapId = TEYVAT_MAP_ID) => {
+    const key = `${mapId}:${lang}:${pointId}`
+    let hit = pointInfoCache.get(key)
+    if (!hit) {
+      hit = fetchPointInfo(mapId, pointId, lang)
+      hit.catch(() => pointInfoCache.delete(key))
+      pointInfoCache.set(key, hit)
+    }
+    return hit
+  })
+
   ipcMain.handle('map:getData', async (_event, lang: string, forceRefresh = false, mapId = TEYVAT_MAP_ID) => {
     return loadMapData(mapId, lang, forceRefresh)
   })

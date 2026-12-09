@@ -53,7 +53,9 @@ export function ToolRail({
   onOpenTileFolder,
   onResetZoom,
   onRefresh,
-  loading
+  loading,
+  minimap,
+  onToggleMinimap
 }: {
   map: L.Map | null
   contrast: number
@@ -64,6 +66,8 @@ export function ToolRail({
   onResetZoom: () => void
   onRefresh: () => void
   loading: boolean
+  minimap: boolean
+  onToggleMinimap: () => void
 }) {
   const [popover, setPopover] = useState<Popover>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -104,6 +108,10 @@ export function ToolRail({
         </RailButton>
         <RailButton label="Opacité de la fenêtre" onClick={() => toggle('opacity')} active={popover === 'opacity'}>
           <path d="M8 2.5c2.5 3 4 5 4 7a4 4 0 0 1-8 0c0-2 1.5-4 4-7z" {...stroke} />
+        </RailButton>
+        <RailButton label="Mini-carte (Alt+M)" onClick={onToggleMinimap} active={minimap}>
+          <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" {...stroke} />
+          <rect x="8" y="3.8" width="4.2" height="4.2" rx="0.8" fill="currentColor" />
         </RailButton>
         <span className="rail__sep" />
         <RailButton label="Ouvrir le dossier de tuiles personnalisées" onClick={onOpenTileFolder}>

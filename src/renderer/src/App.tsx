@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type L from 'leaflet'
 import { useMapData, LANG, type MapData } from './hooks/useMapData'
 import { useCollectedState } from './hooks/useCollectedState'
 import { useRouteTour } from './hooks/useRouteTour'
-import { refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
+import { CHARACTERS, refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
 import { useAllMapsData } from './hooks/useAllMapsData'
+import { numberSetCodec, usePersistentState } from './hooks/usePersistentState'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
 import { StatusBar } from './components/StatusBar'
@@ -29,16 +30,27 @@ export default function App() {
   useEffect(() => {
     void refreshCharacterData()
   }, [])
-  const [currentMapId, setCurrentMapId] = useState(TEYVAT_MAP_ID)
+  const [currentMapId, setCurrentMapId] = usePersistentState('mapId', TEYVAT_MAP_ID)
   const { data, loading, error, refresh } = useMapData(currentMapId)
   const { collected, toggle, resetLabels } = useCollectedState()
-  const [visibleLabelIds, setVisibleLabelIds] = useState<Set<number>>(new Set())
-  const [opacity, setOpacity] = useState(1)
-  const [contrast, setContrast] = useState(50)
+  const [visibleLabelIds, setVisibleLabelIds] = usePersistentState<Set<number>>('visibleLabels', new Set(), numberSetCodec)
+  const [opacity, setOpacity] = usePersistentState('opacity', 1)
+  const [contrast, setContrast] = usePersistentState('contrast', 50)
   const [interactive, setInteractive] = useState(true)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState('sidebarCollapsed', false)
   const [flyTarget, setFlyTarget] = useState<FlyTarget>(null)
-  const [selectedCharacter, setSelectedCharacter] = useState<CharacterEntry | null>(null)
+  // Only the name is stored; the entry is looked up again so it picks up refreshed character data.
+  const [selectedCharacterName, setSelectedCharacterName] = usePersistentState<string | null>('character', null)
+  const selectedCharacter = useMemo(
+    () => (selectedCharacterName ? (CHARACTERS.find((c) => c.name === selectedCharacterName) ?? null) : null),
+    // CHARACTERS is mutated in place when fresh data lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedCharacterName, characterDataVersion]
+  )
+  const setSelectedCharacter = useCallback(
+    (c: CharacterEntry | null) => setSelectedCharacterName(c?.name ?? null),
+    [setSelectedCharacterName]
+  )
   const [expandRequest, setExpandRequest] = useState<{ ids: number[] } | null>(null)
   const [pendingCharacter, setPendingCharacter] = useState<CharacterEntry | null>(null)
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null)
@@ -61,6 +73,18 @@ export default function App() {
   const { pointsByLabel: globalPointsByLabel } = useAllMapsData()
 
   useEffect(() => window.api.onFocusChange(setInteractive), [])
+
+  // Mini-map (Alt+M or the rail button): under Tauri the window itself shrinks
+  // to a corner square (src-tauri/src/overlay.rs) and reports back here; the
+  // renderer drops every panel but the map and a compact route strip.
+  const [minimap, setMinimap] = useState(false)
+  useEffect(() => window.api.onMinimapChange(setMinimap), [])
+  const toggleMinimap = useCallback(() => {
+    setMinimap((cur) => {
+      window.api.setMinimapMode(!cur)
+      return !cur
+    })
+  }, [])
 
   const bodyStyle = useMemo(() => ({ opacity }), [opacity])
   // At contrast=50 (default) this resolves to brightness(1) saturate(1) — a
@@ -115,6 +139,7 @@ export default function App() {
     if (selectedFloor !== null && !visibleFloors.includes(selectedFloor)) setSelectedFloor(null)
   }, [selectedFloor, visibleFloors])
 
+  const handleReturnToTeyvatRef = useRef<() => void>(() => {})
   const routeTour = useRouteTour({
     points: routePoints,
     origin: routeOrigin,
@@ -124,11 +149,28 @@ export default function App() {
   })
   const currentTourGroup = useMemo(
     () =>
-      routeTour.activeLabelId !== null && routeTour.currentGroupPoints
-        ? { labelId: routeTour.activeLabelId, points: routeTour.currentGroupPoints }
+      routeTour.activeLabelIds.length > 0 && routeTour.currentGroupPoints
+        ? { labelIds: new Set(routeTour.activeLabelIds), points: routeTour.currentGroupPoints }
         : null,
-    [routeTour.activeLabelId, routeTour.currentGroupPoints]
+    [routeTour.activeLabelIds, routeTour.currentGroupPoints]
   )
+
+  // After the window resizes, re-measure Leaflet and frame the current patch.
+  const tourGroupRef = useRef(currentTourGroup)
+  tourGroupRef.current = currentTourGroup
+  useEffect(() => {
+    if (!mapInstance) return
+    const t = setTimeout(() => {
+      mapInstance.invalidateSize()
+      const group = tourGroupRef.current
+      if (minimap && group && data) {
+        const bounds = pointsToBounds(group.points, getEffectiveOrigin(data.mapInfo))
+        if (bounds) mapInstance.flyToBounds(bounds, { padding: [30, 30], maxZoom: 2, duration: 0.5 })
+      }
+    }, 350)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minimap, mapInstance])
 
   const handleMapReady = useCallback((map: L.Map, bounds: [LatLngPair, LatLngPair]) => {
     setMapInstance(map)
@@ -211,6 +253,25 @@ export default function App() {
     [routeTour.activeLabelId, routeTour.start, routeTour.stop]
   )
 
+  /** From the ascension calculator: one tour through several materials,
+   *  specialties capped at the quantity still needed. */
+  const handleStartFarmRoute = useCallback(
+    (labelIds: number[], targets: Record<number, number>) => {
+      if (labelIds.length === 0) return
+      if (currentMapId !== TEYVAT_MAP_ID) {
+        handleReturnToTeyvatRef.current()
+        return
+      }
+      setVisibleLabelIds((prev) => {
+        const next = new Set(prev)
+        labelIds.forEach((id) => next.add(id))
+        return next
+      })
+      routeTour.start(labelIds, { targets })
+    },
+    [currentMapId, routeTour.start, setVisibleLabelIds]
+  )
+
   // HoYoLAB's area list is global — every nation and every sub-map jump
   // point, each tagged with the map_id its bounds actually belong to (see
   // AreaLabel) — regardless of which map_id the list itself was fetched
@@ -235,6 +296,7 @@ export default function App() {
     resetToBaseView()
     setCurrentMapId(TEYVAT_MAP_ID)
   }, [resetToBaseView])
+  handleReturnToTeyvatRef.current = handleReturnToTeyvat
 
   const handleLocateLabel = useCallback(
     (labelId: number) => {
@@ -303,7 +365,14 @@ export default function App() {
   }
 
   return (
-    <div className={`app${interactive ? '' : ' app--passthrough'}`} style={bodyStyle}>
+    <div className={`app${interactive ? '' : ' app--passthrough'}${minimap ? ' app--mini' : ''}`} style={bodyStyle}>
+      {minimap && (
+        <button className="mini-exit" onClick={toggleMinimap} title="Quitter la mini-carte (Alt+M)" aria-label="Quitter la mini-carte">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
       <div className="app-map-layer" style={mapLayerStyle}>
         {!data && (
           <div className="state-message state-message--overlay">
@@ -348,6 +417,8 @@ export default function App() {
           selectedCharacter={selectedCharacter}
           onSelectCharacter={handleSelectCharacter}
           onClearCharacter={handleClearCharacter}
+          onStartFarmRoute={handleStartFarmRoute}
+          routeLabelIds={routeTour.activeLabelIds}
           routeLabelId={routeTour.activeLabelId}
           onToggleRoute={handleToggleRoute}
           mapName={data.mapInfo.name}
@@ -387,13 +458,17 @@ export default function App() {
         onResetZoom={handleResetZoom}
         onRefresh={refresh}
         loading={loading}
+        minimap={minimap}
+        onToggleMinimap={toggleMinimap}
       />
       <AttributionChip />
 
-      {routeTour.activeLabelId !== null && (
+      {routeTour.activeLabelIds.length > 0 && (
         <RouteTourPanel
           labelTree={displayLabelTree}
-          labelId={routeTour.activeLabelId}
+          labelIds={routeTour.activeLabelIds}
+          targets={routeTour.targets}
+          routeAvailable={routeTour.routeAvailable}
           groupIndex={routeTour.groupIndex}
           groupCount={routeTour.groupCount}
           onPrev={routeTour.prev}

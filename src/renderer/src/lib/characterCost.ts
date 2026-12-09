@@ -4,6 +4,7 @@ export type { CostEntry, CharacterCostRecord }
 export type CostCategory =
   | 'mora'
   | 'ascension-gem'
+  | 'exp-book'
   | 'local-specialty'
   | 'common-material'
   | 'boss-material'
@@ -29,6 +30,8 @@ export function categorizeCost(entry: CostEntry): CostCategory {
   switch (entry.typeText) {
     case "Matériau d'élévation de personnage":
       return 'ascension-gem'
+    case "Matériau d'EXP de personnage":
+      return 'exp-book'
     case "Matériau d'amélioration de personnage et d'arme":
       return 'common-material'
     case "Matériau d'amélioration de personnage":
@@ -100,4 +103,49 @@ export function mergeCosts(...lists: CostEntry[][]): CostEntry[] {
  */
 export function materialIconUrl(id: number): string {
   return `https://gi.yatta.moe/assets/UI/UI_ItemIcon_${id}.png`
+}
+
+/**
+ * EXP to go from level N to N+1 (index 0 = 1→2 … index 88 = 89→90), from the
+ * game's AvatarLevelExcelConfigData. Unchanged since release; sums to the
+ * well-known 8,362,650 EXP for 1→90.
+ */
+const LEVEL_EXP = [
+  1000, 1325, 1700, 2150, 2625, 3150, 3725, 4350, 5000, 5700, 6450, 7225, 8050, 8925, 9825, 10750, 11725, 12725,
+  13775, 14875, 16800, 18000, 19250, 20550, 21875, 23250, 24650, 26100, 27575, 29100, 30650, 32250, 33875, 35550,
+  37250, 38975, 40750, 42575, 44425, 46300, 50625, 52700, 54775, 56900, 59075, 61275, 63525, 65800, 68125, 70475,
+  76500, 79050, 81650, 84275, 86950, 89650, 92400, 95175, 98000, 100875, 108950, 112050, 115175, 118325, 121525,
+  124775, 128075, 131400, 134775, 138175, 148700, 152375, 156075, 159825, 163600, 167425, 171300, 175225, 179175,
+  183175, 216225, 243025, 273100, 306800, 344600, 386950, 434425, 487625, 547200
+]
+
+/** Character EXP needed to go from `fromLevel` to `toLevel` (1-90). */
+export function expBetween(fromLevel: number, toLevel: number): number {
+  let total = 0
+  for (let lvl = Math.max(1, fromLevel); lvl < Math.min(90, toLevel); lvl++) total += LEVEL_EXP[lvl - 1]
+  return total
+}
+
+/** The three character EXP books, biggest first (genshin-db ids, for icons). */
+export const EXP_BOOKS = [
+  { id: 104003, name: 'Expérience du héros', exp: 20000, rarity: 4 },
+  { id: 104002, name: "Expérience de l'aventurier", exp: 5000, rarity: 3 },
+  { id: 104001, name: 'Conseils du vagabond', exp: 1000, rarity: 2 }
+] as const
+
+/**
+ * Books to cover `exp`: as many Hero's Wit as fit, then Adventurer's
+ * Experience, then Wanderer's Advice rounded up (a little EXP is wasted at
+ * the end, as in game). Leveling also costs 1 Mora per 5 EXP.
+ */
+export function expBooksFor(exp: number): { books: CostEntry[]; mora: number } {
+  let left = exp
+  const books: CostEntry[] = []
+  EXP_BOOKS.forEach((b, i) => {
+    const last = i === EXP_BOOKS.length - 1
+    const n = last ? Math.ceil(left / b.exp) : Math.floor(left / b.exp)
+    left -= n * b.exp
+    if (n > 0) books.push({ id: b.id, name: b.name, count: n, rarity: b.rarity, typeText: "Matériau d'EXP de personnage" })
+  })
+  return { books, mora: Math.ceil(exp / 5) }
 }

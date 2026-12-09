@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MapDataPayload } from '../shared/mapTypes'
+import type { MapDataPayload, PointInfo } from '../shared/mapTypes'
 import type { CharacterDataPayload } from '../shared/characterTypes'
 
 const api = {
@@ -7,6 +7,14 @@ const api = {
     ipcRenderer.invoke('map:getData', lang, forceRefresh, mapId),
   getCharacterData: (forceRefresh = false): Promise<CharacterDataPayload> =>
     ipcRenderer.invoke('characters:getData', forceRefresh),
+  getPointInfo: (pointId: number, lang: string, mapId?: number): Promise<PointInfo> =>
+    ipcRenderer.invoke('map:getPointInfo', pointId, lang, mapId),
+  /** Electron has no window-level mini mode: the renderer just switches to its compact layout. */
+  setMinimapMode: (enabled: boolean): void => void enabled,
+  onMinimapChange: (callback: (enabled: boolean) => void): (() => void) => {
+    void callback
+    return () => {}
+  },
   getCollected: (): Promise<number[]> => ipcRenderer.invoke('collected:getAll'),
   toggleCollected: (pointId: number): Promise<number[]> =>
     ipcRenderer.invoke('collected:toggle', pointId),

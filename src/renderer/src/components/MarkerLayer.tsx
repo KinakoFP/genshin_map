@@ -81,6 +81,7 @@ export function MarkerLayer({
   visibleLabelIds,
   collected,
   onToggleCollected,
+  onSelectPoint,
   restrictToPointIds,
   floorOrdinals,
   selectedFloor
@@ -91,10 +92,12 @@ export function MarkerLayer({
   visibleLabelIds: Set<number>
   collected: Set<number>
   onToggleCollected: (pointId: number) => void
-  /** While a guided farming tour is active for `labelId`, only that label's
+  /** Left click: open the point's detail popup (photo, hint). */
+  onSelectPoint: (point: MapPoint) => void
+  /** While a guided farming tour is active for `labelIds`, only those labels'
    *  points listed here (the current tour group) are shown — the rest of
    *  that label's points are held back until the tour advances to them. */
-  restrictToPointIds?: { labelId: number; pointIds: Set<number> } | null
+  restrictToPointIds?: { labelIds: Set<number>; pointIds: Set<number> } | null
   /** group_id -> sorted floor_ids, from lib/floors.ts buildFloorOrdinals() —
    *  used to compute each point's floor badge, and (together with
    *  `selectedFloor`) to filter which floor's points are shown. */
@@ -112,6 +115,8 @@ export function MarkerLayer({
   const trackedRef = useRef<Map<number, TrackedMarker>>(new Map())
   const onToggleRef = useRef(onToggleCollected)
   onToggleRef.current = onToggleCollected
+  const onSelectRef = useRef(onSelectPoint)
+  onSelectRef.current = onSelectPoint
 
   const pointsByLabel = useMemo(() => groupPointsByLabel(points), [points])
   const labelsById = useMemo(() => flattenLabels(labelTree), [labelTree])
@@ -169,7 +174,7 @@ export function MarkerLayer({
     for (const labelId of visibleLabelIds) {
       const labelPoints = pointsByLabel.get(labelId)
       if (!labelPoints) continue
-      const restriction = restrictToPointIds?.labelId === labelId ? restrictToPointIds.pointIds : null
+      const restriction = restrictToPointIds?.labelIds.has(labelId) ? restrictToPointIds.pointIds : null
       const label = labelsById.get(labelId)
       for (const point of labelPoints) {
         if (restriction && !restriction.has(point.id)) continue
@@ -183,7 +188,11 @@ export function MarkerLayer({
           title: floorInfo.label ? `${label?.name ?? ''} · ${floorInfo.label}` : label?.name ?? ''
         })
         marker.clusterMeta = { iconUrl: label?.icon ?? '' }
-        marker.on('click', () => onToggleRef.current(point.id))
+        marker.on('click', () => onSelectRef.current(point))
+        marker.on('contextmenu', (e) => {
+          L.DomEvent.preventDefault(e.originalEvent)
+          onToggleRef.current(point.id)
+        })
         tracked.set(point.id, { marker, labelId, collected: isCollected, floorInfo })
         toAdd.push(marker)
       }
@@ -191,7 +200,7 @@ export function MarkerLayer({
 
     for (const [pointId, entry] of tracked) {
       const stillVisible = visibleLabelIds.has(entry.labelId)
-      const restriction = restrictToPointIds?.labelId === entry.labelId ? restrictToPointIds.pointIds : null
+      const restriction = restrictToPointIds?.labelIds.has(entry.labelId) ? restrictToPointIds.pointIds : null
       const stillInRestriction = !restriction || restriction.has(pointId)
       const stillFloorMatches =
         selectedFloor === null || entry.floorInfo.ordinal === null || entry.floorInfo.ordinal === selectedFloor

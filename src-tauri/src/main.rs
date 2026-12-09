@@ -17,6 +17,20 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 static INTERACTIVE: AtomicBool = AtomicBool::new(true);
 
+/// Alt+M: shrink the overlay to a small corner window (see overlay.rs) that
+/// follows the farming route, and back. Going mini also goes click-through so
+/// the game keeps the mouse; Alt+G still flips that independently.
+fn set_minimap(app: &AppHandle, enabled: bool) {
+    if overlay::MINIMAP.swap(enabled, Ordering::SeqCst) == enabled {
+        return;
+    }
+    if enabled && INTERACTIVE.load(Ordering::SeqCst) {
+        toggle_interactive(app);
+    }
+    overlay::apply_minimap(app, enabled);
+    let _ = app.emit("minimap-change", enabled);
+}
+
 /// Alt+G: flip between "interactive" (overlay takes clicks/focus) and
 /// "click-through" (clicks reach the game) — Electron's toggleInteractive().
 fn toggle_interactive(app: &AppHandle) {
@@ -90,6 +104,21 @@ fn open_tile_overrides_dir(app: AppHandle, map_id: i64) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn get_point_info(
+    cache: State<'_, hoyolab::PointInfoCache>,
+    point_id: i64,
+    lang: String,
+    map_id: Option<i64>,
+) -> Result<Value, String> {
+    hoyolab::load_point_info(&cache, map_id.unwrap_or(hoyolab::TEYVAT_MAP_ID), point_id, &lang).await
+}
+
+#[tauri::command]
+fn set_minimap_mode(app: AppHandle, enabled: bool) {
+    set_minimap(&app, enabled);
+}
+
+#[tauri::command]
 fn toggle_overlay_interactive(app: AppHandle) {
     toggle_interactive(&app);
 }
@@ -107,20 +136,28 @@ fn close_window(app: AppHandle) {
 
 fn main() {
     let alt_g = Shortcut::new(Some(Modifiers::ALT), Code::KeyG);
+    let alt_m = Shortcut::new(Some(Modifiers::ALT), Code::KeyM);
 
     tauri::Builder::default()
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
-                    if shortcut == &alt_g && event.state() == ShortcutState::Pressed {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    if shortcut == &alt_g {
                         toggle_interactive(app);
+                    } else if shortcut == &alt_m {
+                        set_minimap(app, !overlay::MINIMAP.load(Ordering::SeqCst));
                     }
                 })
                 .build(),
         )
         .setup(move |app| {
             app.manage(Collected::load(app.handle()));
+            app.manage(hoyolab::PointInfoCache::load(app.handle()));
             app.global_shortcut().register(alt_g)?;
+            app.global_shortcut().register(alt_m)?;
             overlay::start_attach(app.handle().clone());
             Ok(())
         })
@@ -134,6 +171,8 @@ fn main() {
             get_tile_overrides_dir,
             open_tile_overrides_dir,
             toggle_overlay_interactive,
+            get_point_info,
+            set_minimap_mode,
             minimize_window,
             close_window,
         ])
