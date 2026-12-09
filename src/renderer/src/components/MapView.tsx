@@ -12,10 +12,17 @@ import {
 import { SliceTileLayer } from './SliceTileLayer'
 import { PyramidTileLayer } from './PyramidTileLayer'
 import { MarkerLayer } from './MarkerLayer'
+import { PointPopup } from './PointPopup'
+import { centroid } from '../lib/routeGrouping'
+
+/** HoYoLAB label ids: 2 = Statue des Sept, 3 = Point de téléportation. */
+const TELEPORT_LABEL_IDS = [2, 3]
+/** Beyond this (game units, ~a long glide) a waypoint isn't a useful start. */
+const MAX_TELEPORT_DISTANCE = 1500
 import { RouteLayer } from './RouteLayer'
 import { FlyToController, type FlyTarget } from './FlyToController'
 import type { MapData } from '../hooks/useMapData'
-import type { MapPoint } from '../../../shared/mapTypes'
+import type { MapLabelNode, MapPoint } from '../../../shared/mapTypes'
 
 /** Hands the Leaflet map instance (and its content bounds) up to App, so the
  *  floating zoom rail / reset-view button — which live outside the Leaflet
@@ -53,7 +60,7 @@ export function MapView({
   onToggleCollected: (pointId: number) => void
   flyTarget: FlyTarget
   /** The active farming tour's current group, if any — see useRouteTour. */
-  currentTourGroup: { labelId: number; points: MapPoint[] } | null
+  currentTourGroup: { labelIds: Set<number>; points: MapPoint[] } | null
   floorOrdinals: Map<number, number[]>
   /** See FloorSelector.tsx — null shows every floor at once. */
   selectedFloor: number | null
@@ -80,7 +87,7 @@ export function MapView({
   const restrictToPointIds = useMemo(
     () =>
       currentTourGroup
-        ? { labelId: currentTourGroup.labelId, pointIds: new Set(currentTourGroup.points.map((p) => p.id)) }
+        ? { labelIds: currentTourGroup.labelIds, pointIds: new Set(currentTourGroup.points.map((p) => p.id)) }
         : null,
     [currentTourGroup]
   )
@@ -93,6 +100,45 @@ export function MapView({
       }) ?? null,
     [currentTourGroup, origin]
   )
+
+  // Teleport waypoints + Statues of the Seven (label ids are the same on every map).
+  const teleports = useMemo(
+    () => mapData.points.filter((p) => TELEPORT_LABEL_IDS.includes(p.label_id)),
+    [mapData.points]
+  )
+  const routeAnchor = useMemo(() => {
+    if (!currentTourGroup || teleports.length === 0) return null
+    const c = centroid(currentTourGroup.points)
+    let best: MapPoint | null = null
+    let bestDist = MAX_TELEPORT_DISTANCE
+    for (const t of teleports) {
+      const d = Math.hypot(t.x_pos - c.x, t.y_pos - c.y)
+      if (d < bestDist) {
+        bestDist = d
+        best = t
+      }
+    }
+    if (!best) return null
+    const [px, py] = gameToPixel(best.x_pos, best.y_pos, origin)
+    const [lat, lng] = pixelToLatLng(px, py)
+    return { lat, lng, name: best.label_id === 2 ? 'Statue des Sept' : 'Point de téléportation' }
+  }, [currentTourGroup, teleports, origin])
+
+  const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null)
+  const labelsById = useMemo(() => {
+    const byId = new Map<number, MapLabelNode>()
+    const visit = (nodes: MapLabelNode[]): void =>
+      nodes.forEach((n) => {
+        byId.set(n.id, n)
+        visit(n.children)
+      })
+    visit(mapData.labelTree)
+    return byId
+  }, [mapData.labelTree])
+  // Close the popup when its category gets hidden.
+  useEffect(() => {
+    if (selectedPoint && !visibleLabelIds.has(selectedPoint.label_id)) setSelectedPoint(null)
+  }, [selectedPoint, visibleLabelIds])
 
   const [tileOverrides, setTileOverrides] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -133,11 +179,23 @@ export function MapView({
         visibleLabelIds={visibleLabelIds}
         collected={collected}
         onToggleCollected={onToggleCollected}
+        onSelectPoint={setSelectedPoint}
         restrictToPointIds={restrictToPointIds}
         floorOrdinals={floorOrdinals}
         selectedFloor={selectedFloor}
       />
-      <RouteLayer stops={routeStops} />
+      <RouteLayer stops={routeStops} anchor={routeAnchor} />
+      {selectedPoint && (
+        <PointPopup
+          mapId={mapData.mapInfo.id}
+          point={selectedPoint}
+          label={labelsById.get(selectedPoint.label_id)}
+          origin={origin}
+          collected={collected.has(selectedPoint.id)}
+          onToggleCollected={onToggleCollected}
+          onClose={() => setSelectedPoint(null)}
+        />
+      )}
     </MapContainer>
   )
 }

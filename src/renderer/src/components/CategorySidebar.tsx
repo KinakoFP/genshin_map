@@ -245,6 +245,8 @@ export function CategorySidebar({
   selectedCharacter,
   onSelectCharacter,
   onClearCharacter,
+  onStartFarmRoute,
+  routeLabelIds,
   routeLabelId,
   onToggleRoute,
   mapName,
@@ -269,6 +271,9 @@ export function CategorySidebar({
   selectedCharacter: CharacterEntry | null
   onSelectCharacter: (character: CharacterEntry) => void
   onClearCharacter: () => void
+  /** Calculator "farm" buttons: start a tour through these labels (see useRouteTour). */
+  onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+  routeLabelIds: number[]
   routeLabelId: number | null
   onToggleRoute: (labelId: number) => void
   mapName: string
@@ -392,7 +397,15 @@ export function CategorySidebar({
       {selectedCharacter ? (
         // Character mode: the farm list lives in its own panel on the right
         // (see App.tsx); the sidebar holds the full cost breakdown.
-        <AscensionCalculator key={selectedCharacter.name} character={selectedCharacter} />
+        <AscensionCalculator
+          key={selectedCharacter.name}
+          character={selectedCharacter}
+          labelTree={labelTree}
+          collected={collected}
+          globalPointsByLabel={globalPointsByLabel}
+          routeLabelIds={routeLabelIds}
+          onStartFarmRoute={onStartFarmRoute}
+        />
       ) : (
         <>
           <div className="sidebar__tools">

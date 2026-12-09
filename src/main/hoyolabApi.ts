@@ -1,4 +1,4 @@
-import { TEYVAT_MAP_ID, type AreaLabel, type MapInfo, type MapLabelNode, type MapPoint } from '../shared/mapTypes'
+import { TEYVAT_MAP_ID, type AreaLabel, type PointInfo, type MapInfo, type MapLabelNode, type MapPoint } from '../shared/mapTypes'
 
 export { TEYVAT_MAP_ID }
 
@@ -52,4 +52,22 @@ export async function fetchPointList(mapId: number, lang: string): Promise<MapPo
 export async function fetchAreaLabels(mapId: number, lang: string): Promise<AreaLabel[]> {
   const data = await get<{ list: AreaLabel[] }>('/v1/map/get_area_pageLabel', { map_id: mapId, lang })
   return data.list.slice().sort((a, b) => b.sort - a.sort)
+}
+
+interface RawPointInfo {
+  info: { content: string; img: string; url_list: Array<string | { url?: string }>; author_name: string }
+  correct_user_list: Array<{ name: string }>
+}
+
+/** Photo + note for one point — the list endpoint doesn't carry them. */
+export async function fetchPointInfo(mapId: number, pointId: number, lang: string): Promise<PointInfo> {
+  const data = await get<RawPointInfo>('/v1/map/point/info', { map_id: mapId, point_id: pointId, lang })
+  const images = [data.info.img, ...(data.info.url_list ?? []).map((u) => (typeof u === 'string' ? u : u.url ?? ''))]
+  return {
+    id: pointId,
+    content: data.info.content ?? '',
+    images: [...new Set(images.filter(Boolean))],
+    author: data.info.author_name ?? '',
+    contributors: (data.correct_user_list ?? []).map((u) => u.name)
+  }
 }

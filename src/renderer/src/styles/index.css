@@ -1675,3 +1675,347 @@ select option {
   border-top-color: var(--accent);
   animation: spin 0.8s linear infinite;
 }
+
+/* ---------- Point popup (photo + hint, see PointPopup.tsx) ---------- */
+
+.point-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel-solid);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-panel);
+}
+.point-popup .leaflet-popup-content {
+  margin: 0;
+  width: 300px !important;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.point-popup .leaflet-popup-tip {
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+}
+.point-popup a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  color: var(--text-tertiary);
+}
+.point-popup a.leaflet-popup-close-button:hover {
+  color: var(--text-primary);
+}
+
+.pp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.pp__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 18px;
+}
+.pp__icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.pp__title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pp__title .eyebrow {
+  font-size: 10px;
+}
+.pp__name {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.15;
+}
+.pp__photo {
+  position: relative;
+  margin: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--void);
+}
+.pp__photo--placeholder {
+  display: grid;
+  place-items: center;
+  height: 168px;
+}
+.pp__photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.pp__photo img {
+  display: block;
+  width: 100%;
+  /* Fixed height = same as the loading placeholder, so the popup doesn't
+     grow once the photo arrives (it was auto-panned at its opening size). */
+  height: 168px;
+  object-fit: cover;
+}
+.pp__pager {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.pp__pager button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(236, 232, 225, 0.45);
+}
+.pp__pager button.is-active {
+  background: var(--accent);
+}
+.pp__content {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.pp__empty {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+.pp__credit,
+.pp__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.pp__collect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--accent-ink);
+  font-size: 13px;
+  transition: background 0.12s;
+}
+.pp__collect:hover {
+  background: var(--accent-soft);
+}
+.pp__collect.is-collected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.pp__collect.is-collected .check__box {
+  border-color: var(--ink);
+}
+.pp__collect.is-collected .check__box::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--ink);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+
+.pp-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: rgba(8, 9, 11, 0.86);
+  cursor: zoom-out;
+}
+.pp-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.leaflet-tooltip.route-anchor-tip {
+  padding: 3px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: var(--panel-solid);
+  color: var(--accent-ink);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  box-shadow: none;
+}
+.leaflet-tooltip.route-anchor-tip::before {
+  border-top-color: var(--accent-line);
+}
+
+/* ---------- Calculator → farm route (AscensionCalculator.tsx) ---------- */
+
+.calc-list__row:has(.calc-list__avail) {
+  height: 40px;
+}
+.calc-list__avail {
+  display: block;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.calc-list__avail.is-short {
+  color: var(--danger);
+}
+.calc-list__route,
+.calc-list__route-gap {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.calc__route-all {
+  margin-top: 10px;
+  height: 38px;
+  font-size: 13px;
+}
+.calc__route-all.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.route__icons {
+  display: flex;
+  flex-shrink: 0;
+}
+.route__icons .route__icon + .route__icon {
+  margin-left: -10px;
+}
+.route__goal {
+  display: block;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.route__goal.is-short {
+  color: var(--danger);
+}
+
+/* ---------- Mini-map mode (Alt+M) ----------
+   The window is a small corner square: only the map, the route path and a
+   compact route strip stay. */
+
+.app--mini {
+  --left-edge: 0px;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  outline: 1px solid var(--accent-line);
+}
+.app--mini .sidebar,
+.app--mini .right-stack,
+.app--mini .rail,
+.app--mini .statusbar,
+.app--mini .attribution-chip,
+.app--mini .app-map-vignette {
+  display: none;
+}
+.app--mini .drag-band {
+  left: 0;
+  right: 34px;
+}
+.app--mini .route {
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  transform: none;
+  gap: 8px;
+  height: 40px;
+  padding: 0 4px 0 8px;
+}
+.app--mini .route__label,
+.app--mini .route__ticks,
+.app--mini .route__line {
+  display: none;
+}
+.app--mini .route__icons {
+  margin-right: auto;
+}
+.app--mini .route__icon {
+  width: 22px;
+  height: 22px;
+}
+.app--mini .route__controls .ghost-btn {
+  width: 30px;
+  height: 30px;
+}
+.mini-exit {
+  position: absolute;
+  z-index: 30;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--panel-solid);
+  color: var(--text-secondary);
+}
+.mini-exit:hover {
+  color: var(--text-primary);
+}
+
+/* ---------- Talent books per ascension step (AscensionCalculator "Livres / palier") ---------- */
+
+.calc-books__intro {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+.calc-books {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.calc-books__step {
+  padding: 10px 0 6px;
+  border-bottom: 1px solid var(--line);
+  opacity: 0.55;
+}
+.calc-books__step.is-in-range {
+  opacity: 1;
+}
+.calc-books__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.calc-books__level {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  color: var(--text-primary);
+}
+.calc-books__step.is-in-range .calc-books__level {
+  color: var(--accent-ink);
+}
+.calc-books__talent {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}

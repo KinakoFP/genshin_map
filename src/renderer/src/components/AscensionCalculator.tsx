@@ -8,16 +8,24 @@ import {
   materialIconUrl,
   categorizeCost,
   ASCEND_LEVEL_THRESHOLDS,
+  expBetween,
+  expBooksFor,
   type CostEntry,
   type CostCategory
 } from '../lib/characterCost'
 import { elementColor as getElementColor } from '../lib/elements'
+import { buildEnemyIndex, findEnemyForMaterial, findSpecialtyNode } from '../lib/farmSources'
+import { WORLD_BOSS_NODE_ID } from '../lib/labelTreeTransform'
+import type { MapLabelNode } from '../../../shared/mapTypes'
+import type { GlobalPoint } from '../hooks/useAllMapsData'
+import { usePersistentState } from '../hooks/usePersistentState'
 
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 const CATEGORY_LABEL: Record<CostCategory, string> = {
   mora: 'Mora',
   'ascension-gem': "Gemmes d'élévation",
+  'exp-book': 'EXP du personnage',
   'local-specialty': 'Spécialité régionale',
   'common-material': 'Matériau commun',
   'boss-material': 'Matériau de boss',
@@ -28,6 +36,7 @@ const CATEGORY_LABEL: Record<CostCategory, string> = {
 
 /** Order groups appear in within a section — mora is rendered separately as a hero row. */
 const GROUP_ORDER: CostCategory[] = [
+  'exp-book',
   'ascension-gem',
   'local-specialty',
   'common-material',
@@ -83,12 +92,59 @@ function ItemIcon({ id, name, rarity }: { id: number; name: string; rarity: numb
   )
 }
 
-function CostRow({ item }: { item: CostEntry }) {
+/** Where a material is farmed on the map, if anywhere. */
+interface FarmLink {
+  node: MapLabelNode
+  /** Specialties only: 1 map point = 1 item, so the tour can stop at the count needed. */
+  capped: boolean
+  /** Points not yet marked collected, every map included. */
+  available: number
+}
+
+interface FarmContext {
+  links: Map<string, FarmLink>
+  routeLabelIds: number[]
+  onStart: (labelIds: number[], targets: Record<number, number>) => void
+}
+
+function CostRow({ item, farm }: { item: CostEntry; farm: FarmContext }) {
+  const link = farm.links.get(item.name)
+  const active = !!link && farm.routeLabelIds.length === 1 && farm.routeLabelIds[0] === link.node.id
   return (
     <li className="calc-list__row">
       <ItemIcon id={item.id} name={item.name} rarity={item.rarity} />
-      <span className="calc-list__name">{item.name}</span>
+      <span className="calc-list__name">
+        {item.name}
+        {link?.capped && (
+          <span className={`calc-list__avail${link.available < item.count ? ' is-short' : ''}`}>
+            {link.available} dispo. sur la carte
+          </span>
+        )}
+      </span>
       <span className="calc-list__count">{item.count.toLocaleString('fr-FR')}</span>
+      {link ? (
+        <button
+          className={`ghost-btn ghost-btn--sm calc-list__route${active ? ' is-active' : ''}`}
+          onClick={() => farm.onStart([link.node.id], link.capped ? { [link.node.id]: item.count } : {})}
+          title={link.capped ? `Itinéraire jusqu’à ${item.count} ${link.node.name}` : `Itinéraire : ${link.node.name}`}
+          aria-label={`Itinéraire pour ${item.name}`}
+        >
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <circle cx="3.5" cy="12.5" r="1.5" fill="currentColor" />
+            <circle cx="12.5" cy="3.5" r="1.5" fill="currentColor" />
+            <path
+              d="M3.5 12.5C7 12.5 5 3.5 12.5 3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeDasharray="1.6 1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      ) : (
+        <span className="calc-list__route-gap" />
+      )}
     </li>
   )
 }
@@ -103,7 +159,7 @@ function MoraRow({ item }: { item: CostEntry | null }) {
   )
 }
 
-function GroupedCostList({ items }: { items: CostEntry[] }) {
+function GroupedCostList({ items, farm }: { items: CostEntry[]; farm: FarmContext }) {
   const { mora, groups } = useMemo(() => groupByCategory(items), [items])
   if (items.length === 0)
     return (
@@ -119,7 +175,7 @@ function GroupedCostList({ items }: { items: CostEntry[] }) {
             <span className="calc-group__label">{CATEGORY_LABEL[cat]}</span>
             <ul className="calc-list">
               {entries.map((item) => (
-                <CostRow key={item.id} item={item} />
+                <CostRow key={item.id} item={item} farm={farm} />
               ))}
             </ul>
           </div>
@@ -177,7 +233,170 @@ function LevelRange({
   )
 }
 
-type CalcView = 'total' | 'ascension' | 'talent'
+type CalcView = 'total' | 'ascension' | 'talent' | 'books'
+
+/** Talent level cap reached with each ascension phase (A1..A6): talents can't
+ *  go past Nv. 2 before the first ascension, Nv. 10 needs the sixth. */
+const TALENT_CAP_BY_PHASE = [2, 3, 4, 5, 6, 10]
+
+/** Leveling from one ascension cap to the next (1→20, 20→40 … 80→90). */
+interface ExpStep {
+  fromLevel: number
+  toLevel: number
+  exp: number
+  books: CostEntry[]
+  mora: number
+}
+
+function expSchedule(ascendFrom: number, ascendTo: number): ExpStep[] {
+  const bounds = [1, ...ASCEND_LEVEL_THRESHOLDS, 90]
+  const steps: ExpStep[] = []
+  for (let i = 0; i < bounds.length - 1; i++) {
+    const lo = Math.max(bounds[i], ascendFrom)
+    const hi = Math.min(bounds[i + 1], ascendTo)
+    if (hi <= lo) continue
+    const exp = expBetween(lo, hi)
+    steps.push({ fromLevel: lo, toLevel: hi, exp, ...expBooksFor(exp) })
+  }
+  return steps
+}
+
+interface BookStep {
+  /** Character level at which this ascension happens (20, 40, ... 80). */
+  level: number
+  fromTalent: number
+  toTalent: number
+  books: CostEntry[]
+  inLevelRange: boolean
+}
+
+/**
+ * Talent books needed at each ascension step: each ascension raises the talent
+ * cap (see TALENT_CAP_BY_PHASE), so this is what to farm right after ascending
+ * at that level to max all three talents up to the new cap — clipped to the
+ * talent range chosen above. Books only (no mora, boss drops or crowns).
+ */
+function bookSchedule(
+  talent: CostEntry[][],
+  talentFrom: number,
+  talentTo: number,
+  ascendFrom: number,
+  ascendTo: number
+): BookStep[] {
+  const steps: BookStep[] = []
+  let prevCap = 1
+  ASCEND_LEVEL_THRESHOLDS.forEach((level, i) => {
+    const cap = TALENT_CAP_BY_PHASE[i]
+    const lo = Math.max(prevCap, talentFrom)
+    const hi = Math.min(cap, talentTo)
+    prevCap = cap
+    if (hi <= lo) return
+    const books = sumTalent(talent, lo, hi)
+      .filter((e) => categorizeCost(e) === 'talent-book')
+      .map((e) => ({ ...e, count: e.count * 3 }))
+      .sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0))
+    // An ascension "at level 20" happens on the way from below 20 to above it.
+    steps.push({
+      level,
+      fromTalent: lo,
+      toTalent: hi,
+      books,
+      inLevelRange: ascendFrom <= level && level < ascendTo
+    })
+  })
+  return steps
+}
+
+function BookRows({ books }: { books: CostEntry[] }) {
+  return (
+    <ul className="calc-list">
+      {books.map((b) => (
+        <li key={b.id} className="calc-list__row">
+          <ItemIcon id={b.id} name={b.name} rarity={b.rarity} />
+          <span className="calc-list__name">{b.name}</span>
+          <span className="calc-list__count">{b.count.toLocaleString('fr-FR')}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function BookSchedule({ steps, expSteps }: { steps: BookStep[]; expSteps: ExpStep[] }) {
+  if (steps.length === 0 && expSteps.length === 0)
+    return (
+      <div className="calc__scroll">
+        <p className="empty-note">Aucun livre sur ces plages de niveau.</p>
+      </div>
+    )
+  const totals = mergeCosts(...steps.map((s) => s.books)).sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0))
+  const expTotal = expSteps.reduce((sum, s) => sum + s.exp, 0)
+  return (
+    <div className="calc__scroll">
+      {expSteps.length > 0 && (
+        <>
+          <span className="calc-group__label">EXP du personnage, par palier</span>
+          <ol className="calc-books">
+            {expSteps.map((step) => (
+              <li key={step.fromLevel} className="calc-books__step is-in-range">
+                <span className="calc-books__head">
+                  <span className="calc-books__level">
+                    Nv. {step.fromLevel} → {step.toLevel}
+                  </span>
+                  <span className="calc-books__talent">
+                    {step.exp.toLocaleString('fr-FR')} EXP · {step.mora.toLocaleString('fr-FR')} Mora
+                  </span>
+                </span>
+                <BookRows books={step.books} />
+              </li>
+            ))}
+          </ol>
+          {expSteps.length > 1 && (
+            <div className="calc-group">
+              <span className="calc-group__label">Total EXP · {expTotal.toLocaleString('fr-FR')}</span>
+              <BookRows books={expBooksFor(expTotal).books} />
+            </div>
+          )}
+        </>
+      )}
+      {steps.length > 0 && (
+        <>
+          <span className="calc-group__label">Livres d’aptitude, par élévation</span>
+          <p className="calc-books__intro">
+            Livres pour monter les 3 aptitudes juste après chaque élévation (le niveau max des aptitudes augmente avec
+            l’élévation).
+          </p>
+          <ol className="calc-books">
+            {steps.map((step) => (
+              <li key={step.level} className={`calc-books__step${step.inLevelRange ? ' is-in-range' : ''}`}>
+                <span className="calc-books__head">
+                  <span className="calc-books__level">Nv. {step.level}</span>
+                  <span className="calc-books__talent">
+                    Aptitudes Nv. {step.fromTalent} → {step.toTalent}
+                  </span>
+                </span>
+                <ul className="calc-list">
+                  {step.books.map((b) => (
+                    <li key={b.id} className="calc-list__row">
+                      <ItemIcon id={b.id} name={b.name} rarity={b.rarity} />
+                      <span className="calc-list__name">{b.name}</span>
+                      <span className="calc-list__count">{b.count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {totals.length > 0 && (
+        <div className="calc-group">
+          <span className="calc-group__label">Total livres d’aptitude</span>
+          <BookRows books={totals} />
+        </div>
+      )}
+    </div>
+  )
+}
 
 /**
  * Character-mode body of the sidebar (see CategorySidebar.tsx): level ranges
@@ -185,21 +404,52 @@ type CalcView = 'total' | 'ascension' | 'talent'
  * half. CharacterPicker's trigger above already shows who is selected and
  * carries the "leave" action.
  */
-export function AscensionCalculator({ character }: { character: CharacterEntry }) {
+export function AscensionCalculator({
+  character,
+  labelTree,
+  collected,
+  globalPointsByLabel,
+  routeLabelIds,
+  onStartFarmRoute
+}: {
+  character: CharacterEntry
+  labelTree: MapLabelNode[]
+  collected: Set<number>
+  globalPointsByLabel: Map<number, GlobalPoint[]>
+  routeLabelIds: number[]
+  onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+}) {
   const dataVersion = useCharacterDataVersion()
   const record = useMemo(() => CHARACTER_COSTS[character.name], [character.name, dataVersion])
   const elementColor = getElementColor(character.element)
-  const [ascendFrom, setAscendFrom] = useState(1)
-  const [ascendTo, setAscendTo] = useState(90)
-  const [talentFrom, setTalentFrom] = useState(1)
-  const [talentTo, setTalentTo] = useState(10)
+  // Remembered per character (the component is keyed by name in CategorySidebar).
+  const [levels, setLevels] = usePersistentState(`calc:${character.name}`, {
+    ascendFrom: 1,
+    ascendTo: 90,
+    talentFrom: 1,
+    talentTo: 10
+  })
+  const { ascendFrom, ascendTo, talentFrom, talentTo } = levels
+  const setLevel = (key: keyof typeof levels) => (v: number) => setLevels((cur) => ({ ...cur, [key]: v }))
+  const setAscendFrom = setLevel('ascendFrom')
+  const setAscendTo = setLevel('ascendTo')
+  const setTalentFrom = setLevel('talentFrom')
+  const setTalentTo = setLevel('talentTo')
   const [view, setView] = useState<CalcView>('total')
 
-  const ascensionCost = useMemo(
-    () =>
-      record?.ascension && ascendTo > ascendFrom ? sumAscensionByLevel(record.ascension, ascendFrom, ascendTo) : [],
-    [record, ascendFrom, ascendTo]
-  )
+  // Ascension materials + the EXP books (and their Mora) to level through the range.
+  const ascensionCost = useMemo(() => {
+    if (!record?.ascension || ascendTo <= ascendFrom) return []
+    const { books, mora } = expBooksFor(expBetween(ascendFrom, ascendTo))
+    const levelMora: CostEntry = {
+      id: 202,
+      name: 'Mora',
+      count: mora,
+      rarity: null,
+      typeText: 'Monnaie'
+    }
+    return mergeCosts(sumAscensionByLevel(record.ascension, ascendFrom, ascendTo), books, [levelMora])
+  }, [record, ascendFrom, ascendTo])
   // All 3 talents share the same book series / boss material / Mora cost per
   // level — a single talent's sum ×3 is the real total for maxing all three.
   const talentCost = useMemo(() => {
@@ -209,6 +459,55 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
   }, [record, talentFrom, talentTo])
   const total = useMemo(() => mergeCosts(ascensionCost, talentCost), [ascensionCost, talentCost])
   const shown = view === 'total' ? total : view === 'ascension' ? ascensionCost : talentCost
+  const expSteps = useMemo(
+    () => (record?.ascension ? expSchedule(ascendFrom, ascendTo) : []),
+    [record, ascendFrom, ascendTo]
+  )
+  const books = useMemo(
+    () => (record?.talent ? bookSchedule(record.talent, talentFrom, talentTo, ascendFrom, ascendTo) : []),
+    [record, talentFrom, talentTo, ascendFrom, ascendTo]
+  )
+
+  // Material name -> map label, by the same rules as the "Où farmer" panel
+  // (lib/farmSources.ts). Gems, books and weekly-boss drops come from
+  // domains, so they simply get no route button.
+  const links = useMemo(() => {
+    const enemies = buildEnemyIndex(labelTree, [WORLD_BOSS_NODE_ID])
+    const out = new Map<string, FarmLink>()
+    for (const item of total) {
+      const cat = categorizeCost(item)
+      if (cat === 'mora' || cat === 'talent-book' || cat === 'crown') continue
+      const capped = cat === 'local-specialty'
+      const node = capped ? findSpecialtyNode(item.name, labelTree) : findEnemyForMaterial(item.name, enemies)
+      if (!node) continue
+      const entries = globalPointsByLabel.get(node.id) ?? []
+      const available = entries.filter(({ point }) => !collected.has(point.id)).length
+      out.set(item.name, { node, capped, available })
+    }
+    return out
+  }, [total, labelTree, globalPointsByLabel, collected])
+
+  // Full route: the specialty (capped at what's needed) + the world bosses.
+  // Common-material enemies are left out: every camp on the map would qualify,
+  // which makes the tour endless — they keep their own per-row button.
+  const fullRoute = useMemo(() => {
+    const labelIds: number[] = []
+    const targets: Record<number, number> = {}
+    for (const item of shown) {
+      const link = links.get(item.name)
+      if (!link) continue
+      const cat = categorizeCost(item)
+      if (cat !== 'local-specialty' && cat !== 'boss-material') continue
+      if (!labelIds.includes(link.node.id)) labelIds.push(link.node.id)
+      if (link.capped) targets[link.node.id] = (targets[link.node.id] ?? 0) + item.count
+    }
+    return { labelIds, targets }
+  }, [shown, links])
+  const farm: FarmContext = { links, routeLabelIds, onStart: onStartFarmRoute }
+  const fullActive =
+    fullRoute.labelIds.length > 1 &&
+    routeLabelIds.length === fullRoute.labelIds.length &&
+    fullRoute.labelIds.every((id) => routeLabelIds.includes(id))
 
   if (!record) {
     return <p className="empty-note">Aucune donnée de coût pour ce personnage.</p>
@@ -295,9 +594,32 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
         >
           Aptitudes
         </button>
+        {(record.talent || record.ascension) && (
+          <button
+            role="tab"
+            aria-selected={view === 'books'}
+            className={`text-tab${view === 'books' ? ' is-active' : ''}`}
+            onClick={() => setView('books')}
+          >
+            Livres
+          </button>
+        )}
       </div>
 
-      <GroupedCostList items={shown} />
+      {view === 'books' ? (
+        <BookSchedule steps={books} expSteps={expSteps} />
+      ) : (
+        <GroupedCostList items={shown} farm={farm} />
+      )}
+      {fullRoute.labelIds.length > 0 && (
+        <button
+          className={`outline-btn calc__route-all${fullActive ? ' is-active' : ''}`}
+          onClick={() => onStartFarmRoute(fullRoute.labelIds, fullRoute.targets)}
+          title="Un seul itinéraire optimisé : spécialité (jusqu’à la quantité requise) et boss de monde"
+        >
+          Itinéraire de farm : spécialité + boss
+        </button>
+      )}
     </div>
   )
 }

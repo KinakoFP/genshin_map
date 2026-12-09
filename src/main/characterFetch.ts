@@ -105,7 +105,7 @@ export async function fetchCharacterData(): Promise<CharacterDataPayload> {
   const files = listing.map((f) => f.name).filter((n) => n.endsWith('.json') && !SKIP_FILES.test(n))
 
   const [images, perFile, talentBookDays] = await Promise.all([
-    getJson<Record<string, { mihoyo_icon?: string } | undefined>>(`${RAW}/image/characters.json`),
+    getJson<Record<string, { mihoyo_icon?: string; filename_icon?: string } | undefined>>(`${RAW}/image/characters.json`),
     mapPool(files, async (file) => {
       const [fr, en, talents] = await Promise.all([
         getJson<RawCharacter>(`${RAW}/French/characters/${file}`),
@@ -167,12 +167,14 @@ export async function fetchCharacterData(): Promise<CharacterDataPayload> {
 
   const characters: CharacterEntry[] = []
   const costs: Record<string, CharacterCostRecord> = {}
-  for (const { key, fr, talents } of perFile) {
+  for (const { key, fr, en, talents } of perFile) {
     const ascension = phases(fr.costs, 'ascend', 1, 6)
     if (!ascension) continue // no cost data → not a usable character
     const first = ascension[0]
-    const icon = images[key]?.mihoyo_icon
-    if (!icon) continue
+    // Project Amber portrait: genshin-db's mihoyo_icon links 404 for recent
+    // characters and its image index lags new releases (see characters.rs).
+    const file = images[key]?.filename_icon ?? `UI_AvatarIcon_${en.name.replace(/[^A-Za-z0-9]/g, '')}`
+    const icon = `https://gi.yatta.moe/assets/UI/${file}.png`
     characters.push({
       name: fr.name,
       element: fr.elementText ?? 'Aucun',

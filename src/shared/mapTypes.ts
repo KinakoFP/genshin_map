@@ -84,3 +84,14 @@ export interface MapDataPayload {
   points: MapPoint[]
   areas: AreaLabel[]
 }
+
+/** Community details for one point (HoYoLAB `/v1/map/point/info`), loaded on click. */
+export interface PointInfo {
+  id: number
+  /** Player-written hint ("climb the wall behind the ruins guard"), often in English. */
+  content: string
+  /** Screenshot URLs, most relevant first. */
+  images: string[]
+  author: string
+  contributors: string[]
+}

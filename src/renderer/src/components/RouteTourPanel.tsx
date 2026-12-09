@@ -23,7 +23,9 @@ const pad = (n: number): string => String(n).padStart(2, '0')
  */
 export function RouteTourPanel({
   labelTree,
-  labelId,
+  labelIds,
+  targets,
+  routeAvailable,
   groupIndex,
   groupCount,
   onPrev,
@@ -31,22 +33,42 @@ export function RouteTourPanel({
   onStop
 }: {
   labelTree: MapLabelNode[]
-  labelId: number
+  labelIds: number[]
+  /** Quantity goals per label (calculator tours), see useRouteTour. */
+  targets: Record<number, number>
+  routeAvailable: Record<number, number>
   groupIndex: number
   groupCount: number
   onPrev: () => void
   onNext: () => void
   onStop: () => void
 }) {
-  const node = findNodeById(labelTree, labelId)
+  const nodes = labelIds.map((id) => findNodeById(labelTree, id)).filter((n): n is MapLabelNode => n !== null)
+  const node = nodes[0]
+  const name = nodes.length > 1 ? `${node.name} + ${nodes.length - 1}` : (node?.name ?? 'Itinéraire')
   const ticked = groupCount > 0 && groupCount <= MAX_TICKS
+  // "Objectif" line for capped specialties: how many the tour can actually
+  // deliver vs how many the calculator asked for.
+  const goals = nodes
+    .filter((n) => targets[n.id] !== undefined)
+    .map((n) => ({ n, want: targets[n.id], onRoute: routeAvailable[n.id] ?? 0 }))
 
   return (
     <section className="route" aria-label="Itinéraire en cours">
-      {node?.icon && <img src={node.icon} alt="" className="route__icon" />}
+      <span className="route__icons">
+        {nodes.slice(0, 3).map((n) => n.icon && <img key={n.id} src={n.icon} alt="" className="route__icon" />)}
+      </span>
       <span className="route__label">
         <span className="eyebrow">Itinéraire</span>
-        <span className="route__name">{node?.name ?? 'Itinéraire'}</span>
+        <span className="route__name" title={nodes.map((n) => n.name).join(', ')}>
+          {name}
+        </span>
+        {goals.map(({ n, want, onRoute }) => (
+          <span key={n.id} className={`route__goal${onRoute < want ? ' is-short' : ''}`}>
+            Objectif {want} · {Math.min(onRoute, want)} sur le trajet
+            {onRoute < want ? ` · ${Math.ceil(want / Math.max(onRoute, 1))} passages (réapparition)` : ''}
+          </span>
+        ))}
       </span>
       {ticked ? (
         <span className="route__ticks" aria-hidden="true">

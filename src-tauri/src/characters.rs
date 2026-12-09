@@ -15,6 +15,9 @@ const RAW: &str = "https://raw.githubusercontent.com/theBowja/genshin-db/main/sr
 const API_LIST: &str = "https://api.github.com/repos/theBowja/genshin-db/contents/src/data/French/characters";
 const API_DOMAINS: &str = "https://api.github.com/repos/theBowja/genshin-db/contents/src/data/French/domains";
 const CACHE_TTL_MS: u64 = 24 * 60 * 60 * 1000;
+/// Bump when the payload's content rules change, so caches written by an
+/// older build are refetched at once instead of after the 24h TTL.
+const CACHE_SCHEMA: u64 = 3;
 const CONCURRENCY: usize = 16;
 const MORA_ID: i64 = 202;
 
@@ -160,6 +163,20 @@ fn phases(costs: &Option<Costs>, prefix: &str, from: u32, to: u32, meta: &HashMa
         .collect()
 }
 
+/// Character portrait, from Project Amber's asset mirror (already the source
+/// of material icons). genshin-db's `mihoyo_icon` links 404 for most recent
+/// characters (54 of 124 checked), and its image index lags new
+/// releases entirely (no entry for Mitya/Valeriy while their stats were in),
+/// so it only supplies the file name — else the usual `UI_AvatarIcon_<Name>`.
+/// A wrong guess only shows the initial (see CharacterAvatar.tsx).
+fn character_icon(image: &Value, english_name: &str) -> String {
+    let file = image["filename_icon"].as_str().map(String::from).unwrap_or_else(|| {
+        let id: String = english_name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+        format!("UI_AvatarIcon_{id}")
+    });
+    format!("https://gi.yatta.moe/assets/UI/{file}.png")
+}
+
 async fn fetch_character_data() -> Result<Value, String> {
     let listing: Vec<Value> = get_json(API_LIST).await?;
     let files: Vec<String> = listing
@@ -255,7 +272,7 @@ async fn fetch_character_data() -> Result<Value, String> {
     let mut costs = serde_json::Map::new();
     for p in &per_file {
         let Some(ascension) = phases(&p.fr.costs, "ascend", 1, 6, &meta) else { continue };
-        let Some(icon) = images[&p.key]["mihoyo_icon"].as_str() else { continue };
+        let icon = character_icon(&images[&p.key], &p.en.name);
         let first = &ascension[0];
         let name_where = |pred: &dyn Fn(&str) -> bool| {
             first.iter().find(|m| m["typeText"].as_str().is_some_and(pred)).and_then(|m| m["name"].as_str()).map(String::from)
@@ -279,6 +296,7 @@ async fn fetch_character_data() -> Result<Value, String> {
     characters.sort_by(|a, b| a.0.cmp(&b.0));
     Ok(json!({
         "fetchedAt": now_ms(),
+        "schema": CACHE_SCHEMA,
         "characters": characters.into_iter().map(|c| c.1).collect::<Vec<_>>(),
         "costs": costs,
         "materialSources": material_sources,
@@ -296,7 +314,8 @@ pub async fn load_character_data(app: &AppHandle, force: bool) -> Result<Value, 
     let cached = read_json::<Value>(&path);
     if !force {
         if let Some(c) = &cached {
-            if now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < CACHE_TTL_MS {
+            let fresh = now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < CACHE_TTL_MS;
+            if fresh && c["schema"].as_u64() == Some(CACHE_SCHEMA) {
                 return Ok(c.clone());
             }
         }
