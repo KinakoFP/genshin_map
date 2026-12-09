@@ -131,3 +131,63 @@ fn tag_english(nodes: &mut Value, en_by_id: &std::collections::HashMap<i64, Stri
         tag_english(&mut n["children"], en_by_id);
     }
 }
+
+// ---- per-point details (photo + description), fetched lazily on click ----
+
+const POINT_INFO_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
+
+/// Point id -> trimmed `/v1/map/point/info` payload, mirrored to `point-info.json`.
+pub struct PointInfoCache {
+    path: std::path::PathBuf,
+    entries: std::sync::Mutex<std::collections::HashMap<String, Value>>,
+}
+
+impl PointInfoCache {
+    pub fn load(app: &AppHandle) -> Self {
+        let path = data_dir(app).join("map-cache").join("point-info.json");
+        let entries = read_json(&path).unwrap_or_default();
+        Self { path, entries: std::sync::Mutex::new(entries) }
+    }
+}
+
+/// Community photo + note for one point. The list endpoint doesn't carry
+/// them, so they're fetched one by one when a marker is opened.
+pub async fn load_point_info(cache: &PointInfoCache, map_id: i64, point_id: i64, lang: &str) -> Result<Value, String> {
+    let key = format!("{map_id}_{lang}_{point_id}");
+    if let Some(hit) = cache.entries.lock().unwrap().get(&key) {
+        if now_ms().saturating_sub(hit["fetchedAt"].as_u64().unwrap_or(0)) < POINT_INFO_TTL_MS {
+            return Ok(hit.clone());
+        }
+    }
+    let mut p = params(map_id, lang);
+    p.push(("point_id", point_id.to_string()));
+    let data = get("/v1/map/point/info", p).await?;
+    let info = &data["info"];
+    let mut images: Vec<Value> = Vec::new();
+    if let Some(img) = info["img"].as_str().filter(|s| !s.is_empty()) {
+        images.push(Value::String(img.to_string()));
+    }
+    for u in info["url_list"].as_array().into_iter().flatten() {
+        if let Some(s) = u.as_str().or_else(|| u["url"].as_str()).filter(|s| !s.is_empty()) {
+            if !images.iter().any(|i| i == s) {
+                images.push(Value::String(s.to_string()));
+            }
+        }
+    }
+    let entry = json!({
+        "fetchedAt": now_ms(),
+        "id": point_id,
+        "content": info["content"].as_str().unwrap_or(""),
+        "images": images,
+        "video": info["video"],
+        "author": info["author_name"].as_str().unwrap_or(""),
+        "contributors": data["correct_user_list"].as_array().map(|l| l.iter().filter_map(|u| u["name"].as_str()).map(|s| Value::String(s.into())).collect::<Vec<_>>()).unwrap_or_default(),
+    });
+    let snapshot = {
+        let mut entries = cache.entries.lock().unwrap();
+        entries.insert(key, entry.clone());
+        entries.clone()
+    };
+    let _ = write_json(&cache.path, &snapshot);
+    Ok(entry)
+}

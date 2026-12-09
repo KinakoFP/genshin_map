@@ -1,73 +1,53 @@
 :root {
   color-scheme: dark;
 
-  /* Palette — "Verre arcanique": graphite glass panels, crisp near-white text,
-     a single mint accent for interactive state, warm amber reserved for
-     5★ / completion. Panels are flat translucent color, never backdrop-filter:
-     this window floats over a live 60fps game, where a blur would force a
-     continuous compositor resample of the scene behind it. */
-  --void: #0b0f14;
-  --glass: rgba(16, 21, 28, 0.84);
-  --glass-strong: rgba(16, 21, 28, 0.92);
-  --glass-solid: rgba(18, 24, 32, 0.97);
-  --surface-1: rgba(255, 255, 255, 0.04);
-  --surface-2: rgba(255, 255, 255, 0.07);
-  --surface-3: rgba(255, 255, 255, 0.11);
-  --hairline: rgba(255, 255, 255, 0.08);
-  --hairline-strong: rgba(255, 255, 255, 0.16);
+  /* Palette — "Verre, version soignée": warm near-black panels, ivory text,
+     one champagne accent used sparingly for active state and progress.
+     Element colours only appear where they carry meaning. Panels are flat
+     translucent colour, never backdrop-filter: this window floats over a
+     live 60fps game, where a blur would resample the scene continuously. */
+  --void: #0e1114;
+  --panel: rgba(13, 15, 18, 0.92);
+  --panel-solid: rgba(15, 17, 21, 0.97);
+  --line: rgba(236, 232, 225, 0.07);
+  --line-strong: rgba(236, 232, 225, 0.14);
+  --hover: rgba(236, 232, 225, 0.04);
+  --hover-strong: rgba(236, 232, 225, 0.08);
 
-  --accent: #7ee0c3;
-  --accent-strong: #3fae8e;
-  --accent-soft: rgba(126, 224, 195, 0.14);
-  --accent-line: rgba(126, 224, 195, 0.38);
-  --accent-ink: #bff3e3;
+  --accent: #d8c7a0;
+  --accent-ink: #e8d9b4;
+  --accent-soft: rgba(216, 199, 160, 0.12);
+  --accent-line: rgba(216, 199, 160, 0.55);
+  --live: #9fd3b4;
 
-  --warm: #ffc46b;
-  --warm-soft: rgba(255, 196, 107, 0.12);
-  --warm-ink: #ffe6bf;
+  --rarity-1: #8e8a83;
+  --rarity-2: #7fae7f;
+  --rarity-3: #6f9fce;
+  --rarity-4: #a98bd0;
+  --rarity-5: #d8b56a;
+  --rarity-none: rgba(236, 232, 225, 0.2);
 
-  /* Item rarity — the same 1-5★ color convention the game uses for item
-     borders, so the calculator reads at a glance. */
-  --rarity-1: #8b97a3;
-  --rarity-2: #6fbb6f;
-  --rarity-3: #5b9fd9;
-  --rarity-4: #b07fe0;
-  --rarity-5: var(--warm);
-  --rarity-none: var(--hairline-strong);
+  --ink: #14171b;
+  --text-primary: #ece8e1;
+  --text-secondary: #c9c5bd;
+  --text-muted: #a7a39b;
+  --text-tertiary: #8e8a83;
 
-  --ink-900: #0b0f14;
-  --text-primary: #eef2f6;
-  --text-secondary: #c5ced7;
-  --text-tertiary: #8b97a3;
+  --danger: #e59a86;
 
-  --danger: #f08a74;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Geist Variable', -apple-system, 'Segoe UI', sans-serif;
 
-  --font-display: 'Space Grotesk Variable', 'Segoe UI', sans-serif;
-  --font-body: 'Inter Variable', -apple-system, 'Segoe UI', sans-serif;
+  --radius-sm: 7px;
+  --radius-md: 9px;
+  --radius-panel: 12px;
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 14px;
-  --radius-panel: 18px;
-  --radius-pill: 999px;
-
-  --shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 18px 50px rgba(0, 0, 0, 0.4);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-float: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Shared layout metrics (px) — the top bar height and outer gutter every
-     floating panel is positioned from. */
   --gutter: 16px;
-  --topbar-h: 48px;
-  --panel-top: calc(var(--gutter) + var(--topbar-h) + 12px);
-  --sidebar-w: 340px;
+  --sidebar-w: 348px;
+  --right-w: 330px;
 }

@@ -36,7 +36,7 @@ export function RouteLayer({ stops }: { stops: RoutablePoint[] | null }): null {
 
     L.polyline(
       ordered.map((p) => [p.lat, p.lng]),
-      { color: '#8fe3d3', weight: 2.5, dashArray: '2 8', opacity: 0.9, lineCap: 'round' }
+      { color: '#d8c7a0', weight: 2.5, dashArray: '2 8', opacity: 0.9, lineCap: 'round' }
     ).addTo(group)
   }, [map, stops])
 

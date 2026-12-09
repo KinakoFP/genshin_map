@@ -22,7 +22,7 @@ const CATEGORY_LABEL: Record<CostCategory, string> = {
   'common-material': 'Matériau commun',
   'boss-material': 'Matériau de boss',
   'talent-book': 'Livres de talent',
-  crown: "Couronne de perspicacité",
+  crown: 'Couronne de perspicacité',
   other: 'Autres'
 }
 
@@ -37,7 +37,10 @@ const GROUP_ORDER: CostCategory[] = [
   'other'
 ]
 
-function groupByCategory(items: CostEntry[]): { mora: CostEntry | null; groups: Array<[CostCategory, CostEntry[]]> } {
+function groupByCategory(items: CostEntry[]): {
+  mora: CostEntry | null
+  groups: Array<[CostCategory, CostEntry[]]>
+} {
   const buckets = new Map<CostCategory, CostEntry[]>()
   let mora: CostEntry | null = null
   for (const item of items) {
@@ -51,13 +54,17 @@ function groupByCategory(items: CostEntry[]): { mora: CostEntry | null; groups: 
     else buckets.set(cat, [item])
   }
   for (const arr of buckets.values()) arr.sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0))
-  const groups = GROUP_ORDER.filter((cat) => buckets.has(cat)).map((cat) => [cat, buckets.get(cat)!] as [CostCategory, CostEntry[]])
+  const groups = GROUP_ORDER.filter((cat) => buckets.has(cat)).map(
+    (cat) => [cat, buckets.get(cat)!] as [CostCategory, CostEntry[]]
+  )
   return { mora, groups }
 }
 
 function ItemIcon({ id, name, rarity }: { id: number; name: string; rarity: number | null }) {
   const [failed, setFailed] = useState(false)
-  const style = { '--rarity-color': `var(--rarity-${rarity ?? 'none'})` } as CSSProperties
+  const style = {
+    '--rarity-color': `var(--rarity-${rarity ?? 'none'})`
+  } as CSSProperties
   if (failed)
     return (
       <span className="calc-icon calc-icon--fallback" style={style}>
@@ -90,7 +97,6 @@ function MoraRow({ item }: { item: CostEntry | null }) {
   if (!item) return null
   return (
     <div className="calc-mora">
-      <ItemIcon id={item.id} name={item.name} rarity={null} />
       <span className="calc-mora__label">Mora</span>
       <span className="calc-mora__count">{item.count.toLocaleString('fr-FR')}</span>
     </div>
@@ -99,21 +105,28 @@ function MoraRow({ item }: { item: CostEntry | null }) {
 
 function GroupedCostList({ items }: { items: CostEntry[] }) {
   const { mora, groups } = useMemo(() => groupByCategory(items), [items])
-  if (items.length === 0) return <p className="empty-note">Rien à farmer sur cette plage.</p>
+  if (items.length === 0)
+    return (
+      <div className="calc__scroll">
+        <p className="empty-note">Rien à farmer sur cette plage.</p>
+      </div>
+    )
   return (
-    <div className="calc-groups">
-      {groups.map(([cat, entries]) => (
-        <div className="calc-group" key={cat}>
-          <span className="calc-group__label">{CATEGORY_LABEL[cat]}</span>
-          <ul className="calc-list">
-            {entries.map((item) => (
-              <CostRow key={item.id} item={item} />
-            ))}
-          </ul>
-        </div>
-      ))}
+    <>
+      <div className="calc__scroll">
+        {groups.map(([cat, entries]) => (
+          <div className="calc-group" key={cat}>
+            <span className="calc-group__label">{CATEGORY_LABEL[cat]}</span>
+            <ul className="calc-list">
+              {entries.map((item) => (
+                <CostRow key={item.id} item={item} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
       <MoraRow item={mora} />
-    </div>
+    </>
   )
 }
 
@@ -139,13 +152,13 @@ function LevelRange({
       <div className="calc-levelrange__head">
         <span className="calc-levelrange__label">{label}</span>
         <span className="calc-levelrange__value">
-          Nv. {from} → {to}
+          {from} → {to}
         </span>
       </div>
       <div className="calc-levelrange__sliders">
         <input
           type="range"
-          className="glass-slider"
+          className="fine-slider"
           min={min}
           max={max}
           value={from}
@@ -153,7 +166,7 @@ function LevelRange({
         />
         <input
           type="range"
-          className="glass-slider"
+          className="fine-slider"
           min={min}
           max={max}
           value={to}
@@ -183,7 +196,8 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
   const [view, setView] = useState<CalcView>('total')
 
   const ascensionCost = useMemo(
-    () => (record?.ascension && ascendTo > ascendFrom ? sumAscensionByLevel(record.ascension, ascendFrom, ascendTo) : []),
+    () =>
+      record?.ascension && ascendTo > ascendFrom ? sumAscensionByLevel(record.ascension, ascendFrom, ascendTo) : [],
     [record, ascendFrom, ascendTo]
   )
   // All 3 talents share the same book series / boss material / Mora cost per
@@ -206,7 +220,7 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
         {record.ascension ? (
           <div>
             <LevelRange
-              label="Ascension"
+              label="Niveau"
               from={ascendFrom}
               to={ascendTo}
               onFromChange={setAscendFrom}
@@ -226,8 +240,12 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
 
         {record.talent ? (
           <div className="calc-range">
-            <span className="calc-levelrange__label">Talents × 3</span>
-            <select aria-label="Niveau de talent de départ" value={talentFrom} onChange={(e) => setTalentFrom(Number(e.target.value))}>
+            <span className="calc-levelrange__label">Aptitudes, ×3</span>
+            <select
+              aria-label="Niveau de talent de départ"
+              value={talentFrom}
+              onChange={(e) => setTalentFrom(Number(e.target.value))}
+            >
               {TALENT_LEVELS.map((lvl) => (
                 <option key={lvl} value={lvl} disabled={lvl >= talentTo}>
                   Nv. {lvl}
@@ -235,7 +253,11 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
               ))}
             </select>
             <span className="calc-range__arrow">→</span>
-            <select aria-label="Niveau de talent visé" value={talentTo} onChange={(e) => setTalentTo(Number(e.target.value))}>
+            <select
+              aria-label="Niveau de talent visé"
+              value={talentTo}
+              onChange={(e) => setTalentTo(Number(e.target.value))}
+            >
               {TALENT_LEVELS.map((lvl) => (
                 <option key={lvl} value={lvl} disabled={lvl <= talentFrom}>
                   Nv. {lvl}
@@ -248,19 +270,31 @@ export function AscensionCalculator({ character }: { character: CharacterEntry }
         )}
       </div>
 
-      <div className="calc__list-head">
-        <h2 className="section-title">Matériaux</h2>
-        <div className="chip-row" role="tablist" aria-label="Coûts affichés">
-          <button role="tab" aria-selected={view === 'total'} className={`chip${view === 'total' ? ' is-active' : ''}`} onClick={() => setView('total')}>
-            Tout
-          </button>
-          <button role="tab" aria-selected={view === 'ascension'} className={`chip${view === 'ascension' ? ' is-active' : ''}`} onClick={() => setView('ascension')}>
-            Ascension
-          </button>
-          <button role="tab" aria-selected={view === 'talent'} className={`chip${view === 'talent' ? ' is-active' : ''}`} onClick={() => setView('talent')}>
-            Talents
-          </button>
-        </div>
+      <div className="text-tabs" role="tablist" aria-label="Coûts affichés">
+        <button
+          role="tab"
+          aria-selected={view === 'total'}
+          className={`text-tab${view === 'total' ? ' is-active' : ''}`}
+          onClick={() => setView('total')}
+        >
+          Total
+        </button>
+        <button
+          role="tab"
+          aria-selected={view === 'ascension'}
+          className={`text-tab${view === 'ascension' ? ' is-active' : ''}`}
+          onClick={() => setView('ascension')}
+        >
+          Ascension
+        </button>
+        <button
+          role="tab"
+          aria-selected={view === 'talent'}
+          className={`text-tab${view === 'talent' ? ' is-active' : ''}`}
+          onClick={() => setView('talent')}
+        >
+          Aptitudes
+        </button>
       </div>
 
       <GroupedCostList items={shown} />
