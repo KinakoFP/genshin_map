@@ -5,8 +5,8 @@ import { CharacterAvatar } from './CharacterAvatar'
 import { getCharactersFarmableToday, getTodayLabel } from '../lib/domainToday'
 import { elementColor } from '../lib/elements'
 
-/** One row of avatars, the last slot being the "+N" expander. */
-const PREVIEW_COUNT = 5
+/** Overlapping avatars shown before the "et N autres" link. */
+const PREVIEW_COUNT = 7
 
 /**
  * Sidebar footer: every character whose talent-book domain is open today
@@ -35,31 +35,36 @@ export function DomainToday({
   return (
     <section className={`domain-today${expanded ? ' is-expanded' : ''}`} aria-label="Domaines du jour">
       <div className="domain-today__header">
-        <span>Domaines du jour · {dayIndex === 0 ? 'tous ouverts' : getTodayLabel(now)}</span>
-        {expanded ? (
+        <span>Domaines ouverts</span>
+        <span className="domain-today__day">{dayIndex === 0 ? 'tous, dimanche' : getTodayLabel(now)}</span>
+      </div>
+      <div className="domain-today__row">
+        <div className="domain-today__faces">
+          {visible.map((character) => (
+            <button
+              key={character.name}
+              className={`face${selectedCharacter?.name === character.name ? ' is-selected' : ''}`}
+              style={
+                {
+                  '--element-color': elementColor(character.element)
+                } as CSSProperties
+              }
+              onClick={() => onSelectCharacter(character)}
+              title={character.name}
+              aria-label={character.name}
+            >
+              <CharacterAvatar character={character} />
+            </button>
+          ))}
+        </div>
+        {!showAll && (
+          <button className="link-btn" onClick={() => setExpanded(true)}>
+            et {hiddenCount} autres
+          </button>
+        )}
+        {expanded && (
           <button className="link-btn" onClick={() => setExpanded(false)}>
             Réduire
-          </button>
-        ) : (
-          <span>{farmable.length} personnages</span>
-        )}
-      </div>
-      <div className="domain-today__grid">
-        {visible.map((character) => (
-          <button
-            key={character.name}
-            className={`avatar-tile${selectedCharacter?.name === character.name ? ' is-selected' : ''}`}
-            style={{ '--element-color': elementColor(character.element) } as CSSProperties}
-            onClick={() => onSelectCharacter(character)}
-            title={character.name}
-            aria-label={character.name}
-          >
-            <CharacterAvatar character={character} />
-          </button>
-        ))}
-        {!showAll && (
-          <button className="avatar-tile avatar-tile--more" onClick={() => setExpanded(true)} title="Voir tous les personnages du jour">
-            +{hiddenCount}
           </button>
         )}
       </div>

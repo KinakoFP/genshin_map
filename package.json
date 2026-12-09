@@ -15,8 +15,8 @@
     "snapshot:characters": "tsx scripts/snapshot-character-data.ts"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "electron-store": "^8.2.0",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",

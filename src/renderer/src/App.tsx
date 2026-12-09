@@ -7,8 +7,8 @@ import { refreshCharacterData, useCharacterDataVersion } from './data/characterS
 import { useAllMapsData } from './hooks/useAllMapsData'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
-import { TopBar } from './components/TopBar'
-import { MapDock } from './components/MapDock'
+import { StatusBar } from './components/StatusBar'
+import { ToolRail } from './components/ToolRail'
 import { CharacterMaterialsPanel } from './components/CharacterMaterialsPanel'
 import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
@@ -328,14 +328,9 @@ export default function App() {
       </div>
       <div className="app-map-vignette" />
 
-      <TopBar
+      <StatusBar
         sidebarOpen={!sidebarCollapsed}
         onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
-        areas={availableAreas}
-        currentMapId={currentMapId}
-        onSelectRegion={handleSelectRegion}
-        isOnSubmap={currentMapId !== TEYVAT_MAP_ID}
-        onReturnToTeyvat={handleReturnToTeyvat}
         interactive={interactive}
       />
 
@@ -355,6 +350,12 @@ export default function App() {
           onClearCharacter={handleClearCharacter}
           routeLabelId={routeTour.activeLabelId}
           onToggleRoute={handleToggleRoute}
+          mapName={data.mapInfo.name}
+          areas={availableAreas}
+          currentMapId={currentMapId}
+          onSelectRegion={handleSelectRegion}
+          isOnSubmap={currentMapId !== TEYVAT_MAP_ID}
+          onReturnToTeyvat={handleReturnToTeyvat}
         />
       )}
 
@@ -376,20 +377,18 @@ export default function App() {
         <FloorSelector floors={visibleFloors} selected={selectedFloor} onSelect={setSelectedFloor} />
       </div>
 
-      <div className={`bottom-bar${sidebarCollapsed ? ' bottom-bar--wide' : ''}`}>
-        <MapDock
-          map={mapInstance}
-          contrast={contrast}
-          onContrastChange={setContrast}
-          opacity={opacity}
-          onOpacityChange={setOpacity}
-          onOpenTileFolder={handleOpenTileFolder}
-          onResetZoom={handleResetZoom}
-          onRefresh={refresh}
-          loading={loading}
-        />
-        <AttributionChip />
-      </div>
+      <ToolRail
+        map={mapInstance}
+        contrast={contrast}
+        onContrastChange={setContrast}
+        opacity={opacity}
+        onOpacityChange={setOpacity}
+        onOpenTileFolder={handleOpenTileFolder}
+        onResetZoom={handleResetZoom}
+        onRefresh={refresh}
+        loading={loading}
+      />
+      <AttributionChip />
 
       {routeTour.activeLabelId !== null && (
         <RouteTourPanel

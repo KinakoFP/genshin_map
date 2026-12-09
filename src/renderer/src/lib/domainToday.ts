@@ -35,3 +35,13 @@ export function getCharactersFarmableToday(
     })
     .sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name))
 }
+
+/**
+ * Weekday names a character's talent books can be farmed on, Monday first
+ * ("mardi, vendredi, dimanche"). Empty when the book or its days are unknown.
+ */
+export function getTalentBookDayLabels(characterName: string): string[] {
+  const book = getTalentBook(characterName)
+  const days = book ? (TALENT_BOOK_DAYS[book] ?? []) : []
+  return [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAY_LABELS[d])
+}
