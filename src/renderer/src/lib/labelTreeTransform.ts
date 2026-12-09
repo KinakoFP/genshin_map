@@ -1,5 +1,5 @@
 import type { MapLabelNode } from '../../../shared/mapTypes'
-import { WORLD_BOSS_NAMES } from '../data/worldBossNames'
+import { getWorldBossNames } from './farmSources'
 
 /** Synthetic id for the injected "Boss de monde" node — negative so it can
  *  never collide with a real HoYoLAB label id. */
@@ -7,7 +7,8 @@ export const WORLD_BOSS_NODE_ID = -1
 
 /**
  * HoYoLAB's "Ennemis" category lumps world bosses in with common farmable
- * enemies (see worldBossNames.ts) — nothing in the API distinguishes them.
+ * enemies — nothing in the API distinguishes them; getWorldBossNames() tells
+ * them apart from character boss-material drops.
  * This splits the confirmed world bosses out into a synthetic sibling
  * category, client-side only, purely for display/selection purposes. Applied
  * once wherever `labelTree` would otherwise be used, so every consumer
@@ -15,7 +16,7 @@ export const WORLD_BOSS_NODE_ID = -1
  * given boss now lives.
  */
 export function splitWorldBosses(labelTree: MapLabelNode[]): MapLabelNode[] {
-  const bossNames = new Set(WORLD_BOSS_NAMES)
+  const bossNames = getWorldBossNames(labelTree)
   const result: MapLabelNode[] = []
 
   for (const node of labelTree) {

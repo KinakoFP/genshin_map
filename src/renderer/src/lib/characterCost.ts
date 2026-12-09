@@ -19,10 +19,9 @@ const CROWN_OF_INSIGHT_ID = 104319
 
 /**
  * Buckets a cost entry by role, purely from genshin-db's `typeText` (and id
- * for the one currency-like exception) — the same discriminators used by
- * scripts/gen-character-costs.mjs to find each character's boss material, so
- * this stays consistent with that logic without duplicating per-character
- * name lists.
+ * for the one currency-like exception) — the same discriminators the backend
+ * fetcher (main/characterFetch.ts) and lib/farmSources.ts use, so this stays
+ * consistent without per-character name lists.
  */
 export function categorizeCost(entry: CostEntry): CostCategory {
   if (entry.name === 'Mora') return 'mora'

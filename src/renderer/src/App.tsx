@@ -7,13 +7,10 @@ import { refreshCharacterData, useCharacterDataVersion } from './data/characterS
 import { useAllMapsData } from './hooks/useAllMapsData'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
-import { CornerBrackets } from './components/CornerBrackets'
-import { BrandEmblem } from './components/BrandEmblem'
-import { SidebarCollapseHandle } from './components/SidebarCollapseHandle'
-import { RightCluster } from './components/RightCluster'
-import { ZoomRail } from './components/ZoomRail'
+import { TopBar } from './components/TopBar'
+import { MapDock } from './components/MapDock'
+import { CharacterMaterialsPanel } from './components/CharacterMaterialsPanel'
 import { AttributionChip } from './components/AttributionChip'
-import { WindowControls } from './components/WindowControls'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { FloorSelector } from './components/FloorSelector'
 import type { FlyTarget } from './components/FlyToController'
@@ -28,7 +25,7 @@ const EMPTY_POINTS: MapPoint[] = []
 const ZERO_ORIGIN: [number, number] = [0, 0]
 
 export default function App() {
-  useCharacterDataVersion() // re-render children when fresh character data lands
+  const characterDataVersion = useCharacterDataVersion() // re-render children when fresh character data lands
   useEffect(() => {
     void refreshCharacterData()
   }, [])
@@ -77,7 +74,11 @@ export default function App() {
   // "Ennemis" — this splits them into their own category client-side only.
   // Everything that reads the label tree (sidebar, character farm-list
   // matching/auto-expand) uses this version so they agree on where a boss lives.
-  const displayLabelTree = useMemo(() => (data ? splitWorldBosses(data.labelTree) : []), [data])
+  const displayLabelTree = useMemo(
+    () => (data ? splitWorldBosses(data.labelTree) : []),
+    // World bosses are derived from character data too (lib/farmSources.ts).
+    [data, characterDataVersion]
+  )
   // Memoized so useRouteTour's internal callbacks (start/flyToGroup, and the
   // auto-advance effect that depends on them) don't get new identities every
   // render — same failure mode as the contentBounds/origin bugs fixed
@@ -291,7 +292,8 @@ export default function App() {
   if (error) {
     return (
       <div className="state-message">
-        <p>Erreur de chargement des données HoYoLAB</p>
+        <p className="state-message__title">Impossible de charger la carte</p>
+        <p>Les données HoYoLAB n'ont pas pu être récupérées.</p>
         <p className="state-message__detail">{error}</p>
         <button className="btn-primary" onClick={refresh}>
           Réessayer
@@ -306,7 +308,7 @@ export default function App() {
         {!data && (
           <div className="state-message state-message--overlay">
             <span className="spinner" />
-            Chargement de la carte de Teyvat…
+            <span>Chargement de la carte de Teyvat…</span>
           </div>
         )}
         {data && (
@@ -324,15 +326,19 @@ export default function App() {
           />
         )}
       </div>
-      <div className="app-map-glow" />
       <div className="app-map-vignette" />
-      <div className="app-drag-region" />
 
-      <CornerBrackets />
-      <WindowControls />
-      <BrandEmblem />
+      <TopBar
+        sidebarOpen={!sidebarCollapsed}
+        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+        areas={availableAreas}
+        currentMapId={currentMapId}
+        onSelectRegion={handleSelectRegion}
+        isOnSubmap={currentMapId !== TEYVAT_MAP_ID}
+        onReturnToTeyvat={handleReturnToTeyvat}
+        interactive={interactive}
+      />
 
-      <SidebarCollapseHandle collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((v) => !v)} />
       {data && (
         <CategorySidebar
           labelTree={displayLabelTree}
@@ -352,7 +358,38 @@ export default function App() {
         />
       )}
 
-      <FloorSelector floors={visibleFloors} selected={selectedFloor} onSelect={setSelectedFloor} />
+      <div className="right-stack">
+        {data && selectedCharacter && (
+          <CharacterMaterialsPanel
+            character={selectedCharacter}
+            labelTree={displayLabelTree}
+            globalPointsByLabel={globalPointsByLabel}
+            collected={collected}
+            visibleLabelIds={visibleLabelIds}
+            onChangeVisible={setVisibleLabelIds}
+            onLocateLabel={handleLocateLabel}
+            onResetLabel={(ids) => resetLabels(ids, LANG, currentMapId)}
+            routeLabelId={routeTour.activeLabelId}
+            onToggleRoute={handleToggleRoute}
+          />
+        )}
+        <FloorSelector floors={visibleFloors} selected={selectedFloor} onSelect={setSelectedFloor} />
+      </div>
+
+      <div className={`bottom-bar${sidebarCollapsed ? ' bottom-bar--wide' : ''}`}>
+        <MapDock
+          map={mapInstance}
+          contrast={contrast}
+          onContrastChange={setContrast}
+          opacity={opacity}
+          onOpacityChange={setOpacity}
+          onOpenTileFolder={handleOpenTileFolder}
+          onResetZoom={handleResetZoom}
+          onRefresh={refresh}
+          loading={loading}
+        />
+        <AttributionChip />
+      </div>
 
       {routeTour.activeLabelId !== null && (
         <RouteTourPanel
@@ -365,26 +402,6 @@ export default function App() {
           onStop={routeTour.stop}
         />
       )}
-
-      <RightCluster
-        areas={availableAreas}
-        currentMapId={currentMapId}
-        onSelectRegion={handleSelectRegion}
-        isOnSubmap={currentMapId !== TEYVAT_MAP_ID}
-        onReturnToTeyvat={handleReturnToTeyvat}
-        interactive={interactive}
-        contrast={contrast}
-        onContrastChange={setContrast}
-        opacity={opacity}
-        onOpacityChange={setOpacity}
-        onOpenTileFolder={handleOpenTileFolder}
-        onResetZoom={handleResetZoom}
-        onRefresh={refresh}
-        loading={loading}
-      />
-
-      <ZoomRail map={mapInstance} />
-      <AttributionChip />
     </div>
   )
 }

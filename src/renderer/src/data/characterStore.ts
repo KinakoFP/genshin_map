@@ -1,26 +1,39 @@
 import { useSyncExternalStore } from 'react'
 import type { CharacterCostRecord, CharacterDataPayload, CharacterEntry } from '../../../shared/characterTypes'
-import bundledCharacters from './characters.json'
-import bundledCosts from './characterCosts.json'
+import snapshot from './characterData.json'
 
-// Live character data. Starts from the JSON bundled at build time (so the app
-// works offline / before the first fetch), then is replaced in place by the
-// fresher payload the main process pulls from genshin-db (see
-// main/characterData.ts). Mutated in place so existing `CHARACTERS` /
-// `CHARACTER_COSTS` imports keep working; components that render from them
-// call useCharacterDataVersion() to re-render when the data swaps.
-export const CHARACTERS: CharacterEntry[] = [...(bundledCharacters as CharacterEntry[])]
-export const CHARACTER_COSTS: Record<string, CharacterCostRecord> = {
-  ...(bundledCosts as unknown as Record<string, CharacterCostRecord>)
-}
+// Live character data. Starts from the snapshot bundled at build time (so the
+// app works offline / before the first fetch; refresh it with
+// `npm run snapshot:characters`), then is replaced in place by the fresher
+// payload the backend pulls from genshin-db. Mutated in place so existing
+// imports keep working; components that render from it call
+// useCharacterDataVersion() to re-render when the data swaps.
+const bundled = snapshot as unknown as CharacterDataPayload
+
+export const CHARACTERS: CharacterEntry[] = [...bundled.characters]
+export const CHARACTER_COSTS: Record<string, CharacterCostRecord> = { ...bundled.costs }
+/** genshin-db "sources" per material, e.g. "Butin d'Opritchniki Fatui" — see lib/farmSources.ts. */
+export const MATERIAL_SOURCES: Record<string, string[]> = { ...bundled.materialSources }
+/** Weekdays (0 = Sunday) each talent book ("Enseignement de ...") can be farmed. */
+export const TALENT_BOOK_DAYS: Record<string, number[]> = { ...bundled.talentBookDays }
+/** English name per material, keyed by French name. */
+export const ENGLISH_NAMES: Record<string, string> = { ...bundled.englishNames }
 
 let version = 0
 const listeners = new Set<() => void>()
 
+function replaceAll<T>(target: Record<string, T>, next: Record<string, T> | undefined): void {
+  if (!next) return // older cached payload without this field: keep current data
+  for (const key of Object.keys(target)) delete target[key]
+  Object.assign(target, next)
+}
+
 function apply(payload: CharacterDataPayload): void {
   CHARACTERS.splice(0, CHARACTERS.length, ...payload.characters)
-  for (const key of Object.keys(CHARACTER_COSTS)) delete CHARACTER_COSTS[key]
-  Object.assign(CHARACTER_COSTS, payload.costs)
+  replaceAll(CHARACTER_COSTS, payload.costs)
+  replaceAll(MATERIAL_SOURCES, payload.materialSources)
+  replaceAll(TALENT_BOOK_DAYS, payload.talentBookDays)
+  replaceAll(ENGLISH_NAMES, payload.englishNames)
   version++
   listeners.forEach((l) => l())
 }
