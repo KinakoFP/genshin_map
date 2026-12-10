@@ -27,6 +27,10 @@ export function installTauriApi(): void {
       const unlisten = tauri.event.listen('minimap-change', (e) => callback(e.payload as boolean))
       return () => void unlisten.then((fn) => fn())
     },
+    onMinimapRequest: (callback) => {
+      const unlisten = tauri.event.listen('minimap-request', () => callback())
+      return () => void unlisten.then((fn) => fn())
+    },
     getCollected: () => call('get_collected'),
     toggleCollected: (pointId) => call('toggle_collected', { pointId }),
     resetLabels: (labelIds, lang, mapId) => call('reset_labels', { labelIds, lang, mapId }),

@@ -54,6 +54,31 @@ export async function fetchAreaLabels(mapId: number, lang: string): Promise<Area
   return data.list.slice().sort((a, b) => b.sort - a.sort)
 }
 
+interface RawMapNode {
+  id: number
+  node_type: number
+  name: string
+  detail_v2?: { map_version?: string }
+  children?: RawMapNode[]
+}
+
+/**
+ * Ids of every map with tiles (`node_type` 2 = an actual map, 1 = a folder),
+ * from HoYoLAB's own map catalogue. Untiled entries (internal test maps,
+ * events not yet drawn) are left out.
+ */
+export async function fetchMapIds(lang: string): Promise<number[]> {
+  const data = await get<{ all_map_list: RawMapNode[] }>('/v1/map/list', { map_id: TEYVAT_MAP_ID, lang })
+  const ids: number[] = []
+  const visit = (nodes: RawMapNode[]): void =>
+    nodes.forEach((n) => {
+      if (n.node_type === 2 && n.detail_v2?.map_version) ids.push(n.id)
+      visit(n.children ?? [])
+    })
+  visit(data.all_map_list ?? [])
+  return ids
+}
+
 interface RawPointInfo {
   info: { content: string; img: string; url_list: Array<string | { url?: string }>; author_name: string }
   correct_user_list: Array<{ name: string }>

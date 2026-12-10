@@ -15,6 +15,11 @@ const api = {
     void callback
     return () => {}
   },
+  /** Tauri only (Alt+M is a global shortcut there); Electron uses the rail button. */
+  onMinimapRequest: (callback: () => void): (() => void) => {
+    void callback
+    return () => {}
+  },
   getCollected: (): Promise<number[]> => ipcRenderer.invoke('collected:getAll'),
   toggleCollected: (pointId: number): Promise<number[]> =>
     ipcRenderer.invoke('collected:toggle', pointId),

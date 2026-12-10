@@ -48,6 +48,22 @@ export function getFarmLabelIds(character: CharacterEntry, labelTree: MapLabelNo
   return ids
 }
 
+/** Union of every team member's farm labels, first-seen order, with who needs each. */
+export function getTeamFarmLabels(
+  team: CharacterEntry[],
+  labelTree: MapLabelNode[]
+): { id: number; for: CharacterEntry[] }[] {
+  const out: { id: number; for: CharacterEntry[] }[] = []
+  for (const character of team) {
+    for (const id of getFarmLabelIds(character, labelTree)) {
+      const row = out.find((r) => r.id === id)
+      if (row) row.for.push(character)
+      else out.push({ id, for: [character] })
+    }
+  }
+  return out
+}
+
 /** Every ancestor id (up to a root) for a given label id, so the sidebar can auto-expand to reveal it. */
 export function getAncestorIds(labelId: number, labelTree: MapLabelNode[]): number[] {
   const byId = new Map<number, MapLabelNode>()

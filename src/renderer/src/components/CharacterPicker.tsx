@@ -5,12 +5,21 @@ import { useCharacterDataVersion } from '../data/characterStore'
 import { CharacterAvatar } from './CharacterAvatar'
 import { ELEMENTS, elementColor } from '../lib/elements'
 
+/**
+ * Character grid in a floating panel next to the sidebar. Two triggers:
+ * - `row`: the "Farmer pour des personnages" line in explore mode; picking
+ *   one starts the team and closes the panel.
+ * - `add`: the "+" at the end of the team strip; the panel stays open so
+ *   several characters can be toggled in or out of the team in a row.
+ */
 export function CharacterPicker({
-  selected,
-  onSelect
+  variant,
+  selectedNames,
+  onToggle
 }: {
-  selected: CharacterEntry | null
-  onSelect: (character: CharacterEntry) => void
+  variant: 'row' | 'add'
+  selectedNames: string[]
+  onToggle: (character: CharacterEntry) => void
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -25,7 +34,10 @@ export function CharacterPicker({
     if (!open || !triggerRef.current) return
     const rect = triggerRef.current.getBoundingClientRect()
     const sidebar = triggerRef.current.closest('.sidebar')?.getBoundingClientRect()
-    setPanelPos({ top: rect.top, left: (sidebar?.right ?? rect.right) + 12 })
+    setPanelPos({
+      top: Math.max(16, Math.min(rect.top, window.innerHeight - 580)),
+      left: (sidebar?.right ?? rect.right) + 12
+    })
   }, [open])
 
   useEffect(() => {
@@ -52,57 +64,15 @@ export function CharacterPicker({
   const filtered = CHARACTERS.filter(
     (c) => c.name.toLocaleLowerCase().includes(q) && (element === null || c.element === element)
   )
-
-  const toggleOpen = (): void => setOpen((v) => !v)
+  const multi = variant === 'add'
 
   return (
-    <div className="char-picker">
-      {selected ? (
-        <div
-          className="char-head"
-          style={
-            {
-              '--element-color': elementColor(selected.element)
-            } as CSSProperties
-          }
-        >
-          <span className="char-head__avatar">
-            <CharacterAvatar character={selected} />
-          </span>
-          <span className="char-head__meta">
-            <span className="char-head__name">{selected.name}</span>
-            <span className="char-head__sub">
-              <span className="char-head__dot" />
-              {selected.element}
-              {selected.rarity ? ` · ${selected.rarity} étoiles` : ''}
-            </span>
-          </span>
-          <button
-            ref={triggerRef}
-            className="ghost-btn ghost-btn--outlined"
-            onClick={toggleOpen}
-            title="Changer de personnage"
-            aria-label="Changer de personnage"
-            aria-expanded={open}
-            aria-haspopup="dialog"
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path
-                d="M3 5.5h10l-2.5-2.5M13 10.5H3l2.5 2.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
-      ) : (
+    <div className={`char-picker char-picker--${variant}`}>
+      {variant === 'row' ? (
         <button
           ref={triggerRef}
           className={`char-row${open ? ' is-open' : ''}`}
-          onClick={toggleOpen}
+          onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-haspopup="dialog"
         >
@@ -111,9 +81,23 @@ export function CharacterPicker({
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
             </svg>
           </span>
-          <span className="char-row__label">Farmer pour un personnage</span>
+          <span className="char-row__label">Farmer pour des personnages</span>
           <svg viewBox="0 0 12 12" width="12" height="12" className="char-row__caret" aria-hidden="true">
             <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        </button>
+      ) : (
+        <button
+          ref={triggerRef}
+          className={`team__add${open ? ' is-open' : ''}`}
+          onClick={() => setOpen((v) => !v)}
+          title="Ajouter ou retirer des personnages"
+          aria-label="Ajouter ou retirer des personnages"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+        >
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
         </button>
       )}
@@ -124,7 +108,7 @@ export function CharacterPicker({
             className="char-picker__panel"
             ref={panelRef}
             role="dialog"
-            aria-label="Choisir un personnage"
+            aria-label="Choisir des personnages"
             style={{ top: panelPos.top, left: panelPos.left }}
           >
             <label className="line-field">
@@ -156,30 +140,56 @@ export function CharacterPicker({
               ))}
             </div>
             <div className="char-picker__grid">
-              {filtered.map((c) => (
-                <button
-                  key={c.name}
-                  className={`char-picker__item${selected?.name === c.name ? ' is-selected' : ''}`}
-                  style={
-                    {
-                      '--element-color': elementColor(c.element)
-                    } as CSSProperties
-                  }
-                  onClick={() => {
-                    onSelect(c)
-                    setOpen(false)
-                    setQuery('')
-                  }}
-                  title={c.name}
-                >
-                  <span className="avatar-tile">
-                    <CharacterAvatar character={c} />
-                  </span>
-                  <span className="char-picker__item-name">{c.name}</span>
-                </button>
-              ))}
+              {filtered.map((c) => {
+                const isSelected = selectedNames.includes(c.name)
+                return (
+                  <button
+                    key={c.name}
+                    className={`char-picker__item${isSelected ? ' is-selected' : ''}`}
+                    style={{ '--element-color': elementColor(c.element) } as CSSProperties}
+                    aria-pressed={multi ? isSelected : undefined}
+                    onClick={() => {
+                      onToggle(c)
+                      if (!multi) {
+                        setOpen(false)
+                        setQuery('')
+                      }
+                    }}
+                    title={c.name}
+                  >
+                    <span className="avatar-tile">
+                      <CharacterAvatar character={c} />
+                      {isSelected && (
+                        <span className="avatar-tile__check" aria-hidden="true">
+                          <svg viewBox="0 0 10 10" width="8" height="8">
+                            <path
+                              d="M2 5.2l2 2 4-4.4"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      )}
+                    </span>
+                    <span className="char-picker__item-name">{c.name}</span>
+                  </button>
+                )
+              })}
               {filtered.length === 0 && <p className="empty-note">Aucun personnage trouvé</p>}
             </div>
+            {multi && (
+              <div className="char-picker__foot">
+                <span>
+                  {selectedNames.length} personnage{selectedNames.length > 1 ? 's' : ''} dans l’équipe
+                </span>
+                <button className="link-btn" onClick={() => setOpen(false)}>
+                  Terminé
+                </button>
+              </div>
+            )}
           </div>,
           document.body
         )}

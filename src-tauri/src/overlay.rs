@@ -2,21 +2,71 @@
 //! window, the job `electron-overlay-window` does in the Electron build.
 //! On other platforms the window is just a plain always-on-top window.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
 
 /// Mini-map mode: a small square window in a corner instead of a full overlay.
 pub static MINIMAP: AtomicBool = AtomicBool::new(false);
+
+/// Where the user last dragged the mini-map, as a fraction of the area it
+/// lives in (the game's client area on Windows, the monitor elsewhere), so it
+/// survives the game window moving/resizing. None = default corner.
+static MINI_POS: Mutex<Option<(f64, f64)>> = Mutex::new(None);
 
 /// Side of the mini-map square for a given game/screen client size.
 fn minimap_side(w: u32, h: u32) -> u32 {
     (w.min(h) as f64 * 0.34).round().clamp(240.0, 520.0) as u32
 }
 
-/// Top-right corner, below the game's own top-right icon row.
+/// Where the user left it, else top-right below the game's own icon row;
+/// always kept fully inside the area.
 fn minimap_rect(x: i32, y: i32, w: u32, h: u32) -> (i32, i32, u32, u32) {
     let side = minimap_side(w, h);
-    let margin = (h as f64 * 0.02) as i32;
-    (x + w as i32 - side as i32 - margin, y + (h as f64 * 0.12) as i32, side, side)
+    let (max_x, max_y) = ((w.saturating_sub(side)) as f64, (h.saturating_sub(side)) as f64);
+    let (fx, fy) = MINI_POS.lock().unwrap().unwrap_or_else(|| {
+        let margin = h as f64 * 0.02;
+        ((max_x - margin) / max_x.max(1.0), h as f64 * 0.12 / max_y.max(1.0))
+    });
+    let px = (fx.clamp(0.0, 1.0) * max_x).round() as i32;
+    let py = (fy.clamp(0.0, 1.0) * max_y).round() as i32;
+    (x + px, y + py, side, side)
+}
+
+#[cfg(windows)]
+fn game_area() -> Option<(i32, i32, u32, u32)> {
+    imp::game_rect()
+}
+
+#[cfg(not(windows))]
+fn game_area() -> Option<(i32, i32, u32, u32)> {
+    None
+}
+
+/// The area the mini-map is placed in, in physical pixels.
+fn mini_area(app: &tauri::AppHandle) -> Option<(i32, i32, u32, u32)> {
+    if let Some(r) = game_area() {
+        return Some(r);
+    }
+    use tauri::Manager;
+    let monitor = app.get_webview_window("main")?.current_monitor().ok()??;
+    let (p, s) = (monitor.position(), monitor.size());
+    Some((p.x, p.y, s.width, s.height))
+}
+
+/// Called on every window move: while mini, store the position (relative to
+/// its area). Moves we make ourselves land on the same spot, so they're no-ops.
+pub fn remember_minimap_position(app: &tauri::AppHandle, pos: tauri::PhysicalPosition<i32>) {
+    if !MINIMAP.load(Ordering::SeqCst) {
+        return;
+    }
+    let Some((x, y, w, h)) = mini_area(app) else { return };
+    let side = minimap_side(w, h);
+    let (max_x, max_y) = ((w.saturating_sub(side)).max(1) as f64, (h.saturating_sub(side)).max(1) as f64);
+    let fx = ((pos.x - x) as f64 / max_x).clamp(0.0, 1.0);
+    let fy = ((pos.y - y) as f64 / max_y).clamp(0.0, 1.0);
+    *MINI_POS.lock().unwrap() = Some((fx, fy));
 }
 
 #[cfg(windows)]
@@ -35,6 +85,11 @@ mod imp {
             },
         },
     };
+
+    /// The game's client area, if it's running and not minimized.
+    pub fn game_rect() -> Option<(i32, i32, u32, u32)> {
+        find_game().and_then(client_rect)
+    }
 
     fn find_game() -> Option<HWND> {
         // Same title electron-overlay-window attached to.
@@ -120,7 +175,6 @@ pub fn apply_minimap(_app: &tauri::AppHandle, _enabled: bool) {}
 
 #[cfg(not(windows))]
 pub fn apply_minimap(app: &tauri::AppHandle, enabled: bool) {
-    use std::sync::Mutex;
     use tauri::{Manager, PhysicalPosition, PhysicalSize};
     static SAVED: Mutex<Option<(PhysicalPosition<i32>, PhysicalSize<u32>)>> = Mutex::new(None);
     let Some(win) = app.get_webview_window("main") else { return };

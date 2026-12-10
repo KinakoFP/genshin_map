@@ -5,7 +5,7 @@ import { useCollectedState } from './hooks/useCollectedState'
 import { useRouteTour } from './hooks/useRouteTour'
 import { CHARACTERS, refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
 import { useAllMapsData } from './hooks/useAllMapsData'
-import { numberSetCodec, usePersistentState } from './hooks/usePersistentState'
+import { numberSetCodec, readPersisted, usePersistentState } from './hooks/usePersistentState'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
 import { StatusBar } from './components/StatusBar'
@@ -14,15 +14,22 @@ import { CharacterMaterialsPanel } from './components/CharacterMaterialsPanel'
 import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { FloorSelector } from './components/FloorSelector'
+import { MinimapDialog, type MinimapChoice } from './components/MinimapDialog'
+import { characterTotalCost, farmRouteFor, type FarmRoute } from './lib/farmRoute'
+import { mergeCosts } from './lib/characterCost'
 import type { FlyTarget } from './components/FlyToController'
 import { areaToBounds, getEffectiveOrigin, pointsToBounds, type LatLngPair } from './lib/coordTransform'
-import { getAncestorIds, getFarmLabelIds } from './lib/characterMatch'
+import { getAncestorIds, getTeamFarmLabels } from './lib/characterMatch'
 import { splitWorldBosses } from './lib/labelTreeTransform'
 import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
 import type { CharacterEntry } from './data/charactersData'
-import { TEYVAT_MAP_ID, type AreaLabel, type MapPoint } from '../../shared/mapTypes'
+import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint } from '../../shared/mapTypes'
 
 const EMPTY_POINTS: MapPoint[] = []
+
+/** Earlier versions stored one character under 'character'. */
+const legacyCharacter = readPersisted<string | null>('character')
+const legacyTeam: string[] = legacyCharacter ? [legacyCharacter] : []
 const ZERO_ORIGIN: [number, number] = [0, 0]
 
 export default function App() {
@@ -39,20 +46,17 @@ export default function App() {
   const [interactive, setInteractive] = useState(true)
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState('sidebarCollapsed', false)
   const [flyTarget, setFlyTarget] = useState<FlyTarget>(null)
-  // Only the name is stored; the entry is looked up again so it picks up refreshed character data.
-  const [selectedCharacterName, setSelectedCharacterName] = usePersistentState<string | null>('character', null)
-  const selectedCharacter = useMemo(
-    () => (selectedCharacterName ? (CHARACTERS.find((c) => c.name === selectedCharacterName) ?? null) : null),
+  // The characters being farmed for. Only names are stored; entries are looked
+  // up again so they pick up refreshed character data. Seeded once from the
+  // single-character key earlier versions saved.
+  const [teamNames, setTeamNames] = usePersistentState<string[]>('team', legacyTeam)
+  const team = useMemo(
+    () => teamNames.map((n) => CHARACTERS.find((c) => c.name === n)).filter((c): c is CharacterEntry => !!c),
     // CHARACTERS is mutated in place when fresh data lands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedCharacterName, characterDataVersion]
-  )
-  const setSelectedCharacter = useCallback(
-    (c: CharacterEntry | null) => setSelectedCharacterName(c?.name ?? null),
-    [setSelectedCharacterName]
+    [teamNames, characterDataVersion]
   )
   const [expandRequest, setExpandRequest] = useState<{ ids: number[] } | null>(null)
-  const [pendingCharacter, setPendingCharacter] = useState<CharacterEntry | null>(null)
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null)
   const [contentBounds, setContentBounds] = useState<[LatLngPair, LatLngPair] | null>(null)
   // An area the user picked whose bounds live on a different map (its
@@ -64,26 +68,38 @@ export default function App() {
   // handleLocateLabel — resolved once the target map (chosen from
   // globalPointsByLabel) has actually loaded.
   const [pendingLocate, setPendingLocate] = useState<{ mapId: number; labelId: number } | null>(null)
+  // A farm route whose points are on another map: started once that map has loaded.
+  const [pendingRoute, setPendingRoute] = useState<{
+    mapId: number
+    labelIds: number[]
+    targets: Record<number, number>
+  } | null>(null)
   // null = every floor shown at once (default); see FloorSelector.tsx.
   const [selectedFloor, setSelectedFloor] = useState<number | null>(null)
 
   // Every map's points (Teyvat + every sub-map), loaded in the background —
   // lets the sidebar count and locate labels game-wide instead of only on
   // whichever map is currently open. See hooks/useAllMapsData.ts.
-  const { pointsByLabel: globalPointsByLabel } = useAllMapsData()
+  const { pointsByLabel: globalPointsByLabel, maps } = useAllMapsData()
 
   useEffect(() => window.api.onFocusChange(setInteractive), [])
 
   // Mini-map (Alt+M or the rail button): under Tauri the window itself shrinks
-  // to a corner square (src-tauri/src/overlay.rs) and reports back here; the
-  // renderer drops every panel but the map and a compact route strip.
+  // to a small movable square (src-tauri/src/overlay.rs) and reports back
+  // here; the renderer drops every panel but the map, a drag bar and the
+  // route controls. Entering may first ask which route to follow (see
+  // requestMinimap below).
   const [minimap, setMinimap] = useState(false)
   useEffect(() => window.api.onMinimapChange(setMinimap), [])
-  const toggleMinimap = useCallback(() => {
-    setMinimap((cur) => {
-      window.api.setMinimapMode(!cur)
-      return !cur
-    })
+  const [minimapAsk, setMinimapAsk] = useState<FarmRoute | null>(null)
+  const enterMinimap = useCallback(() => {
+    setMinimapAsk(null)
+    setMinimap(true)
+    window.api.setMinimapMode(true)
+  }, [])
+  const exitMinimap = useCallback(() => {
+    setMinimap(false)
+    window.api.setMinimapMode(false)
   }, [])
 
   const bodyStyle = useMemo(() => ({ opacity }), [opacity])
@@ -139,7 +155,6 @@ export default function App() {
     if (selectedFloor !== null && !visibleFloors.includes(selectedFloor)) setSelectedFloor(null)
   }, [selectedFloor, visibleFloors])
 
-  const handleReturnToTeyvatRef = useRef<() => void>(() => {})
   const routeTour = useRouteTour({
     points: routePoints,
     origin: routeOrigin,
@@ -181,32 +196,32 @@ export default function App() {
     if (mapInstance && contentBounds) mapInstance.flyToBounds(contentBounds, { padding: [24, 24], duration: 0.6 })
   }, [mapInstance, contentBounds])
 
-  const applyCharacterFarmList = useCallback(
-    (character: CharacterEntry, mapData: MapData) => {
-      const farmIds = getFarmLabelIds(character, displayLabelTree)
-      setVisibleLabelIds(new Set(farmIds))
+  /**
+   * Shows the farm spots of `characters` on the map (added to what's already
+   * shown unless `replace`), opens them in the sidebar tree, and frames the
+   * first one if it has points on the map being viewed — farm spots can sit
+   * on any map, so nothing forces a jump back to Teyvat.
+   */
+  const showFarmLabels = useCallback(
+    (characters: CharacterEntry[], replace: boolean) => {
+      const farmIds = getTeamFarmLabels(characters, displayLabelTree).map((r) => r.id)
+      setVisibleLabelIds((prev) => {
+        const next = replace ? new Set<number>() : new Set(prev)
+        farmIds.forEach((id) => next.add(id))
+        return next
+      })
       const ancestors = farmIds.flatMap((id) => getAncestorIds(id, displayLabelTree))
       setExpandRequest({ ids: [...farmIds, ...ancestors] })
-      if (farmIds.length > 0) {
-        const specialtyPoints = mapData.points.filter((p) => p.label_id === farmIds[0])
-        const bounds = pointsToBounds(specialtyPoints, getEffectiveOrigin(mapData.mapInfo))
+      if (data && farmIds.length > 0) {
+        const local = data.points.filter((p) => p.label_id === farmIds[0])
+        const bounds = pointsToBounds(local, getEffectiveOrigin(data.mapInfo))
         if (bounds) setFlyTarget({ bounds })
       }
     },
-    [displayLabelTree]
+    [displayLabelTree, data, setVisibleLabelIds]
   )
 
-  // Materials only exist on the main Teyvat map, so applying a character's farm
-  // list while viewing a sub-map (Enkanomiya...) first jumps back, then waits
-  // for that map's data before selecting categories.
-  useEffect(() => {
-    if (pendingCharacter && currentMapId === TEYVAT_MAP_ID && data && data.mapInfo.id === TEYVAT_MAP_ID) {
-      applyCharacterFarmList(pendingCharacter, data)
-      setPendingCharacter(null)
-    }
-  }, [pendingCharacter, currentMapId, data, applyCharacterFarmList])
-
-  // Same pattern as pendingCharacter above: picking a region that lives on a
+  // Picking a region that lives on a
   // different map (e.g. Mondstadt while on Enkanomiya, or vice versa) first
   // switches to that area's own map, then flies there once its data loads.
   useEffect(() => {
@@ -229,12 +244,42 @@ export default function App() {
     }
   }, [pendingLocate, currentMapId, data])
 
-  const resetToBaseView = useCallback(() => {
-    setVisibleLabelIds(new Set())
-    setExpandRequest(null)
-    setFlyTarget(null)
-    routeTour.stop()
-  }, [routeTour.stop])
+  // The Leaflet map is rebuilt for every map (MapView is keyed by map id):
+  // forget the old instance as soon as the map changes, so nothing (the route
+  // tour below, the zoom buttons) talks to a map that's being torn down.
+  useEffect(() => {
+    setMapInstance(null)
+  }, [currentMapId])
+
+  // Same again for a farm route whose points live on another map — started
+  // only once the new map's Leaflet instance is up.
+  const routeTourStart = routeTour.start
+  useEffect(() => {
+    if (
+      pendingRoute &&
+      mapInstance &&
+      currentMapId === pendingRoute.mapId &&
+      data &&
+      data.mapInfo.id === pendingRoute.mapId
+    ) {
+      routeTourStart(pendingRoute.labelIds, { targets: pendingRoute.targets })
+      setPendingRoute(null)
+    }
+  }, [pendingRoute, mapInstance, currentMapId, data, routeTourStart])
+
+  /** Map holding the most points of these labels (ties: the current one). */
+  const bestMapFor = useCallback(
+    (labelIds: number[]): number | null => {
+      const countByMap = new Map<number, number>()
+      for (const id of labelIds)
+        for (const { mapId } of globalPointsByLabel.get(id) ?? [])
+          countByMap.set(mapId, (countByMap.get(mapId) ?? 0) + 1)
+      if (countByMap.size === 0) return null
+      if ((countByMap.get(currentMapId) ?? 0) > 0) return currentMapId
+      return [...countByMap.entries()].sort((a, b) => b[1] - a[1])[0][0]
+    },
+    [globalPointsByLabel, currentMapId]
+  )
 
   const handleToggleRoute = useCallback(
     (labelId: number) => {
@@ -258,18 +303,63 @@ export default function App() {
   const handleStartFarmRoute = useCallback(
     (labelIds: number[], targets: Record<number, number>) => {
       if (labelIds.length === 0) return
-      if (currentMapId !== TEYVAT_MAP_ID) {
-        handleReturnToTeyvatRef.current()
-        return
-      }
       setVisibleLabelIds((prev) => {
         const next = new Set(prev)
         labelIds.forEach((id) => next.add(id))
         return next
       })
+      // Points of these labels may all be on another map (a sub-map's
+      // specialty, say): go there first, then start once it has loaded.
+      const target = bestMapFor(labelIds)
+      if (target !== null && target !== currentMapId) {
+        routeTour.stop()
+        setPendingRoute({ mapId: target, labelIds, targets })
+        setCurrentMapId(target)
+        return
+      }
       routeTour.start(labelIds, { targets })
     },
-    [currentMapId, routeTour.start, setVisibleLabelIds]
+    [currentMapId, routeTour.start, routeTour.stop, setVisibleLabelIds, bestMapFor]
+  )
+
+  // Asks "character route or current route?" only when a character with a
+  // mappable route is selected; otherwise goes mini straight away. The route
+  // is computed now, so it uses the calculator's current levels.
+  const requestMinimap = useCallback(() => {
+    const route =
+      team.length > 0 ? farmRouteFor(mergeCosts(...team.map((c) => characterTotalCost(c))), displayLabelTree) : null
+    if (route && route.labelIds.length > 0) setMinimapAsk(route)
+    else enterMinimap()
+  }, [team, displayLabelTree, enterMinimap])
+  const requestMinimapRef = useRef(requestMinimap)
+  requestMinimapRef.current = requestMinimap
+  // Alt+M (global shortcut, handled in Rust) while full size lands here.
+  useEffect(() => window.api.onMinimapRequest(() => requestMinimapRef.current()), [])
+  const toggleMinimap = useCallback(
+    () => (minimap ? exitMinimap() : requestMinimap()),
+    [minimap, exitMinimap, requestMinimap]
+  )
+  const handleMinimapChoice = useCallback(
+    (choice: MinimapChoice) => {
+      if (choice === 'character' && minimapAsk) handleStartFarmRoute(minimapAsk.labelIds, minimapAsk.targets)
+      enterMinimap()
+    },
+    [minimapAsk, handleStartFarmRoute, enterMinimap]
+  )
+
+  const labelsById = useMemo(() => {
+    const byId = new Map<number, MapLabelNode>()
+    const visit = (nodes: MapLabelNode[]): void =>
+      nodes.forEach((n) => {
+        byId.set(n.id, n)
+        visit(n.children)
+      })
+    visit(displayLabelTree)
+    return byId
+  }, [displayLabelTree])
+  const routeNodes = useMemo(
+    () => routeTour.activeLabelIds.map((id) => labelsById.get(id)).filter((n): n is MapLabelNode => !!n),
+    [routeTour.activeLabelIds, labelsById]
   )
 
   // HoYoLAB's area list is global — every nation and every sub-map jump
@@ -292,11 +382,20 @@ export default function App() {
     [data, currentMapId, routeTour.stop]
   )
 
-  const handleReturnToTeyvat = useCallback(() => {
-    resetToBaseView()
-    setCurrentMapId(TEYVAT_MAP_ID)
-  }, [resetToBaseView])
-  handleReturnToTeyvatRef.current = handleReturnToTeyvat
+  // Switching map keeps the shown categories and the team: label ids are the
+  // same on every map, so whatever exists on the new map just shows up there.
+  const handleSelectMap = useCallback(
+    (mapId: number) => {
+      if (mapId === currentMapId) return
+      routeTour.stop()
+      setPendingRoute(null)
+      setFlyTarget(null)
+      setCurrentMapId(mapId)
+    },
+    [currentMapId, routeTour.stop, setCurrentMapId]
+  )
+
+  const handleReturnToTeyvat = useCallback(() => handleSelectMap(TEYVAT_MAP_ID), [handleSelectMap])
 
   const handleLocateLabel = useCallback(
     (labelId: number) => {
@@ -325,27 +424,38 @@ export default function App() {
     [data, globalPointsByLabel]
   )
 
-  const handleSelectCharacter = useCallback(
+  /** Adds a character to the team (showing its farm spots), or removes it. */
+  const handleToggleMember = useCallback(
     (character: CharacterEntry) => {
-      setSelectedCharacter(character)
-      if (currentMapId !== TEYVAT_MAP_ID) {
-        setPendingCharacter(character)
-        resetToBaseView()
-        setCurrentMapId(TEYVAT_MAP_ID)
+      if (teamNames.includes(character.name)) {
+        const rest = team.filter((c) => c.name !== character.name)
+        setTeamNames(rest.map((c) => c.name))
+        // Hide spots nobody left in the team still needs.
+        const keep = new Set(getTeamFarmLabels(rest, displayLabelTree).map((r) => r.id))
+        const drop = getTeamFarmLabels([character], displayLabelTree).filter((r) => !keep.has(r.id))
+        setVisibleLabelIds((prev) => {
+          const next = new Set(prev)
+          drop.forEach((r) => next.delete(r.id))
+          return next
+        })
+        if (rest.length === 0) {
+          setExpandRequest(null)
+          routeTour.stop()
+        }
         return
       }
-      if (!data) return
-      applyCharacterFarmList(character, data)
+      setTeamNames([...teamNames, character.name])
+      showFarmLabels([character], teamNames.length === 0)
     },
-    [currentMapId, data, applyCharacterFarmList, resetToBaseView]
+    [teamNames, team, displayLabelTree, showFarmLabels, routeTour.stop, setTeamNames, setVisibleLabelIds]
   )
 
-  const handleClearCharacter = useCallback(() => {
-    setSelectedCharacter(null)
+  const handleClearTeam = useCallback(() => {
+    setTeamNames([])
     setVisibleLabelIds(new Set())
     setExpandRequest(null)
     routeTour.stop()
-  }, [routeTour.stop])
+  }, [routeTour.stop, setTeamNames, setVisibleLabelIds])
 
   const handleOpenTileFolder = useCallback(() => {
     window.api.openTileOverridesDir(currentMapId)
@@ -367,11 +477,56 @@ export default function App() {
   return (
     <div className={`app${interactive ? '' : ' app--passthrough'}${minimap ? ' app--mini' : ''}`} style={bodyStyle}>
       {minimap && (
-        <button className="mini-exit" onClick={toggleMinimap} title="Quitter la mini-carte (Alt+M)" aria-label="Quitter la mini-carte">
-          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-            <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <div className="mini-bar">
+          {/* Grab anywhere here to move the mini-map (native window drag). */}
+          <span className="mini-bar__drag app-drag-region" title="Glisser pour déplacer">
+            <svg className="mini-bar__grip" viewBox="0 0 10 16" width="8" height="13" aria-hidden="true">
+              {[3, 8, 13].map((y) => (
+                <g key={y}>
+                  <circle cx="2.5" cy={y} r="1.2" fill="currentColor" />
+                  <circle cx="7.5" cy={y} r="1.2" fill="currentColor" />
+                </g>
+              ))}
+            </svg>
+            <span className="mini-bar__title">
+              {routeNodes.length > 0
+                ? routeNodes.length > 1
+                  ? `${routeNodes[0].name} + ${routeNodes.length - 1}`
+                  : routeNodes[0].name
+                : 'Mini-carte'}
+            </span>
+          </span>
+          <button
+            className="mini-bar__btn"
+            onClick={exitMinimap}
+            title="Revenir en grand (Alt+M)"
+            aria-label="Revenir en grand"
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <path
+                d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      )}
+      {minimapAsk && team.length > 0 && (
+        <MinimapDialog
+          characterName={team.map((c) => c.name).join(', ')}
+          characterRoute={minimapAsk}
+          currentRoute={
+            routeNodes.length > 0
+              ? { nodes: routeNodes, step: routeTour.groupIndex + 1, steps: routeTour.groupCount }
+              : null
+          }
+          onChoose={handleMinimapChoice}
+          onCancel={() => setMinimapAsk(null)}
+        />
       )}
       <div className="app-map-layer" style={mapLayerStyle}>
         {!data && (
@@ -414,14 +569,16 @@ export default function App() {
           onLocateLabel={handleLocateLabel}
           collapsed={sidebarCollapsed}
           expandRequest={expandRequest}
-          selectedCharacter={selectedCharacter}
-          onSelectCharacter={handleSelectCharacter}
-          onClearCharacter={handleClearCharacter}
+          team={team}
+          onToggleMember={handleToggleMember}
+          onClearTeam={handleClearTeam}
           onStartFarmRoute={handleStartFarmRoute}
           routeLabelIds={routeTour.activeLabelIds}
           routeLabelId={routeTour.activeLabelId}
           onToggleRoute={handleToggleRoute}
           mapName={data.mapInfo.name}
+          maps={maps}
+          onSelectMap={handleSelectMap}
           areas={availableAreas}
           currentMapId={currentMapId}
           onSelectRegion={handleSelectRegion}
@@ -431,9 +588,9 @@ export default function App() {
       )}
 
       <div className="right-stack">
-        {data && selectedCharacter && (
+        {data && team.length > 0 && (
           <CharacterMaterialsPanel
-            character={selectedCharacter}
+            characters={team}
             labelTree={displayLabelTree}
             globalPointsByLabel={globalPointsByLabel}
             collected={collected}

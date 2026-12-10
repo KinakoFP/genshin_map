@@ -77,6 +77,27 @@ async fn fetch_area_labels(map_id: i64, lang: &str) -> Result<Value, String> {
     Ok(list)
 }
 
+/// Ids of every tiled map in HoYoLAB's catalogue (`node_type` 2 = a map, 1 =
+/// a folder): Teyvat plus sub-maps like Enkanomiya or the Frostmoon, so new
+/// ones show up without a code change.
+async fn fetch_map_ids(lang: &str) -> Result<Value, String> {
+    let data = get("/v1/map/list", params(TEYVAT_MAP_ID, lang)).await?;
+    fn visit(nodes: &Value, out: &mut Vec<i64>) {
+        for n in nodes.as_array().into_iter().flatten() {
+            let tiled = n["detail_v2"]["map_version"].as_str().is_some_and(|s| !s.is_empty());
+            if n["node_type"].as_i64() == Some(2) && tiled {
+                if let Some(id) = n["id"].as_i64() {
+                    out.push(id);
+                }
+            }
+            visit(&n["children"], out);
+        }
+    }
+    let mut ids = Vec::new();
+    visit(&data["all_map_list"], &mut ids);
+    Ok(json!(ids))
+}
+
 pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool) -> Result<Value, String> {
     let path = data_dir(app).join("map-cache").join(format!("{map_id}_{lang}.json"));
     if !force {
@@ -87,12 +108,14 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
             }
         }
     }
-    let (info, mut tree, points, areas) = futures::try_join!(
+    let (info, mut tree, points, areas, map_ids) = futures::try_join!(
         fetch_map_info(map_id, lang),
         fetch_label_tree(map_id, lang),
         fetch_point_list(map_id, lang),
         // Global list (same for every map_id); a failure here shouldn't sink the map.
-        async { Ok(fetch_area_labels(map_id, lang).await.unwrap_or_else(|_| json!([]))) }
+        async { Ok(fetch_area_labels(map_id, lang).await.unwrap_or_else(|_| json!([]))) },
+        // Map catalogue; optional (the renderer falls back to the area list).
+        async { Ok::<_, String>(fetch_map_ids(lang).await.unwrap_or(Value::Null)) }
     )?;
     // Label ids are shared across languages: tag each node with its English
     // name, used to match items whose French name differs from genshin-db's.
@@ -109,6 +132,7 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
         "labelTree": tree,
         "points": points,
         "areas": areas,
+        "mapIds": map_ids,
     });
     let _ = write_json(&path, &entry);
     Ok(entry)

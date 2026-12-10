@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
-import { getFarmLabelIds } from '../lib/characterMatch'
+import { getTeamFarmLabels } from '../lib/characterMatch'
 import { elementColor as getElementColor } from '../lib/elements'
 import { getTalentBookDayLabels } from '../lib/domainToday'
 
@@ -18,7 +18,7 @@ function findNodeById(nodes: MapLabelNode[], id: number): MapLabelNode | null {
 }
 
 export function CharacterMaterialsPanel({
-  character,
+  characters,
   labelTree,
   globalPointsByLabel,
   collected,
@@ -29,7 +29,8 @@ export function CharacterMaterialsPanel({
   routeLabelId,
   onToggleRoute
 }: {
-  character: CharacterEntry
+  /** The whole team: rows are the union of their farm spots. */
+  characters: CharacterEntry[]
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map — see hooks/useAllMapsData.ts. */
   globalPointsByLabel: Map<number, GlobalPoint[]>
@@ -41,17 +42,18 @@ export function CharacterMaterialsPanel({
   routeLabelId: number | null
   onToggleRoute: (labelId: number) => void
 }) {
-  const elementColor = getElementColor(character.element)
-  const farmIds = getFarmLabelIds(character, labelTree)
-  const rows = farmIds
-    .map((id) => {
+  const single = characters.length === 1 ? characters[0] : null
+  const elementColor = single ? getElementColor(single.element) : 'var(--accent)'
+  type Row = { node: MapLabelNode; total: number; done: number; for: CharacterEntry[] }
+  const rows = getTeamFarmLabels(characters, labelTree)
+    .map(({ id, for: who }): Row | null => {
       const node = findNodeById(labelTree, id)
       if (!node) return null
       const entries = globalPointsByLabel.get(id) ?? []
       const done = entries.filter(({ point }) => collected.has(point.id)).length
-      return { node, total: entries.length, done }
+      return { node, total: entries.length, done, for: who }
     })
-    .filter((r): r is { node: MapLabelNode; total: number; done: number } => r !== null)
+    .filter((r): r is Row => r !== null)
 
   const toggleVisible = (id: number, show: boolean): void => {
     const next = new Set(visibleLabelIds)
@@ -60,7 +62,14 @@ export function CharacterMaterialsPanel({
     onChangeVisible(next)
   }
 
-  const days = getTalentBookDayLabels(character.name)
+  const days = single ? getTalentBookDayLabels(single.name) : []
+  const teamLabel =
+    characters.length <= 3
+      ? characters.map((c) => c.name).join(', ')
+      : `${characters
+          .slice(0, 2)
+          .map((c) => c.name)
+          .join(', ')} et ${characters.length - 2} autres`
   const allShown = rows.length > 0 && rows.every((r) => visibleLabelIds.has(r.node.id))
   const toggleAll = (): void => {
     const next = new Set(visibleLabelIds)
@@ -74,19 +83,23 @@ export function CharacterMaterialsPanel({
   return (
     <section
       className="farm-panel"
-      aria-label={`Où farmer pour ${character.name}`}
+      aria-label={`Où farmer pour ${characters.map((c) => c.name).join(', ')}`}
       style={{ '--element-color': elementColor } as CSSProperties}
     >
       <div className="farm-panel__head">
         <h2 className="farm-panel__title">Où farmer</h2>
-        {days.length > 0 && <span className="farm-panel__sub">Livres d’aptitude : {days.join(', ')}</span>}
+        {single
+          ? days.length > 0 && <span className="farm-panel__sub">Livres d’aptitude : {days.join(', ')}</span>
+          : <span className="farm-panel__sub">Pour {teamLabel}</span>}
       </div>
 
       {rows.length === 0 ? (
-        <p className="empty-note">Aucune ressource cartographiée pour ce personnage.</p>
+        <p className="empty-note">
+          Aucune ressource cartographiée pour {single ? 'ce personnage' : 'ces personnages'}.
+        </p>
       ) : (
         <ol className="farm-panel__list">
-          {rows.map(({ node, total, done }, index) => {
+          {rows.map(({ node, total, done, for: who }, index) => {
             const pct = total > 0 ? (done / total) * 100 : 0
             const complete = total > 0 && done === total
             const checked = visibleLabelIds.has(node.id)
@@ -104,6 +117,7 @@ export function CharacterMaterialsPanel({
                   </button>
                   <span className={`farm-row__count${complete ? ' is-complete' : ''}`}>
                     {done} / {total} ramassés
+                    {!single && <span className="farm-row__who"> · {who.map((c) => c.name).join(', ')}</span>}
                   </span>
                 </span>
                 <button

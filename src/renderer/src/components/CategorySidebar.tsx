@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { AreaLabel, MapLabelNode } from '../../../shared/mapTypes'
-import type { GlobalPoint } from '../hooks/useAllMapsData'
+import type { GlobalPoint, MapEntry } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
 import { CharacterPicker } from './CharacterPicker'
-import { AscensionCalculator } from './AscensionCalculator'
+import { AscensionCalculator, TeamCalculator } from './AscensionCalculator'
 import { DomainToday } from './DomainToday'
 import { RegionSelector } from './RegionSelector'
+import { MapSwitcher } from './MapSwitcher'
+import { TeamBar, type TeamFocus } from './TeamBar'
+import { usePersistentState } from '../hooks/usePersistentState'
 
 interface Progress {
   done: number
@@ -13,11 +16,6 @@ interface Progress {
 }
 
 type FilterMode = 'all' | 'shown' | 'todo'
-
-/** HoYoLAB names maps "Carte interactive de Teyvat": keep only the place. */
-function shortMapName(name: string): string {
-  return name.replace(/^carte interactive (de la |de l'|des |du |de |d')/i, '').trim() || name
-}
 
 function getLeafIds(node: MapLabelNode): number[] {
   if (node.children.length === 0) return [node.id]
@@ -242,14 +240,16 @@ export function CategorySidebar({
   onLocateLabel,
   collapsed,
   expandRequest,
-  selectedCharacter,
-  onSelectCharacter,
-  onClearCharacter,
+  team,
+  onToggleMember,
+  onClearTeam,
   onStartFarmRoute,
   routeLabelIds,
   routeLabelId,
   onToggleRoute,
   mapName,
+  maps,
+  onSelectMap,
   areas,
   currentMapId,
   onSelectRegion,
@@ -268,15 +268,20 @@ export function CategorySidebar({
   onLocateLabel: (labelId: number) => void
   collapsed: boolean
   expandRequest: { ids: number[] } | null
-  selectedCharacter: CharacterEntry | null
-  onSelectCharacter: (character: CharacterEntry) => void
-  onClearCharacter: () => void
+  /** Characters being farmed for; empty = explore mode. */
+  team: CharacterEntry[]
+  /** Adds the character to the team, or removes it if already there. */
+  onToggleMember: (character: CharacterEntry) => void
+  onClearTeam: () => void
   /** Calculator "farm" buttons: start a tour through these labels (see useRouteTour). */
   onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
   routeLabelIds: number[]
   routeLabelId: number | null
   onToggleRoute: (labelId: number) => void
   mapName: string
+  /** Teyvat + every sub-map, from HoYoLAB's catalogue (useAllMapsData). */
+  maps: MapEntry[]
+  onSelectMap: (mapId: number) => void
   areas: AreaLabel[]
   currentMapId: number
   onSelectRegion: (area: AreaLabel) => void
@@ -287,6 +292,22 @@ export function CategorySidebar({
   const [mode, setMode] = useState<FilterMode>('all')
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [highlightIds, setHighlightIds] = useState<Set<number>>(new Set())
+  const [compact, setCompact] = usePersistentState('calcCompact', false)
+  const toggleCompact = (): void => setCompact((v) => !v)
+  // Which team member's calculator is open; null = "Tous" (summed list).
+  const [focusName, setFocusName] = useState<TeamFocus>(null)
+  const focused = team.find((c) => c.name === focusName) ?? (team.length === 1 ? team[0] : null)
+  // A newly added member gets the focus, so its levels can be set right away.
+  const teamKey = team.map((c) => c.name).join('|')
+  const prevTeam = useRef<string[]>([])
+  useEffect(() => {
+    const names = team.map((c) => c.name)
+    const added = names.find((n) => !prevTeam.current.includes(n))
+    if (added && prevTeam.current.length > 0) setFocusName(added)
+    else if (focusName && !names.includes(focusName)) setFocusName(null)
+    prevTeam.current = names
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamKey])
 
   useEffect(() => {
     if (!expandRequest) return
@@ -355,15 +376,24 @@ export function CategorySidebar({
 
   return (
     <aside className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`} aria-hidden={collapsed}>
-      {selectedCharacter ? (
+      {team.length > 0 ? (
         <div className="sidebar__head sidebar__head--char">
-          <button className="back-link" onClick={onClearCharacter}>
-            <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-              <path d="M7.5 3l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-            Explorer
-          </button>
-          <CharacterPicker selected={selectedCharacter} onSelect={onSelectCharacter} />
+          <div className="sidebar__head-row">
+            <button className="back-link" onClick={onClearTeam}>
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                <path d="M7.5 3l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              Explorer
+            </button>
+            <MapSwitcher
+              variant="inline"
+              maps={maps}
+              currentMapId={currentMapId}
+              currentName={mapName}
+              onSelectMap={onSelectMap}
+            />
+          </div>
+          <TeamBar team={team} focus={focused?.name ?? null} onFocus={setFocusName} onToggleMember={onToggleMember} />
         </div>
       ) : (
         <div className="sidebar__head">
@@ -377,7 +407,13 @@ export function CategorySidebar({
               onReturnToTeyvat={onReturnToTeyvat}
             />
           </div>
-          <h1 className="sidebar__title">{shortMapName(mapName)}</h1>
+          <MapSwitcher
+            variant="title"
+            maps={maps}
+            currentMapId={currentMapId}
+            currentName={mapName}
+            onSelectMap={onSelectMap}
+          />
           {overall.total > 0 && (
             <>
               <div className="sidebar__meta">
@@ -394,18 +430,33 @@ export function CategorySidebar({
         </div>
       )}
 
-      {selectedCharacter ? (
+      {team.length > 0 ? (
         // Character mode: the farm list lives in its own panel on the right
-        // (see App.tsx); the sidebar holds the full cost breakdown.
-        <AscensionCalculator
-          key={selectedCharacter.name}
-          character={selectedCharacter}
-          labelTree={labelTree}
-          collected={collected}
-          globalPointsByLabel={globalPointsByLabel}
-          routeLabelIds={routeLabelIds}
-          onStartFarmRoute={onStartFarmRoute}
-        />
+        // (see App.tsx); the sidebar holds the cost breakdown.
+        focused ? (
+          <AscensionCalculator
+            key={focused.name}
+            character={focused}
+            labelTree={labelTree}
+            collected={collected}
+            globalPointsByLabel={globalPointsByLabel}
+            routeLabelIds={routeLabelIds}
+            onStartFarmRoute={onStartFarmRoute}
+            compact={compact}
+            onToggleCompact={toggleCompact}
+          />
+        ) : (
+          <TeamCalculator
+            characters={team}
+            labelTree={labelTree}
+            collected={collected}
+            globalPointsByLabel={globalPointsByLabel}
+            routeLabelIds={routeLabelIds}
+            onStartFarmRoute={onStartFarmRoute}
+            compact={compact}
+            onToggleCompact={toggleCompact}
+          />
+        )
       ) : (
         <>
           <div className="sidebar__tools">
@@ -434,7 +485,7 @@ export function CategorySidebar({
                 </button>
               )}
             </label>
-            <CharacterPicker selected={null} onSelect={onSelectCharacter} />
+            <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
           </div>
 
           <div className="text-tabs" role="tablist" aria-label="Filtrer les catégories">
@@ -506,7 +557,7 @@ export function CategorySidebar({
             </ul>
           </div>
 
-          <DomainToday selectedCharacter={selectedCharacter} onSelectCharacter={onSelectCharacter} />
+          <DomainToday selectedCharacter={null} onSelectCharacter={onToggleMember} />
         </>
       )}
     </aside>

@@ -1,5 +1,13 @@
 import { app, ipcMain } from 'electron'
-import { fetchAreaLabels, fetchLabelTree, fetchMapInfo, fetchPointInfo, fetchPointList, TEYVAT_MAP_ID } from './hoyolabApi'
+import {
+  fetchAreaLabels,
+  fetchLabelTree,
+  fetchMapIds,
+  fetchMapInfo,
+  fetchPointInfo,
+  fetchPointList,
+  TEYVAT_MAP_ID
+} from './hoyolabApi'
 import type { PointInfo } from '../shared/mapTypes'
 import { cacheStore, getCollectedIds, resetCollectedForLabels, toggleCollected } from './store'
 import { getTileOverrides, openTileOverridesDir, tileOverridesDir } from './tileOverrides'
@@ -16,7 +24,7 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
     return cached
   }
 
-  const [mapInfo, labelTree, points, areas] = await Promise.all([
+  const [mapInfo, labelTree, points, areas, mapIds] = await Promise.all([
     fetchMapInfo(mapId, lang),
     fetchLabelTree(mapId, lang),
     fetchPointList(mapId, lang),
@@ -24,7 +32,9 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
     // area list (every Teyvat nation plus every sub-map jump point)
     // regardless of which map_id it's queried with. .catch(() => []) is kept
     // as a defensive fallback in case that ever isn't true for some map_id.
-    fetchAreaLabels(mapId, lang).catch(() => [])
+    fetchAreaLabels(mapId, lang).catch(() => []),
+    // Map catalogue (Teyvat + every sub-map); optional, see MapDataPayload.mapIds.
+    fetchMapIds(lang).catch(() => undefined)
   ])
   // Label ids are shared across languages: tag each node with its English
   // name, used to match items whose French name differs from genshin-db's.
@@ -44,7 +54,7 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
       })
     tag(labelTree)
   }
-  const entry = { fetchedAt: Date.now(), mapInfo, labelTree, points, areas }
+  const entry = { fetchedAt: Date.now(), mapInfo, labelTree, points, areas, mapIds }
   cacheStore.set(cacheKey, entry)
   return entry
 }
