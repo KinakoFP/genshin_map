@@ -83,6 +83,13 @@ export interface MapDataPayload {
   labelTree: MapLabelNode[]
   points: MapPoint[]
   areas: AreaLabel[]
+  /**
+   * Every playable map id HoYoLAB publishes (`/v1/map/list`: Teyvat plus
+   * sub-maps like Enkanomiya or the Frostmoon), so new ones appear without a
+   * code change. Missing on payloads cached before it existed; callers fall
+   * back to the map ids found in `areas`.
+   */
+  mapIds?: number[]
 }
 
 /** Community details for one point (HoYoLAB `/v1/map/point/info`), loaded on click. */

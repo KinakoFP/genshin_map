@@ -2,6 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { TEYVAT_MAP_ID, type MapPoint } from '../../../shared/mapTypes'
 import { LANG } from './useMapData'
 
+/** One playable map (Teyvat or a sub-map), named in the UI language. */
+export interface MapEntry {
+  id: number
+  name: string
+}
+
 export interface GlobalPoint {
   mapId: number
   point: MapPoint
@@ -24,30 +30,36 @@ export interface GlobalPoint {
 export function useAllMapsData(): {
   pointsByLabel: Map<number, GlobalPoint[]>
   loaded: boolean
+  /** Every map that loaded, Teyvat first, in HoYoLAB's catalogue order. */
+  maps: MapEntry[]
 } {
   const [byMap, setByMap] = useState<Map<number, MapPoint[]>>(new Map())
-  // Sub-map ids are discovered from the API (every area whose map_id isn't
-  // Teyvat is a sub-map jump point), so new sub-maps show up without a code
-  // change. `null` until the Teyvat payload (which carries the area list) is in.
+  const [names, setNames] = useState<Map<number, string>>(new Map())
+  // Sub-map ids come from HoYoLAB's map catalogue (payload.mapIds), falling
+  // back to the area list (every area whose map_id isn't Teyvat is a sub-map
+  // jump point) — either way new sub-maps show up without a code change.
+  // `null` until the Teyvat payload is in.
   const [expectedIds, setExpectedIds] = useState<number[] | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    const store = (mapId: number, points: MapPoint[]): void => {
+    const store = (mapId: number, points: MapPoint[], name?: string): void => {
       if (cancelled) return
       setByMap((prev) => new Map(prev).set(mapId, points))
+      if (name) setNames((prev) => new Map(prev).set(mapId, name))
     }
     window.api
       .getMapData(LANG, false, TEYVAT_MAP_ID)
       .then((teyvat) => {
         if (cancelled) return
-        store(TEYVAT_MAP_ID, teyvat.points)
-        const subIds = [...new Set(teyvat.areas.map((a) => a.map_id))].filter((id) => id !== TEYVAT_MAP_ID)
+        store(TEYVAT_MAP_ID, teyvat.points, teyvat.mapInfo.name)
+        const catalogue = teyvat.mapIds?.length ? teyvat.mapIds : teyvat.areas.map((a) => a.map_id)
+        const subIds = [...new Set(catalogue)].filter((id) => id !== TEYVAT_MAP_ID)
         setExpectedIds([TEYVAT_MAP_ID, ...subIds])
         for (const mapId of subIds) {
           window.api
             .getMapData(LANG, false, mapId)
-            .then((result) => store(mapId, result.points))
+            .then((result) => store(mapId, result.points, result.mapInfo.name))
             // A sub-map with no tiles yet (fetchMapInfo throws) is skipped,
             // but still counted as settled so `loaded` can become true.
             .catch(() => store(mapId, []))
@@ -74,5 +86,13 @@ export function useAllMapsData(): {
 
   const loaded = expectedIds !== null && expectedIds.every((id) => byMap.has(id))
 
-  return { pointsByLabel, loaded }
+  const maps = useMemo(
+    () =>
+      (expectedIds ?? [TEYVAT_MAP_ID])
+        .filter((id) => names.has(id))
+        .map((id) => ({ id, name: names.get(id)! })),
+    [expectedIds, names]
+  )
+
+  return { pointsByLabel, loaded, maps }
 }

@@ -19,6 +19,7 @@ import { WORLD_BOSS_NODE_ID } from '../lib/labelTreeTransform'
 import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import { usePersistentState } from '../hooks/usePersistentState'
+import { farmRouteFor, teamFullCost } from '../lib/farmRoute'
 
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -149,6 +150,46 @@ function CostRow({ item, farm }: { item: CostEntry; farm: FarmContext }) {
   )
 }
 
+/** Compact view: one tile per material, icon + quantity, the name in the tooltip. */
+function CostTile({ item, farm }: { item: CostEntry; farm: FarmContext }) {
+  const link = farm.links.get(item.name)
+  const active = !!link && farm.routeLabelIds.length === 1 && farm.routeLabelIds[0] === link.node.id
+  const short = !!link?.capped && link.available < item.count
+  const style = { '--rarity-color': `var(--rarity-${item.rarity ?? 'none'})` } as CSSProperties
+  const body = (
+    <>
+      <ItemIcon id={item.id} name={item.name} rarity={item.rarity} />
+      <span className="calc-tile__count">{formatCompact(item.count)}</span>
+      {link && <span className={`calc-tile__mark${short ? ' is-short' : ''}`} aria-hidden="true" />}
+    </>
+  )
+  const title = `${item.name} ×${item.count.toLocaleString('fr-FR')}${
+    link ? (link.capped ? ` · ${link.available} dispo. sur la carte · clic : itinéraire` : ' · clic : itinéraire') : ''
+  }`
+  return link ? (
+    <button
+      className={`calc-tile calc-tile--route${active ? ' is-active' : ''}`}
+      style={style}
+      title={title}
+      aria-label={title}
+      onClick={() => farm.onStart([link.node.id], link.capped ? { [link.node.id]: item.count } : {})}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className="calc-tile" style={style} title={title}>
+      {body}
+    </span>
+  )
+}
+
+/** 1 234 → "1 234", 12 500 → "12,5 k", 1 250 000 → "1,25 M". */
+function formatCompact(n: number): string {
+  if (n < 10000) return n.toLocaleString('fr-FR')
+  if (n < 1e6) return `${(n / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} k`
+  return `${(n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M`
+}
+
 function MoraRow({ item }: { item: CostEntry | null }) {
   if (!item) return null
   return (
@@ -159,13 +200,28 @@ function MoraRow({ item }: { item: CostEntry | null }) {
   )
 }
 
-function GroupedCostList({ items, farm }: { items: CostEntry[]; farm: FarmContext }) {
+function GroupedCostList({ items, farm, compact }: { items: CostEntry[]; farm: FarmContext; compact: boolean }) {
   const { mora, groups } = useMemo(() => groupByCategory(items), [items])
   if (items.length === 0)
     return (
       <div className="calc__scroll">
         <p className="empty-note">Rien à farmer sur cette plage.</p>
       </div>
+    )
+  if (compact)
+    return (
+      <>
+        <div className="calc__scroll calc__scroll--compact">
+          {groups.map(([cat, entries]) => (
+            <div className="calc-tiles" key={cat} role="group" aria-label={CATEGORY_LABEL[cat]}>
+              {entries.map((item) => (
+                <CostTile key={item.id} item={item} farm={farm} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <MoraRow item={mora} />
+      </>
     )
   return (
     <>
@@ -399,6 +455,137 @@ function BookSchedule({ steps, expSteps }: { steps: BookStep[]; expSteps: ExpSte
 }
 
 /**
+ * Material name -> map label, by the same rules as the "Où farmer" panel
+ * (lib/farmSources.ts). Gems, books and weekly-boss drops come from domains,
+ * so they simply get no route button.
+ */
+function useFarmLinks(
+  items: CostEntry[],
+  labelTree: MapLabelNode[],
+  globalPointsByLabel: Map<number, GlobalPoint[]>,
+  collected: Set<number>
+): Map<string, FarmLink> {
+  return useMemo(() => {
+    const enemies = buildEnemyIndex(labelTree, [WORLD_BOSS_NODE_ID])
+    const out = new Map<string, FarmLink>()
+    for (const item of items) {
+      const cat = categorizeCost(item)
+      if (cat === 'mora' || cat === 'talent-book' || cat === 'crown' || cat === 'exp-book') continue
+      const capped = cat === 'local-specialty'
+      const node = capped ? findSpecialtyNode(item.name, labelTree) : findEnemyForMaterial(item.name, enemies)
+      if (!node) continue
+      const entries = globalPointsByLabel.get(node.id) ?? []
+      const available = entries.filter(({ point }) => !collected.has(point.id)).length
+      out.set(item.name, { node, capped, available })
+    }
+    return out
+  }, [items, labelTree, globalPointsByLabel, collected])
+}
+
+/** "Specialty + world bosses" tour for a cost list — see lib/farmRoute.ts. */
+function RouteAllButton({
+  items,
+  labelTree,
+  routeLabelIds,
+  onStart
+}: {
+  items: CostEntry[]
+  labelTree: MapLabelNode[]
+  routeLabelIds: number[]
+  onStart: (labelIds: number[], targets: Record<number, number>) => void
+}) {
+  const route = useMemo(() => farmRouteFor(items, labelTree), [items, labelTree])
+  if (route.labelIds.length === 0) return null
+  const active =
+    route.labelIds.length > 1 &&
+    routeLabelIds.length === route.labelIds.length &&
+    route.labelIds.every((id) => routeLabelIds.includes(id))
+  return (
+    <button
+      className={`outline-btn calc__route-all${active ? ' is-active' : ''}`}
+      onClick={() => onStart(route.labelIds, route.targets)}
+      title="Un seul itinéraire optimisé : spécialités (jusqu’à la quantité requise) et boss de monde"
+    >
+      Itinéraire de farm : spécialités + boss
+    </button>
+  )
+}
+
+/** List ⇄ compact tiles switch, at the end of the cost tabs. */
+export function CompactToggle({ compact, onToggle }: { compact: boolean; onToggle: () => void }) {
+  const label = compact ? 'Affichage détaillé' : 'Affichage réduit'
+  return (
+    <button
+      className={`ghost-btn ghost-btn--sm text-tabs__end calc__compact${compact ? ' is-on' : ''}`}
+      onClick={onToggle}
+      title={label}
+      aria-label={label}
+      aria-pressed={compact}
+    >
+      {compact ? (
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="2.5" cy="4" r="1" fill="currentColor" />
+          <circle cx="2.5" cy="8" r="1" fill="currentColor" />
+          <circle cx="2.5" cy="12" r="1" fill="currentColor" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="9" y="2.5" width="4.5" height="4.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="2.5" y="9" width="4.5" height="4.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="9" y="9" width="4.5" height="4.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      )}
+    </button>
+  )
+}
+
+/**
+ * Team view ("Tous"): every selected character's full cost — each at the
+ * levels set in their own calculator — summed into one list, plus a single
+ * route through all their specialties and world bosses.
+ */
+export function TeamCalculator({
+  characters,
+  labelTree,
+  collected,
+  globalPointsByLabel,
+  routeLabelIds,
+  onStartFarmRoute,
+  compact,
+  onToggleCompact
+}: {
+  characters: CharacterEntry[]
+  labelTree: MapLabelNode[]
+  collected: Set<number>
+  globalPointsByLabel: Map<number, GlobalPoint[]>
+  routeLabelIds: number[]
+  onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+  compact: boolean
+  onToggleCompact: () => void
+}) {
+  const dataVersion = useCharacterDataVersion()
+  const names = characters.map((c) => c.name).join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const total = useMemo(() => teamFullCost(characters), [names, dataVersion])
+  const links = useFarmLinks(total, labelTree, globalPointsByLabel, collected)
+  const farm: FarmContext = { links, routeLabelIds, onStart: onStartFarmRoute }
+  return (
+    <div className="calc">
+      <div className="text-tabs" role="tablist" aria-label="Coûts affichés">
+        <button role="tab" aria-selected className="text-tab is-active">
+          Total de l’équipe
+        </button>
+        <CompactToggle compact={compact} onToggle={onToggleCompact} />
+      </div>
+      <GroupedCostList items={total} farm={farm} compact={compact} />
+      <RouteAllButton items={total} labelTree={labelTree} routeLabelIds={routeLabelIds} onStart={onStartFarmRoute} />
+    </div>
+  )
+}
+
+/**
  * Character-mode body of the sidebar (see CategorySidebar.tsx): level ranges
  * on top, then one cost list switchable between the full total and either
  * half. CharacterPicker's trigger above already shows who is selected and
@@ -410,7 +597,9 @@ export function AscensionCalculator({
   collected,
   globalPointsByLabel,
   routeLabelIds,
-  onStartFarmRoute
+  onStartFarmRoute,
+  compact,
+  onToggleCompact
 }: {
   character: CharacterEntry
   labelTree: MapLabelNode[]
@@ -418,6 +607,9 @@ export function AscensionCalculator({
   globalPointsByLabel: Map<number, GlobalPoint[]>
   routeLabelIds: number[]
   onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+  /** Tiles instead of rows, level ranges folded into one line. */
+  compact: boolean
+  onToggleCompact: () => void
 }) {
   const dataVersion = useCharacterDataVersion()
   const record = useMemo(() => CHARACTER_COSTS[character.name], [character.name, dataVersion])
@@ -436,6 +628,7 @@ export function AscensionCalculator({
   const setTalentFrom = setLevel('talentFrom')
   const setTalentTo = setLevel('talentTo')
   const [view, setView] = useState<CalcView>('total')
+  const [rangesOpen, setRangesOpen] = useState(false)
 
   // Ascension materials + the EXP books (and their Mora) to level through the range.
   const ascensionCost = useMemo(() => {
@@ -468,46 +661,8 @@ export function AscensionCalculator({
     [record, talentFrom, talentTo, ascendFrom, ascendTo]
   )
 
-  // Material name -> map label, by the same rules as the "Où farmer" panel
-  // (lib/farmSources.ts). Gems, books and weekly-boss drops come from
-  // domains, so they simply get no route button.
-  const links = useMemo(() => {
-    const enemies = buildEnemyIndex(labelTree, [WORLD_BOSS_NODE_ID])
-    const out = new Map<string, FarmLink>()
-    for (const item of total) {
-      const cat = categorizeCost(item)
-      if (cat === 'mora' || cat === 'talent-book' || cat === 'crown') continue
-      const capped = cat === 'local-specialty'
-      const node = capped ? findSpecialtyNode(item.name, labelTree) : findEnemyForMaterial(item.name, enemies)
-      if (!node) continue
-      const entries = globalPointsByLabel.get(node.id) ?? []
-      const available = entries.filter(({ point }) => !collected.has(point.id)).length
-      out.set(item.name, { node, capped, available })
-    }
-    return out
-  }, [total, labelTree, globalPointsByLabel, collected])
-
-  // Full route: the specialty (capped at what's needed) + the world bosses.
-  // Common-material enemies are left out: every camp on the map would qualify,
-  // which makes the tour endless — they keep their own per-row button.
-  const fullRoute = useMemo(() => {
-    const labelIds: number[] = []
-    const targets: Record<number, number> = {}
-    for (const item of shown) {
-      const link = links.get(item.name)
-      if (!link) continue
-      const cat = categorizeCost(item)
-      if (cat !== 'local-specialty' && cat !== 'boss-material') continue
-      if (!labelIds.includes(link.node.id)) labelIds.push(link.node.id)
-      if (link.capped) targets[link.node.id] = (targets[link.node.id] ?? 0) + item.count
-    }
-    return { labelIds, targets }
-  }, [shown, links])
+  const links = useFarmLinks(total, labelTree, globalPointsByLabel, collected)
   const farm: FarmContext = { links, routeLabelIds, onStart: onStartFarmRoute }
-  const fullActive =
-    fullRoute.labelIds.length > 1 &&
-    routeLabelIds.length === fullRoute.labelIds.length &&
-    fullRoute.labelIds.every((id) => routeLabelIds.includes(id))
 
   if (!record) {
     return <p className="empty-note">Aucune donnée de coût pour ce personnage.</p>
@@ -515,7 +670,30 @@ export function AscensionCalculator({
 
   return (
     <div className="calc" style={{ '--element-color': elementColor } as CSSProperties}>
+      {compact && !rangesOpen ? (
+        <button className="calc-ranges-summary" onClick={() => setRangesOpen(true)} title="Modifier les niveaux">
+          <span>
+            {record.ascension && (
+              <>
+                Nv. {ascendFrom} → {ascendTo}
+              </>
+            )}
+            {record.ascension && record.talent && <span className="calc-ranges-summary__sep"> · </span>}
+            {record.talent && (
+              <>
+                Aptitudes {talentFrom} → {talentTo}
+              </>
+            )}
+          </span>
+          <span className="calc-ranges-summary__edit">Modifier</span>
+        </button>
+      ) : (
       <div className="calc__ranges">
+        {compact && (
+          <button className="link-btn calc__ranges-close" onClick={() => setRangesOpen(false)}>
+            Replier
+          </button>
+        )}
         {record.ascension ? (
           <div>
             <LevelRange
@@ -568,6 +746,7 @@ export function AscensionCalculator({
           <p className="empty-note">Talents indisponibles pour le·la Voyageur·se (dépend de l'élément débloqué).</p>
         )}
       </div>
+      )}
 
       <div className="text-tabs" role="tablist" aria-label="Coûts affichés">
         <button
@@ -604,21 +783,16 @@ export function AscensionCalculator({
             Livres
           </button>
         )}
+        <CompactToggle compact={compact} onToggle={onToggleCompact} />
       </div>
 
       {view === 'books' ? (
         <BookSchedule steps={books} expSteps={expSteps} />
       ) : (
-        <GroupedCostList items={shown} farm={farm} />
+        <GroupedCostList items={shown} farm={farm} compact={compact} />
       )}
-      {fullRoute.labelIds.length > 0 && (
-        <button
-          className={`outline-btn calc__route-all${fullActive ? ' is-active' : ''}`}
-          onClick={() => onStartFarmRoute(fullRoute.labelIds, fullRoute.targets)}
-          title="Un seul itinéraire optimisé : spécialité (jusqu’à la quantité requise) et boss de monde"
-        >
-          Itinéraire de farm : spécialité + boss
-        </button>
+      {view !== 'books' && (
+        <RouteAllButton items={shown} labelTree={labelTree} routeLabelIds={routeLabelIds} onStart={onStartFarmRoute} />
       )}
     </div>
   )

@@ -17,33 +17,51 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 static INTERACTIVE: AtomicBool = AtomicBool::new(true);
 
-/// Alt+M: shrink the overlay to a small corner window (see overlay.rs) that
-/// follows the farming route, and back. Going mini also goes click-through so
-/// the game keeps the mouse; Alt+G still flips that independently.
+/// Shrink the overlay to a small movable window (see overlay.rs) that follows
+/// the farming route, and back. The mini window stays clickable — its own
+/// buttons (route prev/next, back to full size) and drag bar need the mouse;
+/// it's small enough that the game keeps the rest of the screen — but hands
+/// the keyboard back to the game.
 fn set_minimap(app: &AppHandle, enabled: bool) {
     if overlay::MINIMAP.swap(enabled, Ordering::SeqCst) == enabled {
         return;
     }
-    if enabled && INTERACTIVE.load(Ordering::SeqCst) {
-        toggle_interactive(app);
+    if enabled {
+        set_interactive(app, true, false);
     }
     overlay::apply_minimap(app, enabled);
     let _ = app.emit("minimap-change", enabled);
 }
 
-/// Alt+G: flip between "interactive" (overlay takes clicks/focus) and
-/// "click-through" (clicks reach the game) — Electron's toggleInteractive().
-fn toggle_interactive(app: &AppHandle) {
-    let interactive = !INTERACTIVE.fetch_xor(true, Ordering::SeqCst);
+/// Alt+M while full size: the renderer first asks which route the mini-map
+/// should follow (it calls set_minimap_mode once answered), so the overlay
+/// must take clicks for that dialog. While mini: straight back to full size.
+fn request_minimap_toggle(app: &AppHandle) {
+    if overlay::MINIMAP.load(Ordering::SeqCst) {
+        set_minimap(app, false);
+    } else {
+        set_interactive(app, true, true);
+        let _ = app.emit("minimap-request", ());
+    }
+}
+
+fn set_interactive(app: &AppHandle, interactive: bool, focus: bool) {
+    INTERACTIVE.store(interactive, Ordering::SeqCst);
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.set_ignore_cursor_events(!interactive);
-        if interactive {
+        if interactive && focus {
             let _ = win.set_focus();
         } else {
             overlay::focus_game();
         }
     }
     let _ = app.emit("overlay-focus-change", interactive);
+}
+
+/// Alt+G: flip between "interactive" (overlay takes clicks/focus) and
+/// "click-through" (clicks reach the game) — Electron's toggleInteractive().
+fn toggle_interactive(app: &AppHandle) {
+    set_interactive(app, !INTERACTIVE.load(Ordering::SeqCst), true);
 }
 
 // ---- commands (names mirror the Electron IPC channels; see lib/tauriApi.ts) ----
@@ -148,7 +166,7 @@ fn main() {
                     if shortcut == &alt_g {
                         toggle_interactive(app);
                     } else if shortcut == &alt_m {
-                        set_minimap(app, !overlay::MINIMAP.load(Ordering::SeqCst));
+                        request_minimap_toggle(app);
                     }
                 })
                 .build(),
@@ -159,6 +177,15 @@ fn main() {
             app.global_shortcut().register(alt_g)?;
             app.global_shortcut().register(alt_m)?;
             overlay::start_attach(app.handle().clone());
+            // Remember where the user drags the mini-map, so it reopens there.
+            if let Some(win) = app.get_webview_window("main") {
+                let handle = app.handle().clone();
+                win.on_window_event(move |event| {
+                    if let tauri::WindowEvent::Moved(pos) = event {
+                        overlay::remember_minimap_position(&handle, *pos);
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
