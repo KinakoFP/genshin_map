@@ -1,8 +1,8 @@
 /**
  * Compact cluster in the top-right corner: panel toggle, click-through status
  * and window controls. The rest of the top edge is an invisible drag band
- * (`.app-drag-region`: Electron reads the CSS app-region, the Tauri shim
- * starts a native drag on mousedown inside it).
+ * (`.app-drag-region`: lib/tauriApi.ts starts a native drag on mousedown
+ * inside it).
  */
 export function StatusBar({
   sidebarOpen,

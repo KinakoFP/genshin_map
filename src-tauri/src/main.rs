@@ -80,12 +80,12 @@ fn set_keyboard(app: &AppHandle, enabled: bool) {
 }
 
 /// Alt+G: flip between "interactive" (overlay takes clicks/focus) and
-/// "click-through" (clicks reach the game) — Electron's toggleInteractive().
+/// "click-through" (clicks reach the game).
 fn toggle_interactive(app: &AppHandle) {
     set_interactive(app, !INTERACTIVE.load(Ordering::SeqCst));
 }
 
-// ---- commands (names mirror the Electron IPC channels; see lib/tauriApi.ts) ----
+// ---- commands (exposed to the app as window.api, see lib/tauriApi.ts) ----
 
 #[tauri::command]
 async fn get_map_data(app: AppHandle, lang: String, force_refresh: Option<bool>, map_id: Option<i64>) -> Result<Value, String> {

@@ -1,8 +1,7 @@
 //! Talent priorities, from the Genshin Impact Helper Team's community build
 //! sheet (a public Google Sheet updated every game version, one tab per
 //! element, with a TALENT PRIORITY column). Only the raw CSV of each element
-//! tab is fetched and cached here (24h); lib/talentPriority.ts parses it, the
-//! same code under Tauri and Electron. Tabs are discovered from the sheet's
+//! tab is fetched and cached here (24h); lib/talentPriority.ts parses it. Tabs are discovered from the sheet's
 //! own tab list, so a renamed or added tab doesn't need a code change.
 use crate::{
     hoyolab::client,

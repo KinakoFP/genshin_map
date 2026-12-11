@@ -153,8 +153,8 @@ select option {
   background: var(--void);
 }
 
-/* Grabbing these moves the window. Electron reads the app-region; the Tauri
-   shim (lib/tauriApi.ts) starts a native drag on mousedown inside them. */
+/* Grabbing these moves the window: lib/tauriApi.ts starts a native drag on
+   mousedown inside them. */
 .app-drag-region {
   -webkit-app-region: drag;
 }

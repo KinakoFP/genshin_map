@@ -4,7 +4,7 @@
 // by hand. Run with: npm run snapshot:characters
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fetchCharacterData } from '../src/main/characterFetch'
+import { fetchCharacterData } from './characterFetch'
 
 const out = resolve(__dirname, '../src/renderer/src/data/characterData.json')
 

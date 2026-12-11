@@ -1,8 +1,7 @@
 import type { UpdateProgress } from '../../../shared/updateTypes'
 
-// Under Tauri there is no Electron preload, so install the same `window.api`
-// surface on top of Tauri commands/events (see src-tauri/src/main.rs). Under
-// Electron `window.api` already exists and this is a no-op.
+// Installs `window.api` (see api.d.ts) on top of the Tauri commands and
+// events defined in src-tauri/src/main.rs.
 interface TauriGlobal {
   core: { invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> }
   event: { listen: (name: string, cb: (e: { payload: unknown }) => void) => Promise<() => void> }
@@ -82,8 +81,8 @@ export function installTauriApi(): void {
     true
   )
 
-  // Electron's CSS `-webkit-app-region: drag` has no Tauri equivalent: start a
-  // native window drag when the empty top band (.app-drag-region) is grabbed.
+  // Frameless window: start a native window drag when the empty top band
+  // (.app-drag-region) is grabbed.
   document.addEventListener('mousedown', (e) => {
     if (e.button === 0 && (e.target as HTMLElement | null)?.closest('.app-drag-region')) {
       void tauri.window.getCurrentWindow().startDragging()
