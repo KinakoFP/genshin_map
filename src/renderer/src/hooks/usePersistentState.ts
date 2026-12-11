@@ -34,7 +34,7 @@ export function writePersisted<T>(key: string, value: T, codec: Codec<T> = jsonC
 
 /**
  * useState that survives restarts (the webview's localStorage lives in the
- * app data dir under both Tauri and Electron). Writes are debounced so a
+ * app data dir). Writes are debounced so a
  * dragged slider doesn't hit storage on every pixel.
  */
 export function usePersistentState<T>(

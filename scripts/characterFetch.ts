@@ -3,13 +3,14 @@ import type {
   CharacterDataPayload,
   CharacterEntry,
   CostEntry
-} from '../shared/characterTypes'
+} from '../src/shared/characterTypes'
 
 // Pulls character, cost, material-source and talent-domain data from
 // genshin-db, file by file from its GitHub repo (the npm package is ~176 MB,
 // far too big to ship), so new characters/materials need no code change.
-// No Electron imports here: also run by scripts/snapshot-character-data.ts to
-// refresh the offline snapshot bundled with the app.
+// TypeScript twin of src-tauri/src/characters.rs, run by
+// scripts/snapshot-character-data.ts to refresh the offline snapshot bundled
+// with the app.
 const RAW = 'https://raw.githubusercontent.com/theBowja/genshin-db/main/src/data'
 const API_LIST = 'https://api.github.com/repos/theBowja/genshin-db/contents/src/data/French/characters'
 const API_DOMAINS = 'https://api.github.com/repos/theBowja/genshin-db/contents/src/data/French/domains'
