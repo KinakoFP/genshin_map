@@ -1,4 +1,4 @@
-import { TEYVAT_MAP_ID, type AreaLabel, type PointInfo, type MapInfo, type MapLabelNode, type MapPoint } from '../shared/mapTypes'
+import { TEYVAT_MAP_ID, type AreaLabel, type MapZone, type PointInfo, type MapInfo, type MapLabelNode, type MapPoint } from '../shared/mapTypes'
 
 export { TEYVAT_MAP_ID }
 
@@ -52,6 +52,38 @@ export async function fetchPointList(mapId: number, lang: string): Promise<MapPo
 export async function fetchAreaLabels(mapId: number, lang: string): Promise<AreaLabel[]> {
   const data = await get<{ list: AreaLabel[] }>('/v1/map/get_area_pageLabel', { map_id: mapId, lang })
   return data.list.slice().sort((a, b) => b.sort - a.sort)
+}
+
+interface RawZone {
+  id: string | number
+  name: string
+  map_id: string | number
+  area_id?: string | number
+  l_x: string | number
+  l_y: string | number
+  r_x: string | number
+  r_y: string | number
+  children?: RawZone[]
+}
+
+/** Named zones inside each nation, with sub-zones (HoYoLAB's place-name anchors), ids and coordinates as numbers. */
+export async function fetchZones(mapId: number, lang: string): Promise<MapZone[]> {
+  const data = await get<{ list: RawZone[] }>('/v1/map/map_anchor/list', { map_id: mapId, lang })
+  const zone = (z: RawZone, areaId: number): MapZone => {
+    const area = Number(z.area_id) > 0 ? Number(z.area_id) : areaId
+    return {
+      id: Number(z.id),
+      name: z.name,
+      area_id: area,
+      map_id: Number(z.map_id),
+      l_x: Number(z.l_x),
+      l_y: Number(z.l_y),
+      r_x: Number(z.r_x),
+      r_y: Number(z.r_y),
+      children: (z.children ?? []).map((c) => zone(c, area))
+    }
+  }
+  return (data.list ?? []).map((z) => zone(z, 0))
 }
 
 interface RawMapNode {

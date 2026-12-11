@@ -177,6 +177,7 @@ export async function fetchCharacterData(): Promise<CharacterDataPayload> {
     const icon = `https://gi.yatta.moe/assets/UI/${file}.png`
     characters.push({
       name: fr.name,
+      nameEn: en.name,
       element: fr.elementText ?? 'Aucun',
       rarity: fr.rarity,
       icon,

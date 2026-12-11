@@ -20,6 +20,8 @@ export interface RouteTourOptions {
   /** Specialty cap per label: stop adding patches once this many not-yet-
    *  collected points are on the route (1 point = 1 item for specialties). */
   targets?: Record<number, number>
+  /** Only these points (the region farm's zones still to do). */
+  pointIds?: Set<number>
 }
 
 export interface RouteTourState {
@@ -80,7 +82,8 @@ export function useRouteTour({
     (labelIdOrIds: number | number[], options: RouteTourOptions = {}) => {
       const labelIds = Array.isArray(labelIdOrIds) ? labelIdOrIds : [labelIdOrIds]
       const wanted = new Set(labelIds)
-      const labelPoints = points.filter((p) => wanted.has(p.label_id))
+      const only = options.pointIds
+      const labelPoints = points.filter((p) => wanted.has(p.label_id) && (!only || only.has(p.id)))
       if (labelPoints.length === 0) return
       const caps = options.targets ?? {}
       const capped = Object.keys(caps).length > 0

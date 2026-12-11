@@ -1,5 +1,8 @@
 export interface CharacterEntry {
   name: string
+  /** English name (genshin-db): matches the community build sheet (lib/talentPriority.ts).
+   *  Missing on data cached or bundled before it existed. */
+  nameEn?: string
   element: string
   rarity: number
   icon: string
@@ -37,4 +40,10 @@ export interface CharacterDataPayload {
   /** English name per material (French name key): fallback for matching map
    *  labels whose French translation differs from genshin-db's. */
   englishNames: Record<string, string>
+}
+
+/** Raw CSV of each element tab of the community build sheet, parsed by lib/talentPriority.ts. */
+export interface TalentSheetsPayload {
+  fetchedAt: number
+  sheets: Record<string, string>
 }

@@ -4,6 +4,7 @@ import { useMapData, LANG, type MapData } from './hooks/useMapData'
 import { useCollectedState } from './hooks/useCollectedState'
 import { useRouteTour } from './hooks/useRouteTour'
 import { CHARACTERS, refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
+import { refreshTalentGuides, useTalentGuidesVersion } from './data/talentPriorityStore'
 import { useAllMapsData } from './hooks/useAllMapsData'
 import { numberSetCodec, readPersisted, usePersistentState } from './hooks/usePersistentState'
 import { MapView } from './components/MapView'
@@ -13,6 +14,8 @@ import { ToolRail } from './components/ToolRail'
 import { CharacterMaterialsPanel } from './components/CharacterMaterialsPanel'
 import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
+import { RegionFarmPanel } from './components/RegionFarmPanel'
+import { UpdateDialog } from './components/UpdateDialog'
 import { FloorSelector } from './components/FloorSelector'
 import { MinimapDialog, type MinimapChoice } from './components/MinimapDialog'
 import { characterTotalCost, farmRouteFor, type FarmRoute } from './lib/farmRoute'
@@ -23,9 +26,10 @@ import { getAncestorIds, getTeamFarmLabels } from './lib/characterMatch'
 import { splitWorldBosses } from './lib/labelTreeTransform'
 import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
 import type { CharacterEntry } from './data/charactersData'
-import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint } from '../../shared/mapTypes'
+import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../shared/mapTypes'
 
 const EMPTY_POINTS: MapPoint[] = []
+const EMPTY_ZONES: MapZone[] = []
 
 /** Earlier versions stored one character under 'character'. */
 const legacyCharacter = readPersisted<string | null>('character')
@@ -34,8 +38,10 @@ const ZERO_ORIGIN: [number, number] = [0, 0]
 
 export default function App() {
   const characterDataVersion = useCharacterDataVersion() // re-render children when fresh character data lands
+  useTalentGuidesVersion() // team totals follow the talent priority once it lands
   useEffect(() => {
     void refreshCharacterData()
+    void refreshTalentGuides()
   }, [])
   const [currentMapId, setCurrentMapId] = usePersistentState('mapId', TEYVAT_MAP_ID)
   const { data, loading, error, refresh } = useMapData(currentMapId)
@@ -322,6 +328,27 @@ export default function App() {
     [currentMapId, routeTour.start, routeTour.stop, setVisibleLabelIds, bestMapFor]
   )
 
+  /** From the region farm: one tour through the zones not done yet. */
+  const handleStartRegionRoute = useCallback(
+    (labelIds: number[], pointIds: Set<number>) => {
+      if (labelIds.length === 0) return
+      setVisibleLabelIds((prev) => {
+        const next = new Set(prev)
+        labelIds.forEach((id) => next.add(id))
+        return next
+      })
+      routeTour.start(labelIds, { pointIds })
+    },
+    [routeTour.start, setVisibleLabelIds]
+  )
+
+  const handleLocateZone = useCallback(
+    (zone: MapZone) => {
+      if (data) setFlyTarget({ bounds: areaToBounds(zone, getEffectiveOrigin(data.mapInfo)) })
+    },
+    [data]
+  )
+
   // Asks "character route or current route?" only when a character with a
   // mappable route is selected; otherwise goes mini straight away. The route
   // is computed now, so it uses the calculator's current levels.
@@ -515,6 +542,8 @@ export default function App() {
           </button>
         </div>
       )}
+      {/* Mounted for the whole session: one check per launch; hidden while mini. */}
+      <UpdateDialog hidden={minimap} />
       {minimapAsk && team.length > 0 && (
         <MinimapDialog
           characterName={team.map((c) => c.name).join(', ')}
@@ -584,6 +613,19 @@ export default function App() {
           onSelectRegion={handleSelectRegion}
           isOnSubmap={currentMapId !== TEYVAT_MAP_ID}
           onReturnToTeyvat={handleReturnToTeyvat}
+          regionPanel={
+            <RegionFarmPanel
+              labelTree={displayLabelTree}
+              points={routePoints}
+              zones={data.zones ?? EMPTY_ZONES}
+              areas={availableAreas}
+              currentMapId={data.mapInfo.id}
+              collected={collected}
+              onLocateZone={handleLocateZone}
+              onLocateLabel={handleLocateLabel}
+              onStartRoute={handleStartRegionRoute}
+            />
+          }
         />
       )}
 

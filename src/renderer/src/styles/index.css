@@ -113,6 +113,7 @@ select option {
 .app {
   --top-stack: calc(var(--gutter) + 52px);
   --rail-h: 280px;
+  --rail-w: 54px;
   --left-edge: calc(var(--gutter) + var(--sidebar-w) + 12px);
   position: relative;
   width: 100vw;
@@ -1153,7 +1154,7 @@ select option {
   top: var(--top-stack);
   right: var(--gutter);
   width: var(--right-w);
-  max-height: calc(100% - var(--top-stack) - var(--rail-h) - var(--gutter) - 40px);
+  max-height: max(180px, calc(100% - var(--top-stack) - var(--rail-h) - var(--gutter) - 40px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1414,7 +1415,8 @@ select option {
   z-index: 15;
   bottom: calc(var(--gutter) + 4px);
   /* Centered in the map area left visible between sidebar and rail. */
-  left: calc((var(--left-edge) + 100% - var(--gutter) - 54px) / 2);
+  left: calc((var(--left-edge) + 100% - var(--gutter) - var(--rail-w)) / 2);
+  max-width: calc(100% - var(--left-edge) - var(--rail-w) - 2 * var(--gutter));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -2458,4 +2460,311 @@ select option {
   max-width: 100%;
   padding: 8px 14px;
   row-gap: 8px;
+}
+
+/* ---------- Region farm (RegionFarmPanel.tsx) ---------- */
+
+.region-farm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+}
+.region-farm__pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.region-farm__select {
+  min-width: 0;
+  max-width: 70%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  text-align: right;
+  cursor: pointer;
+  outline: none;
+}
+.region-farm__select option {
+  background: var(--panel-solid);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.region-farm__roots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 0 6px;
+}
+.region-chip {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.region-chip:hover {
+  color: var(--text-primary);
+  border-color: rgba(236, 232, 225, 0.3);
+}
+.region-chip.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.region-farm__section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+}
+.region-farm__meta {
+  display: inline-flex;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+.region-zones,
+.region-labels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.region-zone__check {
+  justify-content: flex-start;
+  width: 22px;
+}
+.region-zone.is-done .cat-name,
+.region-zone.is-done .cat-count {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: rgba(236, 232, 225, 0.25);
+}
+.region-farm__route {
+  margin-top: 14px;
+}
+.region-farm__note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+/* ---------- Talent priority (AscensionCalculator.tsx) ---------- */
+
+.talent-priority {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.talent-priority__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.talent-priority__role {
+  min-width: 0;
+  max-width: 60%;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: right;
+  cursor: pointer;
+}
+.talent-priority__role option {
+  background: var(--panel-solid);
+}
+.talent-priority__order {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.talent-priority__order li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.talent-priority__order li.is-skipped {
+  color: var(--text-tertiary);
+}
+.talent-priority__rank {
+  width: 14px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: var(--accent);
+  text-align: center;
+}
+.is-skipped .talent-priority__rank {
+  color: var(--text-tertiary);
+}
+.talent-priority__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.talent-priority__source {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+/* ---------- Window resized by hand ----------
+   The full-size overlay is a free window: panels shrink with it, then
+   rearrange instead of overlapping. Never applies to the mini-map, whose
+   small square has its own layout above. */
+
+.app:not(.app--mini) {
+  --sidebar-w: clamp(272px, 32vw, 348px);
+  --right-w: clamp(240px, 28vw, 330px);
+}
+.route__label {
+  overflow: hidden;
+}
+.route__label > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Short window: the tool rail lies flat along the bottom, so the right
+   column keeps most of the height. */
+@media (max-height: 660px) {
+  .app:not(.app--mini) {
+    --rail-h: 52px;
+    --rail-w: 300px;
+  }
+  .app:not(.app--mini) .rail__stack {
+    flex-direction: row;
+    width: auto;
+    height: 42px;
+    padding: 0 4px;
+  }
+  .app:not(.app--mini) .rail__sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+  }
+  .app:not(.app--mini) .rail__popover {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 10px);
+  }
+  .app:not(.app--mini) .sidebar__head {
+    padding: 14px 18px 12px;
+  }
+}
+
+/* Narrow window: the sidebar drops below the status bar and gets the width;
+   the right column shows only while the sidebar is folded (status bar
+   button), instead of covering it. */
+@media (max-width: 700px) {
+  .app:not(.app--mini) {
+    --sidebar-w: min(348px, calc(100vw - 2 * var(--gutter) - 54px));
+    --right-w: min(330px, calc(100vw - 2 * var(--gutter)));
+  }
+  .app:not(.app--mini) .sidebar {
+    top: var(--top-stack);
+  }
+  .app:not(.app--mini):has(.sidebar:not(.sidebar--collapsed)) .right-stack {
+    display: none;
+  }
+  .app:not(.app--mini) .route {
+    left: var(--gutter);
+    right: calc(var(--gutter) + var(--rail-w));
+    transform: none;
+    max-width: none;
+  }
+}
+
+/* Narrow and short: the flat rail sits under the sidebar, not across it. */
+@media (max-width: 700px) and (max-height: 660px) {
+  .app:not(.app--mini) .sidebar {
+    bottom: calc(var(--gutter) + 56px);
+  }
+  .app:not(.app--mini) .route {
+    bottom: calc(var(--gutter) + 60px);
+    right: var(--gutter);
+  }
+}
+
+/* ---------- Update dialog (UpdateDialog.tsx) ---------- */
+
+.update-dialog {
+  gap: 12px;
+  padding: 22px 22px 18px;
+  animation: pop-in 0.18s var(--ease-out);
+}
+.update-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.update-dialog__head svg {
+  flex-shrink: 0;
+}
+.update-dialog__title {
+  margin: 2px 0 0;
+}
+.update-dialog__current {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+.update-dialog__notes {
+  max-height: 168px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(236, 232, 225, 0.03);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+.update-dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  margin-top: 4px;
+}
+.update-dialog__go {
+  margin-top: 0;
+}
+.update-dialog__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 2px;
+}
+.update-dialog__status {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.update-dialog__error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--danger);
 }

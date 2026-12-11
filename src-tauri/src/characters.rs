@@ -17,7 +17,7 @@ const API_DOMAINS: &str = "https://api.github.com/repos/theBowja/genshin-db/cont
 const CACHE_TTL_MS: u64 = 24 * 60 * 60 * 1000;
 /// Bump when the payload's content rules change, so caches written by an
 /// older build are refetched at once instead of after the 24h TTL.
-const CACHE_SCHEMA: u64 = 3;
+const CACHE_SCHEMA: u64 = 4;
 const CONCURRENCY: usize = 16;
 const MORA_ID: i64 = 202;
 
@@ -283,6 +283,7 @@ async fn fetch_character_data() -> Result<Value, String> {
             sort_key(&p.fr.name),
             json!({
                 "name": p.fr.name,
+                "nameEn": p.en.name,
                 "element": p.fr.element_text.clone().unwrap_or_else(|| "Aucun".into()),
                 "rarity": p.fr.rarity,
                 "icon": icon,

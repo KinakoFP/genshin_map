@@ -13,6 +13,7 @@ import {
 import { buildEnemyIndex, findEnemyForMaterial, findSpecialtyNode } from './farmSources'
 import { WORLD_BOSS_NODE_ID } from './labelTreeTransform'
 import { readPersisted } from '../hooks/usePersistentState'
+import { talentMultiplier, type TalentMode } from '../data/talentPriorityStore'
 
 export interface FarmRoute {
   labelIds: number[]
@@ -55,6 +56,8 @@ interface CalcLevels {
   ascendTo: number
   talentFrom: number
   talentTo: number
+  talentMode?: TalentMode
+  talentBuild?: number
 }
 
 /** Same levels the calculator shows for this character (it saves them under this key). */
@@ -73,7 +76,10 @@ export function characterTotalCost(character: CharacterEntry, levels = character
     record.ascension && ascendTo > ascendFrom ? sumAscensionByLevel(record.ascension, ascendFrom, ascendTo) : []
   const talent =
     record.talent && talentTo > talentFrom
-      ? sumTalent(record.talent, talentFrom, talentTo).map((e) => ({ ...e, count: e.count * 3 }))
+      ? sumTalent(record.talent, talentFrom, talentTo).map((e) => ({
+          ...e,
+          count: e.count * talentMultiplier(character, levels).count
+        }))
       : []
   return mergeCosts(ascension, talent)
 }
