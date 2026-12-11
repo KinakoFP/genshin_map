@@ -56,6 +56,9 @@ jobs:
               c.version = process.argv[1]
               fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n')
             }" "$version"
+          # actions/checkout turns the pushed tag into a lightweight one: fetch
+          # it again to get its message back.
+          git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
           notes="$(git tag -l --format='%(contents)' "$tag" | sed '/-----BEGIN PGP/,$d')"
           if [ -z "$(echo "$notes" | tr -d '[:space:]')" ] || [ "$(git cat-file -t "$tag")" = "commit" ]; then
             prev="$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)"
