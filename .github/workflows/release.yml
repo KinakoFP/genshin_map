@@ -1,0 +1,100 @@
+# Publishes a release that installed apps pick up on their next launch.
+#
+#   git tag v0.2.0
+#   git push origin v0.2.0
+#
+# The tag sets the app version (no file to edit by hand), the installer is
+# signed with the updater key, and `latest.json` (what the app checks, see
+# src-tauri/src/updates.rs) is attached to the release next to the installer.
+# Release notes = the tag's message if it has one (`git tag -a v0.2.0 -m "…"`),
+# else the commit titles since the previous tag. They show in the app's
+# update dialog.
+#
+# Needs one repository secret, TAURI_SIGNING_PRIVATE_KEY: the content of
+# ~/.tauri/carnet-de-teyvat.key on the machine that generated it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the signing key
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY manquant (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Version and notes from the tag
+        id: meta
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Le tag doit ressembler à v1.2.3 (reçu : $tag)."
+            exit 1
+          fi
+          node -e "
+            const fs = require('fs')
+            for (const p of ['src-tauri/tauri.conf.json', 'package.json']) {
+              const c = JSON.parse(fs.readFileSync(p, 'utf8'))
+              c.version = process.argv[1]
+              fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n')
+            }" "$version"
+          notes="$(git tag -l --format='%(contents)' "$tag" | sed '/-----BEGIN PGP/,$d')"
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ] || [ "$(git cat-file -t "$tag")" = "commit" ]; then
+            prev="$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)"
+            range="${prev:+$prev..}$tag"
+            notes="$(git log "$range" --no-merges --pretty='- %s' | head -40)"
+          fi
+          [ -z "$notes" ] && notes="Corrections et améliorations."
+          {
+            echo "version=$version"
+            echo "notes<<NOTES_EOF"
+            echo "$notes"
+            echo "NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Carnet de Teyvat ${{ steps.meta.outputs.version }}'
+          releaseBody: ${{ steps.meta.outputs.notes }}
+          # Published straight away: the app reads /releases/latest, which
+          # ignores drafts and pre-releases.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true

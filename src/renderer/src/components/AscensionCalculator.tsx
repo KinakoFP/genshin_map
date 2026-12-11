@@ -20,6 +20,8 @@ import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { farmRouteFor, teamFullCost } from '../lib/farmRoute'
+import { talentGuideFor, talentMultiplier, useTalentGuidesVersion, type TalentMode } from '../data/talentPriorityStore'
+import { TALENT_LABEL, pickBuild, type TalentGuide } from '../lib/talentPriority'
 
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -291,6 +293,101 @@ function LevelRange({
 
 type CalcView = 'total' | 'ascension' | 'talent' | 'books'
 
+interface CalcLevelsState {
+  ascendFrom: number
+  ascendTo: number
+  talentFrom: number
+  talentTo: number
+  /** Follow the community talent priority (default) or level all three. */
+  talentMode?: TalentMode
+  /** Which of the guide's roles to follow; unset = the one it recommends. */
+  talentBuild?: number
+}
+
+/**
+ * The talent order from the Genshin Impact Helper Team's sheet (fetched live,
+ * see lib/talentPriority.ts), e.g. Nefer: Compétence, then Déchaînement,
+ * Attaque normale not worth levelling. Following it drops the talents it
+ * leaves out from every cost below.
+ */
+function TalentPriority({
+  guide,
+  mode,
+  buildIndex,
+  onModeChange,
+  onBuildChange
+}: {
+  guide: TalentGuide
+  mode: TalentMode
+  buildIndex: number | undefined
+  onModeChange: (mode: TalentMode) => void
+  onBuildChange: (index: number) => void
+}) {
+  const build = pickBuild(guide, buildIndex)
+  const skipped = (['normal', 'skill', 'burst'] as const).filter((t) => !build.order.some((o) => o.talent === t))
+  const current = guide.builds.indexOf(build)
+  return (
+    <div className="talent-priority">
+      <div className="talent-priority__head">
+        <span className="calc-levelrange__label">Priorité des aptitudes</span>
+        {guide.builds.length > 1 && (
+          <select
+            className="talent-priority__role"
+            aria-label="Rôle suivi"
+            value={current}
+            onChange={(e) => onBuildChange(Number(e.target.value))}
+          >
+            {guide.builds.map((b, i) => (
+              <option key={i} value={i}>
+                {b.role}
+                {b.recommended ? ' ✩' : ''}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <ol className="talent-priority__order">
+        {build.order.map((o, i) => (
+          <li key={o.talent}>
+            <span className="talent-priority__rank">{i > 0 && o.rank === build.order[i - 1].rank ? '≈' : o.rank}</span>
+            {TALENT_LABEL[o.talent]}
+          </li>
+        ))}
+        {skipped.map((t) => (
+          <li key={t} className="is-skipped">
+            <span className="talent-priority__rank">–</span>
+            {TALENT_LABEL[t]}, pas prioritaire
+          </li>
+        ))}
+      </ol>
+      {skipped.length > 0 && (
+        <div className="talent-priority__modes" role="radiogroup" aria-label="Aptitudes comptées">
+          <button
+            role="radio"
+            aria-checked={mode === 'priority'}
+            className={`region-chip${mode === 'priority' ? ' is-on' : ''}`}
+            onClick={() => onModeChange('priority')}
+          >
+            Seulement les prioritaires
+          </button>
+          <button
+            role="radio"
+            aria-checked={mode === 'all'}
+            className={`region-chip${mode === 'all' ? ' is-on' : ''}`}
+            onClick={() => onModeChange('all')}
+          >
+            Les 3 aptitudes
+          </button>
+        </div>
+      )}
+      <p className="talent-priority__source">
+        Genshin Impact Helper Team{guide.version ? `, version ${guide.version}` : ''}
+        {build.note && <span title={build.note}> · note</span>}
+      </p>
+    </div>
+  )
+}
+
 /** Talent level cap reached with each ascension phase (A1..A6): talents can't
  *  go past Nv. 2 before the first ascension, Nv. 10 needs the sixth. */
 const TALENT_CAP_BY_PHASE = [2, 3, 4, 5, 6, 10]
@@ -337,7 +434,8 @@ function bookSchedule(
   talentFrom: number,
   talentTo: number,
   ascendFrom: number,
-  ascendTo: number
+  ascendTo: number,
+  talentCount: number
 ): BookStep[] {
   const steps: BookStep[] = []
   let prevCap = 1
@@ -349,7 +447,7 @@ function bookSchedule(
     if (hi <= lo) return
     const books = sumTalent(talent, lo, hi)
       .filter((e) => categorizeCost(e) === 'talent-book')
-      .map((e) => ({ ...e, count: e.count * 3 }))
+      .map((e) => ({ ...e, count: e.count * talentCount }))
       .sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0))
     // An ascension "at level 20" happens on the way from below 20 to above it.
     steps.push({
@@ -377,7 +475,15 @@ function BookRows({ books }: { books: CostEntry[] }) {
   )
 }
 
-function BookSchedule({ steps, expSteps }: { steps: BookStep[]; expSteps: ExpStep[] }) {
+function BookSchedule({
+  steps,
+  expSteps,
+  talentCount
+}: {
+  steps: BookStep[]
+  expSteps: ExpStep[]
+  talentCount: number
+}) {
   if (steps.length === 0 && expSteps.length === 0)
     return (
       <div className="calc__scroll">
@@ -418,7 +524,7 @@ function BookSchedule({ steps, expSteps }: { steps: BookStep[]; expSteps: ExpSte
         <>
           <span className="calc-group__label">Livres d’aptitude, par élévation</span>
           <p className="calc-books__intro">
-            Livres pour monter les 3 aptitudes juste après chaque élévation (le niveau max des aptitudes augmente avec
+            Livres pour monter {talentCount === 1 ? 'l’aptitude prioritaire' : `les ${talentCount} aptitudes`} juste après chaque élévation (le niveau max des aptitudes augmente avec
             l’élévation).
           </p>
           <ol className="calc-books">
@@ -566,9 +672,10 @@ export function TeamCalculator({
   onToggleCompact: () => void
 }) {
   const dataVersion = useCharacterDataVersion()
+  const guidesVersion = useTalentGuidesVersion()
   const names = characters.map((c) => c.name).join('|')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const total = useMemo(() => teamFullCost(characters), [names, dataVersion])
+  const total = useMemo(() => teamFullCost(characters), [names, dataVersion, guidesVersion])
   const links = useFarmLinks(total, labelTree, globalPointsByLabel, collected)
   const farm: FarmContext = { links, routeLabelIds, onStart: onStartFarmRoute }
   return (
@@ -615,14 +722,19 @@ export function AscensionCalculator({
   const record = useMemo(() => CHARACTER_COSTS[character.name], [character.name, dataVersion])
   const elementColor = getElementColor(character.element)
   // Remembered per character (the component is keyed by name in CategorySidebar).
-  const [levels, setLevels] = usePersistentState(`calc:${character.name}`, {
+  const [levels, setLevels] = usePersistentState<CalcLevelsState>(`calc:${character.name}`, {
     ascendFrom: 1,
     ascendTo: 90,
     talentFrom: 1,
     talentTo: 10
   })
   const { ascendFrom, ascendTo, talentFrom, talentTo } = levels
-  const setLevel = (key: keyof typeof levels) => (v: number) => setLevels((cur) => ({ ...cur, [key]: v }))
+  const setLevel = (key: 'ascendFrom' | 'ascendTo' | 'talentFrom' | 'talentTo') => (v: number) =>
+    setLevels((cur) => ({ ...cur, [key]: v }))
+  // Community talent priority (lib/talentPriority.ts): level only the talents it lists.
+  const guidesVersion = useTalentGuidesVersion()
+  const guide = useMemo(() => talentGuideFor(character), [character, guidesVersion])
+  const { count: talentCount } = talentMultiplier(character, levels)
   const setAscendFrom = setLevel('ascendFrom')
   const setAscendTo = setLevel('ascendTo')
   const setTalentFrom = setLevel('talentFrom')
@@ -644,12 +756,12 @@ export function AscensionCalculator({
     return mergeCosts(sumAscensionByLevel(record.ascension, ascendFrom, ascendTo), books, [levelMora])
   }, [record, ascendFrom, ascendTo])
   // All 3 talents share the same book series / boss material / Mora cost per
-  // level — a single talent's sum ×3 is the real total for maxing all three.
+  // level — a single talent's sum × the number of talents levelled is the total.
   const talentCost = useMemo(() => {
     if (!record?.talent || talentTo <= talentFrom) return []
     const single = sumTalent(record.talent, talentFrom, talentTo)
-    return single.map((entry) => ({ ...entry, count: entry.count * 3 }))
-  }, [record, talentFrom, talentTo])
+    return single.map((entry) => ({ ...entry, count: entry.count * talentCount }))
+  }, [record, talentFrom, talentTo, talentCount])
   const total = useMemo(() => mergeCosts(ascensionCost, talentCost), [ascensionCost, talentCost])
   const shown = view === 'total' ? total : view === 'ascension' ? ascensionCost : talentCost
   const expSteps = useMemo(
@@ -657,8 +769,9 @@ export function AscensionCalculator({
     [record, ascendFrom, ascendTo]
   )
   const books = useMemo(
-    () => (record?.talent ? bookSchedule(record.talent, talentFrom, talentTo, ascendFrom, ascendTo) : []),
-    [record, talentFrom, talentTo, ascendFrom, ascendTo]
+    () =>
+      record?.talent ? bookSchedule(record.talent, talentFrom, talentTo, ascendFrom, ascendTo, talentCount) : [],
+    [record, talentFrom, talentTo, ascendFrom, ascendTo, talentCount]
   )
 
   const links = useFarmLinks(total, labelTree, globalPointsByLabel, collected)
@@ -682,6 +795,7 @@ export function AscensionCalculator({
             {record.talent && (
               <>
                 Aptitudes {talentFrom} → {talentTo}
+                {talentCount < 3 && ` (${talentCount} sur 3)`}
               </>
             )}
           </span>
@@ -717,7 +831,7 @@ export function AscensionCalculator({
 
         {record.talent ? (
           <div className="calc-range">
-            <span className="calc-levelrange__label">Aptitudes, ×3</span>
+            <span className="calc-levelrange__label">Aptitudes, ×{talentCount}</span>
             <select
               aria-label="Niveau de talent de départ"
               value={talentFrom}
@@ -744,6 +858,15 @@ export function AscensionCalculator({
           </div>
         ) : (
           <p className="empty-note">Talents indisponibles pour le·la Voyageur·se (dépend de l'élément débloqué).</p>
+        )}
+        {record.talent && guide && (
+          <TalentPriority
+            guide={guide}
+            mode={levels.talentMode ?? 'priority'}
+            buildIndex={levels.talentBuild}
+            onModeChange={(talentMode) => setLevels((cur) => ({ ...cur, talentMode }))}
+            onBuildChange={(talentBuild) => setLevels((cur) => ({ ...cur, talentBuild }))}
+          />
         )}
       </div>
       )}
@@ -787,7 +910,7 @@ export function AscensionCalculator({
       </div>
 
       {view === 'books' ? (
-        <BookSchedule steps={books} expSteps={expSteps} />
+        <BookSchedule steps={books} expSteps={expSteps} talentCount={talentCount} />
       ) : (
         <GroupedCostList items={shown} farm={farm} compact={compact} />
       )}

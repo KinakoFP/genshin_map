@@ -4,7 +4,9 @@ mod characters;
 mod hoyolab;
 mod overlay;
 mod store;
+mod talents;
 mod tiles;
+mod updates;
 
 use serde_json::Value;
 use std::{
@@ -16,6 +18,8 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 static INTERACTIVE: AtomicBool = AtomicBool::new(true);
+/// The overlay holds the keyboard (a text field was clicked): see set_keyboard_focus.
+static KEYBOARD: AtomicBool = AtomicBool::new(false);
 
 /// Shrink the overlay to a small movable window (see overlay.rs) that follows
 /// the farming route, and back. The mini window stays clickable — its own
@@ -27,7 +31,7 @@ fn set_minimap(app: &AppHandle, enabled: bool) {
         return;
     }
     if enabled {
-        set_interactive(app, true, false);
+        set_interactive(app, true);
     }
     overlay::apply_minimap(app, enabled);
     let _ = app.emit("minimap-change", enabled);
@@ -40,28 +44,45 @@ fn request_minimap_toggle(app: &AppHandle) {
     if overlay::MINIMAP.load(Ordering::SeqCst) {
         set_minimap(app, false);
     } else {
-        set_interactive(app, true, true);
+        set_interactive(app, true);
         let _ = app.emit("minimap-request", ());
     }
 }
 
-fn set_interactive(app: &AppHandle, interactive: bool, focus: bool) {
+/// Interactive = the overlay takes clicks. It never takes focus for that:
+/// the window is "no-activate" (overlay::set_no_activate), so clicking the
+/// map leaves the game in front instead of minimising it. Only a text field
+/// takes the keyboard (set_keyboard_focus).
+fn set_interactive(app: &AppHandle, interactive: bool) {
     INTERACTIVE.store(interactive, Ordering::SeqCst);
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.set_ignore_cursor_events(!interactive);
-        if interactive && focus {
-            let _ = win.set_focus();
-        } else {
+    }
+    if !interactive {
+        set_keyboard(app, false);
+    }
+    let _ = app.emit("overlay-focus-change", interactive);
+}
+
+/// Takes the keyboard (to type in a field) or gives it back to the game.
+fn set_keyboard(app: &AppHandle, enabled: bool) {
+    let was = KEYBOARD.swap(enabled, Ordering::SeqCst);
+    let Some(win) = app.get_webview_window("main") else { return };
+    if enabled {
+        overlay::set_no_activate(&win, false);
+        let _ = win.set_focus();
+    } else {
+        overlay::set_no_activate(&win, true);
+        if was {
             overlay::focus_game();
         }
     }
-    let _ = app.emit("overlay-focus-change", interactive);
 }
 
 /// Alt+G: flip between "interactive" (overlay takes clicks/focus) and
 /// "click-through" (clicks reach the game) — Electron's toggleInteractive().
 fn toggle_interactive(app: &AppHandle) {
-    set_interactive(app, !INTERACTIVE.load(Ordering::SeqCst), true);
+    set_interactive(app, !INTERACTIVE.load(Ordering::SeqCst));
 }
 
 // ---- commands (names mirror the Electron IPC channels; see lib/tauriApi.ts) ----
@@ -74,6 +95,11 @@ async fn get_map_data(app: AppHandle, lang: String, force_refresh: Option<bool>,
 #[tauri::command]
 async fn get_character_data(app: AppHandle, force_refresh: Option<bool>) -> Result<Value, String> {
     characters::load_character_data(&app, force_refresh.unwrap_or(false)).await
+}
+
+#[tauri::command]
+async fn get_talent_sheets(app: AppHandle, force_refresh: Option<bool>) -> Result<Value, String> {
+    talents::load_talent_sheets(&app, force_refresh.unwrap_or(false)).await
 }
 
 #[tauri::command]
@@ -137,6 +163,11 @@ fn set_minimap_mode(app: AppHandle, enabled: bool) {
 }
 
 #[tauri::command]
+fn set_keyboard_focus(app: AppHandle, enabled: bool) {
+    set_keyboard(&app, enabled);
+}
+
+#[tauri::command]
 fn toggle_overlay_interactive(app: AppHandle) {
     toggle_interactive(&app);
 }
@@ -171,14 +202,17 @@ fn main() {
                 })
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::PendingUpdate::default())
         .setup(move |app| {
             app.manage(Collected::load(app.handle()));
             app.manage(hoyolab::PointInfoCache::load(app.handle()));
             app.global_shortcut().register(alt_g)?;
             app.global_shortcut().register(alt_m)?;
-            overlay::start_attach(app.handle().clone());
             // Remember where the user drags the mini-map, so it reopens there.
             if let Some(win) = app.get_webview_window("main") {
+                overlay::set_no_activate(&win, true);
+                overlay::set_full_size_floor(&win);
                 let handle = app.handle().clone();
                 win.on_window_event(move |event| {
                     if let tauri::WindowEvent::Moved(pos) = event {
@@ -191,6 +225,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_map_data,
             get_character_data,
+            get_talent_sheets,
             get_collected,
             toggle_collected,
             reset_labels,
@@ -200,6 +235,9 @@ fn main() {
             toggle_overlay_interactive,
             get_point_info,
             set_minimap_mode,
+            set_keyboard_focus,
+            updates::check_update,
+            updates::install_update,
             minimize_window,
             close_window,
         ])

@@ -77,6 +77,32 @@ async fn fetch_area_labels(map_id: i64, lang: &str) -> Result<Value, String> {
     Ok(list)
 }
 
+/// Named zones inside each nation ("Vallée Tombétoile", "Île de Watatsumi"),
+/// with their sub-zones: the place-name anchors HoYoLAB draws on its own map.
+/// Each carries a bounding box in map coordinates and, at the top level, the
+/// `area_id` of its nation (the same id points carry). HoYoLAB sends ids and
+/// coordinates as strings: they're normalised to numbers here.
+async fn fetch_zones(map_id: i64, lang: &str) -> Result<Value, String> {
+    let list = get("/v1/map/map_anchor/list", params(map_id, lang)).await?["list"].take();
+    fn num(v: &Value) -> f64 {
+        v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(0.0)
+    }
+    fn zone(z: &Value, area_id: f64) -> Value {
+        let own_area = num(&z["area_id"]);
+        let area = if own_area > 0.0 { own_area } else { area_id };
+        json!({
+            "id": num(&z["id"]) as i64,
+            "name": z["name"].as_str().unwrap_or(""),
+            "area_id": area as i64,
+            "map_id": num(&z["map_id"]) as i64,
+            "l_x": num(&z["l_x"]), "l_y": num(&z["l_y"]),
+            "r_x": num(&z["r_x"]), "r_y": num(&z["r_y"]),
+            "children": z["children"].as_array().map(|c| c.iter().map(|c| zone(c, area)).collect::<Vec<_>>()).unwrap_or_default(),
+        })
+    }
+    Ok(Value::Array(list.as_array().map(|l| l.iter().map(|z| zone(z, 0.0)).collect()).unwrap_or_default()))
+}
+
 /// Ids of every tiled map in HoYoLAB's catalogue (`node_type` 2 = a map, 1 =
 /// a folder): Teyvat plus sub-maps like Enkanomiya or the Frostmoon, so new
 /// ones show up without a code change.
@@ -103,19 +129,22 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
     if !force {
         if let Some(cached) = read_json::<Value>(&path) {
             let fetched = cached["fetchedAt"].as_u64().unwrap_or(0);
-            if now_ms().saturating_sub(fetched) < CACHE_TTL_MS {
+            // Caches written before zones existed are refetched once.
+            if now_ms().saturating_sub(fetched) < CACHE_TTL_MS && cached.get("zones").is_some() {
                 return Ok(cached);
             }
         }
     }
-    let (info, mut tree, points, areas, map_ids) = futures::try_join!(
+    let (info, mut tree, points, areas, map_ids, zones) = futures::try_join!(
         fetch_map_info(map_id, lang),
         fetch_label_tree(map_id, lang),
         fetch_point_list(map_id, lang),
         // Global list (same for every map_id); a failure here shouldn't sink the map.
         async { Ok(fetch_area_labels(map_id, lang).await.unwrap_or_else(|_| json!([]))) },
         // Map catalogue; optional (the renderer falls back to the area list).
-        async { Ok::<_, String>(fetch_map_ids(lang).await.unwrap_or(Value::Null)) }
+        async { Ok::<_, String>(fetch_map_ids(lang).await.unwrap_or(Value::Null)) },
+        // Zones for the region farm; optional too.
+        async { Ok::<_, String>(fetch_zones(map_id, lang).await.unwrap_or_else(|_| json!([]))) }
     )?;
     // Label ids are shared across languages: tag each node with its English
     // name, used to match items whose French name differs from genshin-db's.
@@ -133,6 +162,7 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
         "points": points,
         "areas": areas,
         "mapIds": map_ids,
+        "zones": zones,
     });
     let _ = write_json(&path, &entry);
     Ok(entry)

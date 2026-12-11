@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { AreaLabel, MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint, MapEntry } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
@@ -15,7 +15,7 @@ interface Progress {
   total: number
 }
 
-type FilterMode = 'all' | 'shown' | 'todo'
+type FilterMode = 'all' | 'shown' | 'todo' | 'region'
 
 function getLeafIds(node: MapLabelNode): number[] {
   if (node.children.length === 0) return [node.id]
@@ -254,7 +254,8 @@ export function CategorySidebar({
   currentMapId,
   onSelectRegion,
   isOnSubmap,
-  onReturnToTeyvat
+  onReturnToTeyvat,
+  regionPanel
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -287,6 +288,8 @@ export function CategorySidebar({
   onSelectRegion: (area: AreaLabel) => void
   isOnSubmap: boolean
   onReturnToTeyvat: () => void
+  /** The region farm (RegionFarmPanel), shown in place of the tree on its tab. */
+  regionPanel: ReactNode
 }) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<FilterMode>('all')
@@ -514,7 +517,15 @@ export function CategorySidebar({
             >
               À finir
             </button>
-            {shownCount > 0 && (
+            <button
+              role="tab"
+              aria-selected={mode === 'region'}
+              className={`text-tab${mode === 'region' ? ' is-active' : ''}`}
+              onClick={() => setMode('region')}
+            >
+              Région
+            </button>
+            {shownCount > 0 && mode !== 'region' && (
               <button
                 className="link-btn text-tabs__end"
                 onClick={() => onChangeVisible(new Set())}
@@ -526,6 +537,9 @@ export function CategorySidebar({
           </div>
 
           <div className="sidebar__scroll">
+            {mode === 'region' ? (
+              regionPanel
+            ) : (
             <ul className="cat-tree">
               {filtered.map((node) => (
                 <CategoryGroup
@@ -555,6 +569,7 @@ export function CategorySidebar({
                 </li>
               )}
             </ul>
+            )}
           </div>
 
           <DomainToday selectedCharacter={null} onSelectCharacter={onToggleMember} />

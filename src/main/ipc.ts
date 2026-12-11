@@ -6,12 +6,14 @@ import {
   fetchMapInfo,
   fetchPointInfo,
   fetchPointList,
+  fetchZones,
   TEYVAT_MAP_ID
 } from './hoyolabApi'
 import type { PointInfo } from '../shared/mapTypes'
 import { cacheStore, getCollectedIds, resetCollectedForLabels, toggleCollected } from './store'
 import { getTileOverrides, openTileOverridesDir, tileOverridesDir } from './tileOverrides'
 import { loadCharacterData } from './characterData'
+import { loadTalentSheets } from './talentSheets'
 import type { OverlaySession } from './overlay'
 import type { MapLabelNode } from '../shared/mapTypes'
 
@@ -20,11 +22,11 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6 hours
 async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
   const cacheKey = `${mapId}:${lang}`
   const cached = cacheStore.get(cacheKey)
-  if (!forceRefresh && cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+  if (!forceRefresh && cached && cached.zones && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached
   }
 
-  const [mapInfo, labelTree, points, areas, mapIds] = await Promise.all([
+  const [mapInfo, labelTree, points, areas, mapIds, zones] = await Promise.all([
     fetchMapInfo(mapId, lang),
     fetchLabelTree(mapId, lang),
     fetchPointList(mapId, lang),
@@ -34,7 +36,9 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
     // as a defensive fallback in case that ever isn't true for some map_id.
     fetchAreaLabels(mapId, lang).catch(() => []),
     // Map catalogue (Teyvat + every sub-map); optional, see MapDataPayload.mapIds.
-    fetchMapIds(lang).catch(() => undefined)
+    fetchMapIds(lang).catch(() => undefined),
+    // Zones for the region farm; optional too.
+    fetchZones(mapId, lang).catch(() => [])
   ])
   // Label ids are shared across languages: tag each node with its English
   // name, used to match items whose French name differs from genshin-db's.
@@ -54,7 +58,7 @@ async function loadMapData(mapId: number, lang: string, forceRefresh: boolean) {
       })
     tag(labelTree)
   }
-  const entry = { fetchedAt: Date.now(), mapInfo, labelTree, points, areas, mapIds }
+  const entry = { fetchedAt: Date.now(), mapInfo, labelTree, points, areas, mapIds, zones }
   cacheStore.set(cacheKey, entry)
   return entry
 }
@@ -78,6 +82,8 @@ export function registerIpcHandlers(overlay: OverlaySession): void {
   })
 
   ipcMain.handle('characters:getData', (_event, forceRefresh = false) => loadCharacterData(forceRefresh))
+
+  ipcMain.handle('talents:getSheets', (_event, forceRefresh = false) => loadTalentSheets(forceRefresh))
 
   ipcMain.handle('collected:getAll', () => [...getCollectedIds()])
 
