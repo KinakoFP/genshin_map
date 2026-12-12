@@ -3213,3 +3213,6 @@ select option {
   gap: 12px;
   flex-shrink: 0;
 }
+.prefarm-list--out {
+  opacity: 0.7;
+}

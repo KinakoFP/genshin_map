@@ -126,10 +126,14 @@ function PrefarmCard({ character, farm }: { character: UpcomingCharacter; farm: 
  * hand) and which of their materials can already be farmed.
  */
 export function PrefarmPanel(farm: FarmProps) {
-  const upcoming = UPCOMING_CHARACTERS.slice().sort(
+  const byDate = UPCOMING_CHARACTERS.slice().sort(
     (a, b) => (daysUntil(a.release) ?? 9999) - (daysUntil(b.release) ?? 9999)
   )
-  if (upcoming.length === 0) {
+  // Out already: kept (still handy until removed from the file), but last.
+  const isOut = (c: UpcomingCharacter): boolean => (daysUntil(c.release) ?? 0) < 0
+  const upcoming = byDate.filter((c) => !isOut(c))
+  const released = byDate.filter(isOut)
+  if (byDate.length === 0) {
     return (
       <div className="prefarm-empty">
         <p className="empty-note">Aucun personnage à venir pour l’instant.</p>
@@ -141,10 +145,24 @@ export function PrefarmPanel(farm: FarmProps) {
     )
   }
   return (
-    <ul className="prefarm-list">
-      {upcoming.map((c) => (
-        <PrefarmCard key={c.name} character={c} farm={farm} />
-      ))}
-    </ul>
+    <>
+      <ul className="prefarm-list">
+        {upcoming.map((c) => (
+          <PrefarmCard key={c.name} character={c} farm={farm} />
+        ))}
+      </ul>
+      {released.length > 0 && (
+        <>
+          <div className="region-farm__section">
+            <span className="eyebrow">Déjà sortis</span>
+          </div>
+          <ul className="prefarm-list prefarm-list--out">
+            {released.map((c) => (
+              <PrefarmCard key={c.name} character={c} farm={farm} />
+            ))}
+          </ul>
+        </>
+      )}
+    </>
   )
 }
