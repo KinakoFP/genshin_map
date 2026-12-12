@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { WeaponEntry } from '../../../shared/characterTypes'
 import { SIGNATURE_WEAPONS, WEAPONS, useCharacterDataVersion } from '../data/characterStore'
 import { useFloatingPanel } from '../hooks/useFloatingPanel'
+import { usePersistentState } from '../hooks/usePersistentState'
 import { WEAPON_TYPES } from '../lib/weaponTypes'
 
 const RARITIES = [5, 4, 3] as const
@@ -39,8 +40,9 @@ export function WeaponPicker({
 }) {
   const { open, setOpen, triggerRef, panelRef, pos } = useFloatingPanel()
   const [query, setQuery] = useState('')
-  const [type, setType] = useState<string | null>(null)
-  const [rarity, setRarity] = useState<number | null>(null)
+  // Remembered: one usually looks for the same kind of weapon again.
+  const [type, setType] = usePersistentState<string | null>('weaponPickerType', null)
+  const [rarity, setRarity] = usePersistentState<number | null>('weaponPickerRarity', null)
 
   useCharacterDataVersion()
   const q = query.trim().toLocaleLowerCase()
