@@ -1,3 +1,4 @@
+import { MoraIcon } from './MoraIcon'
 import { useMemo, useState, type CSSProperties } from 'react'
 import type { CharacterEntry } from '../data/charactersData'
 import type { MapLabelNode } from '../../../shared/mapTypes'
@@ -134,7 +135,12 @@ function WeaponCost({
             {days.today && ' · ouvert aujourd’hui'}
           </span>
         )}
-        {mora && <span className="weapon-card__mora">{mora.count.toLocaleString('fr-FR')} Mora</span>}
+        {mora && (
+          <span className="weapon-card__mora" title="Mora">
+            <MoraIcon />
+            {mora.count.toLocaleString('fr-FR')}
+          </span>
+        )}
       </div>
     </>
   )

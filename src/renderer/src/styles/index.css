@@ -2989,6 +2989,11 @@ select option {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 /* ---------- Map announcements (NoticeDialog) ---------- */
