@@ -15,6 +15,8 @@ interface FarmProps {
   globalPointsByLabel: Map<number, GlobalPoint[]>
   routeLabelIds: number[]
   onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+  /** Adds these categories to the map. */
+  onShowLabels: (labelIds: number[]) => void
 }
 
 function releaseLabel(release: string | undefined): string | null {
@@ -98,11 +100,22 @@ function PrefarmCard({ character, farm }: { character: UpcomingCharacter; farm: 
           {available.length} préfarmable{available.length > 1 ? 's' : ''}
           {newCount > 0 && ` · ${newCount} pas encore en jeu`}
         </span>
-        {route.labelIds.length > 0 && (
-          <button className="link-btn" onClick={() => farm.onStartFarmRoute(route.labelIds, route.targets)}>
-            Itinéraire spécialité + boss
-          </button>
-        )}
+        <span className="prefarm-card__actions">
+          {links.size > 0 && (
+            <button
+              className="link-btn"
+              onClick={() => farm.onShowLabels([...new Set([...links.values()].map((l) => l.node.id))])}
+              title="Afficher sur la carte les lieux de farm déjà disponibles"
+            >
+              Afficher sur la carte
+            </button>
+          )}
+          {route.labelIds.length > 0 && (
+            <button className="link-btn" onClick={() => farm.onStartFarmRoute(route.labelIds, route.targets)}>
+              Itinéraire
+            </button>
+          )}
+        </span>
       </div>
     </li>
   )

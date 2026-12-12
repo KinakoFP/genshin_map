@@ -262,7 +262,8 @@ export function CategorySidebar({
   onReturnToTeyvat,
   regionPanel,
   onEnterRegionMode,
-  onExitRegionMode
+  onExitRegionMode,
+  onShowLabels
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -303,6 +304,8 @@ export function CategorySidebar({
   /** The "Région" tab is a mode: see App.tsx (region mode). */
   onEnterRegionMode: () => void
   onExitRegionMode: () => void
+  /** Adds categories to the map (prefarm). */
+  onShowLabels: (labelIds: number[]) => void
 }) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<FilterMode>('all')
@@ -597,6 +600,7 @@ export function CategorySidebar({
                 globalPointsByLabel={globalPointsByLabel}
                 routeLabelIds={routeLabelIds}
                 onStartFarmRoute={onStartFarmRoute}
+                onShowLabels={onShowLabels}
               />
             ) : (
             <ul className="cat-tree">
