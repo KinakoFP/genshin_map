@@ -5,6 +5,7 @@ import { CHARACTERS, type CharacterEntry } from '../data/charactersData'
 import { useCharacterDataVersion } from '../data/characterStore'
 import { CharacterAvatar } from './CharacterAvatar'
 import { ELEMENTS, elementColor } from '../lib/elements'
+import { WEAPON_TYPES } from '../lib/weaponTypes'
 
 /**
  * Character grid in a floating panel next to the sidebar. Two triggers:
@@ -25,11 +26,15 @@ export function CharacterPicker({
   const { open, setOpen, triggerRef, panelRef, pos: panelPos } = useFloatingPanel()
   const [query, setQuery] = useState('')
   const [element, setElement] = useState<string | null>(null)
+  const [weaponType, setWeaponType] = useState<string | null>(null)
 
   useCharacterDataVersion()
   const q = query.trim().toLocaleLowerCase()
   const filtered = CHARACTERS.filter(
-    (c) => c.name.toLocaleLowerCase().includes(q) && (element === null || c.element === element)
+    (c) =>
+      c.name.toLocaleLowerCase().includes(q) &&
+      (element === null || c.element === element) &&
+      (weaponType === null || c.weaponType === weaponType)
   )
   const multi = variant === 'add'
 
@@ -106,6 +111,19 @@ export function CharacterPicker({
                   onClick={() => setElement(element === el ? null : el)}
                 >
                   {el}
+                </button>
+              ))}
+            </div>
+            <div className="weapon-picker__rarity" role="group" aria-label="Type d'arme">
+              {WEAPON_TYPES.map((t) => (
+                <button
+                  key={t.type}
+                  className={`region-chip${weaponType === t.type ? ' is-on' : ''}`}
+                  aria-pressed={weaponType === t.type}
+                  onClick={() => setWeaponType(weaponType === t.type ? null : t.type)}
+                  title={t.type}
+                >
+                  {t.short}
                 </button>
               ))}
             </div>
