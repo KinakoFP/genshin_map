@@ -647,6 +647,8 @@ export default function App() {
           team={team}
           onToggleMember={handleToggleMember}
           onClearTeam={handleClearTeam}
+          weapons={weaponNames}
+          onToggleWeapon={handleToggleWeapon}
           onStartFarmRoute={handleStartFarmRoute}
           routeLabelIds={routeTour.activeLabelIds}
           routeLabelId={routeTour.activeLabelId}
