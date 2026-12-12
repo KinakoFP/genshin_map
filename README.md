@@ -65,6 +65,9 @@ npm run dev
 | `npm run typecheck` | Vérification TypeScript |
 | `npm run snapshot:characters` | Rafraîchit les données de personnages intégrées à l'app (utilisées hors ligne au premier lancement) |
 
+### Personnages à venir (onglet Préfarm)
+Aucune source publique ne liste les personnages annoncés avec leurs matériaux : on les ajoute à la main dans `src/renderer/src/data/upcoming.ts` (nom, portrait, élément, rareté, date de sortie et identifiants des matériaux ; un exemple est en tête du fichier). Les identifiants sont ceux du jeu, visibles dans l'adresse des pages de matériaux de [Project Amber](https://gi.yatta.moe/fr/archive/material). L'application retrouve elle-même le nom, la rareté et les quantités d'un build complet, et indique ce qui est déjà farmable.
+
 ### Organisation du code
 - `src/renderer/src` : l'interface (React + Leaflet). `components/` pour les panneaux et la carte, `lib/` pour les calculs (coûts, itinéraires, correspondance matériaux ↔ catégories de la carte), `hooks/` pour le chargement des données.
 - `src/shared` : les types partagés (données de la carte HoYoLAB, personnages).
