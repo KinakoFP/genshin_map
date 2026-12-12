@@ -26,7 +26,10 @@
  */
 export interface UpcomingCharacter {
   name: string
-  /** Portrait URL. */
+  /**
+   * Portrait: a URL, or an image dropped in src/renderer/public/upcoming/
+   * and given as '/upcoming/<file>.png' (bundled, works offline).
+   */
   icon: string
   /** As in the app: Pyro, Hydro, Anémo, Électro, Dendro, Cryo, Géo. */
   element: string
