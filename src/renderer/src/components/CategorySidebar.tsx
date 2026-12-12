@@ -525,14 +525,14 @@ export function CategorySidebar({
             </div>
           </div>
 
-          <div className="text-tabs" role="tablist" aria-label="Filtrer les catégories">
+          <div className="text-tabs text-tabs--dense" role="tablist" aria-label="Filtrer les catégories">
             <button
               role="tab"
               aria-selected={mode === 'all'}
               className={`text-tab${mode === 'all' ? ' is-active' : ''}`}
               onClick={() => setMode('all')}
             >
-              Catégories
+              Toutes
             </button>
             <button
               role="tab"
