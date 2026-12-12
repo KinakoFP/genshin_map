@@ -149,6 +149,11 @@ fn open_tile_overrides_dir(app: AppHandle, map_id: i64) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn get_map_notices(lang: String) -> Result<Value, String> {
+    hoyolab::load_map_notices(&lang).await
+}
+
+#[tauri::command]
 async fn get_point_info(
     cache: State<'_, hoyolab::PointInfoCache>,
     point_id: i64,
@@ -235,6 +240,7 @@ fn main() {
             open_tile_overrides_dir,
             toggle_overlay_interactive,
             get_point_info,
+            get_map_notices,
             set_minimap_mode,
             set_keyboard_focus,
             updates::check_update,

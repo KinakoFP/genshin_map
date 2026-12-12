@@ -245,3 +245,25 @@ pub async fn load_point_info(cache: &PointInfoCache, map_id: i64, point_id: i64,
     let _ = write_json(&cache.path, &snapshot);
     Ok(entry)
 }
+
+/// The map's public announcements ("Mise à jour du 13 mars : …"), newest
+/// first: `[{ id, content (HTML), updateTime (seconds) }]`. Not cached: one
+/// small request per launch.
+pub async fn load_map_notices(lang: &str) -> Result<Value, String> {
+    let list = get("/v1/map/get_public_notice", params(TEYVAT_MAP_ID, lang)).await?["list"].take();
+    let mut notices: Vec<Value> = list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|n| {
+            let content = n["content"].as_str().filter(|c| !c.trim().is_empty())?;
+            Some(json!({
+                "id": n["id"].as_i64().unwrap_or(0),
+                "content": content,
+                "updateTime": n["update_time"].as_i64().unwrap_or(0),
+            }))
+        })
+        .collect();
+    notices.sort_by_key(|n| std::cmp::Reverse(n["updateTime"].as_i64().unwrap_or(0)));
+    Ok(Value::Array(notices))
+}
