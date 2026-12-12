@@ -2987,3 +2987,29 @@ select option {
   font-weight: 600;
   color: var(--text-primary);
 }
+
+/* ---------- Farm triggers (explore mode): characters | weapon ---------- */
+
+.farm-triggers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line-strong);
+}
+.farm-triggers > * {
+  min-width: 0;
+}
+.farm-triggers .char-row {
+  gap: 10px;
+  border-bottom: 0;
+}
+.farm-triggers > * + * .char-row {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.farm-triggers .char-row__plus {
+  flex-shrink: 0;
+}
+.farm-triggers .char-row__label {
+  font-size: 13px;
+  line-height: 1.25;
+}
