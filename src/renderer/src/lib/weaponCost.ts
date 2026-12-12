@@ -1,6 +1,7 @@
 import type { CharacterEntry, CostEntry, WeaponEntry } from '../../../shared/characterTypes'
 import { SIGNATURE_WEAPONS, WEAPONS, WEAPON_COSTS } from '../data/characterStore'
-import { readPersisted } from '../hooks/usePersistentState'
+import { useSyncExternalStore } from 'react'
+import { readPersisted, writePersisted } from '../hooks/usePersistentState'
 import { mergeCosts, sumAscensionByLevel } from './characterCost'
 
 /**
@@ -36,7 +37,32 @@ export function defaultWeaponPlan(character: CharacterEntry): WeaponPlan {
 }
 
 export function weaponPlanFor(character: CharacterEntry): WeaponPlan {
-  return readPersisted<WeaponPlan>(weaponPlanKey(character)) ?? defaultWeaponPlan(character)
+  return savedWeaponPlan(character) ?? defaultWeaponPlan(character)
+}
+
+/** The plan the user chose, or null while the signature weapon is only proposed. */
+export function savedWeaponPlan(character: CharacterEntry): WeaponPlan | null {
+  return readPersisted<WeaponPlan | null>(weaponPlanKey(character)) ?? null
+}
+
+// Saved plans change from the weapon panel; the farm list follows them.
+let plansVersion = 0
+const listeners = new Set<() => void>()
+
+export function saveWeaponPlan(character: CharacterEntry, plan: WeaponPlan): void {
+  writePersisted(weaponPlanKey(character), plan)
+  plansVersion++
+  listeners.forEach((l) => l())
+}
+
+export function useWeaponPlansVersion(): number {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    () => plansVersion
+  )
 }
 
 /** Ascension materials and Mora to take the weapon from `from` to `to`. */

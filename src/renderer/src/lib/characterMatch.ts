@@ -4,6 +4,7 @@ import { WORLD_BOSS_NODE_ID } from './labelTreeTransform'
 import type { CharacterEntry } from '../data/charactersData'
 export { CHARACTER_COSTS } from '../data/characterStore'
 import { CHARACTER_COSTS } from '../data/characterStore'
+import { weaponCost, weaponPlanFor } from './weaponCost'
 
 /**
  * Ascension/talent boss material label ids for this character — every
@@ -44,6 +45,13 @@ export function getFarmLabelIds(character: CharacterEntry, labelTree: MapLabelNo
   if (enemyNode) ids.push(enemyNode.id)
 
   ids.push(...getBossLabelIds(character, enemies))
+
+  // Enemies dropping the materials of the weapon being farmed for them.
+  for (const material of weaponCost(weaponPlanFor(character))) {
+    if (material.typeText !== "Matériau d'amélioration de personnage et d'arme") continue
+    const node = findEnemyForMaterial(material.name, enemies)
+    if (node && !ids.includes(node.id)) ids.push(node.id)
+  }
 
   return ids
 }
