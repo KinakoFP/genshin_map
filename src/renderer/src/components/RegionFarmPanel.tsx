@@ -42,7 +42,7 @@ export function RegionFarmPanel({
   )
   const [savedAreaId, setAreaId] = usePersistentState<number | null>('regionFarmArea', null)
   const area = regions.find((a) => a.id === savedAreaId) ?? regions[0] ?? null
-  const [roots, setRoots] = usePersistentState<number[]>('regionFarmRoots', DEFAULT_REGION_ROOTS)
+  const [roots, setRoots] = usePersistentState<number[]>('regionModeRoots', DEFAULT_REGION_ROOTS)
   const [done, setDone] = usePersistentState<Set<number>>('regionZonesDone', new Set(), numberSetCodec)
 
   const areaZones = useMemo(() => (area ? zonesOfArea(zones, area.id) : []), [zones, area])

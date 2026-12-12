@@ -77,10 +77,9 @@ export function rootOfLeaves(labelTree: MapLabelNode[]): Map<number, number> {
 }
 
 /**
- * Root categories counted by default in a region farm: what you pick up
- * once and for all (Objets spéciaux: oculi and the like, Coffre, Minerais).
- * Plants and regional specialties (Produits régionaux, Inventaire /
- * Matériaux, Bois), enemies, fishing and landmarks are left out; they can be
- * added from the panel. HoYoLAB ids, the same in every language.
+ * Root categories the region mode shows and counts by default: chests
+ * ("Coffre") and challenges ("Coffres d'énigme": fairies, elemental steles,
+ * time trials, torches, shrines). Others can be added from the panel.
+ * HoYoLAB ids, the same in every language.
  */
-export const DEFAULT_REGION_ROOTS = [4, 13, 11]
+export const DEFAULT_REGION_ROOTS = [13, 186]
