@@ -1,30 +1,77 @@
 # Carnet de Teyvat
 
-## Installer l'application
+Carte interactive et planificateur de farm pour **Genshin Impact**, sous forme d'overlay : une fenêtre transparente, toujours au premier plan, posée par-dessus le jeu. On garde la carte sous les yeux en jouant, on coche ce qu'on ramasse, et on suit des itinéraires de farm sans quitter le jeu.
 
-- **Téléchargement direct** : page *Releases* du dépôt GitHub, fichier `Carnet de Teyvat_…_x64-setup.exe`. Double-clic, c'est installé, sans droits administrateur. L'installateur est publié par `.github/workflows/release.yml` à chaque tag `v*` (voir plus bas).
+Les données viennent de la carte officielle HoYoLAB (points, catégories, sous-cartes, photos de la communauté) et de [genshin-db](https://github.com/theBowja/genshin-db) (personnages, coûts d'élévation et d'aptitudes, jours des domaines). Tout se met à jour tout seul : un nouveau personnage, une nouvelle région ou une nouvelle sous-carte apparaissent sans mise à jour de l'application.
 
-## Publier une mise à jour
+## Fonctionnalités
 
-Les applications installées vérifient à chaque lancement la dernière release GitHub et proposent la mise à jour dans une fenêtre (téléchargement, installation, redémarrage).
+### La carte
+- Toute la carte de Teyvat et ses sous-cartes (Enkanomiya, le Gouffre, la Mer d'antan, la Lune de givre…), avec les tuiles haute définition de HoYoLAB.
+- Toutes les catégories du site officiel : téléporteurs, coffres, oculus, spécialités régionales, ennemis, boss de monde, énigmes…
+- Progression par catégorie et globale : chaque point peut être coché comme ramassé (clic droit sur un marqueur), et la progression est comptée sur toutes les cartes.
+- Clic sur un marqueur : la capture d'écran et l'indice laissés par les joueurs sur HoYoLAB (où est le coffre, quel mur escalader).
+- Étages : les points des structures à plusieurs niveaux sont repérés et filtrables par étage.
 
-1. Une seule fois : dans GitHub, *Settings > Secrets and variables > Actions > New repository secret*, nom `TAURI_SIGNING_PRIVATE_KEY`, valeur : le contenu du fichier `%USERPROFILE%\.tauri\carnet-de-teyvat.key`. **Sauvegardez ce fichier** : sans lui, plus aucune mise à jour ne sera acceptée par les applications déjà installées.
-2. À chaque version : poussez vos commits, puis un tag avec un numéro plus grand que le précédent :
-   ```
-   git tag -a v0.2.0 -m "Farm de région et priorité des aptitudes"
-   git push origin v0.2.0
-   ```
-   Le message du tag devient le texte de la fenêtre de mise à jour (sans message : la liste des commits depuis le tag précédent). Le workflow fixe lui-même le numéro de version, compile, signe et publie ; suivez-le dans l'onglet *Actions*.
+### Le farm
+- **Personnages** : choisissez un ou plusieurs personnages, réglez leurs niveaux (personnage et aptitudes), et le carnet calcule tout ce qu'il faut : gemmes, spécialités, matériaux communs, boss, livres, EXP et Mora. Vue cumulée pour toute l'équipe, ou affichage réduit en tuiles.
+- **Où farmer** : les lieux de farm de l'équipe s'affichent sur la carte, avec ce qui reste à ramasser.
+- **Itinéraires** : un trajet optimisé à travers les points d'un matériau (ou spécialités + boss de toute l'équipe), groupe par groupe, qui s'arrête quand la quantité nécessaire est atteinte.
+- **Farm de région** : tout ce qu'il reste à récupérer dans une nation (oculus, coffres, minerais), zone par zone.
+- **Domaines du jour** : les personnages dont les livres d'aptitude se farment aujourd'hui.
+- **Priorité des aptitudes** : l'ordre conseillé par la communauté (Genshin Impact Helper Team) pour monter les aptitudes de chaque personnage.
 
-Une fois installée, l'application est dans le menu Démarrer : tapez « Carnet de Teyvat » dans la recherche Windows.
+### L'overlay
+- **Alt+G** : bascule entre *interactif* (la fenêtre prend les clics) et *traversant* (les clics passent au jeu).
+- **Alt+M** : mini-carte, une petite fenêtre carrée qui suit l'itinéraire en cours dans un coin de l'écran.
+- Opacité de la fenêtre et contraste de la carte réglables.
+- Mises à jour proposées automatiquement au lancement.
 
-Icône : `src-tauri/icons/app-icon.svg` ; après une modification, régénérez les tailles avec `npx tauri icon src-tauri/icons/app-icon.svg`.
+## Installation
+
+Windows 10 ou 11 (64 bits).
+
+1. Ouvrez la page [**Releases**](https://github.com/KinakoFP/genshin_map/releases) du dépôt et téléchargez le fichier `Carnet de Teyvat_…_x64-setup.exe` de la dernière version.
+2. Lancez-le. L'installation ne demande pas de droits administrateur.
+3. L'application est ensuite dans le menu Démarrer : tapez « Carnet de Teyvat » dans la recherche Windows.
+
+Au premier lancement, l'application télécharge les données de la carte (quelques secondes), puis les garde en cache. Quand une nouvelle version sort, une fenêtre propose de l'installer au lancement suivant.
+
+Pour jouer avec l'overlay, mettez Genshin Impact en **plein écran fenêtré** (ou en fenêtré) : une fenêtre ne peut pas s'afficher par-dessus un jeu en plein écran exclusif.
+
+### Vos données
+Les points cochés, les niveaux des personnages et les réglages sont enregistrés sur votre ordinateur uniquement, dans `%APPDATA%\dev.genshinmap.overlay`. Désinstaller l'application ne les supprime pas.
+
+### Tuiles personnalisées
+Le bouton « dossier » de la barre d'outils ouvre un dossier où l'on peut déposer ses propres images de tuiles (`<ligne>-<colonne>.png`, `.jpg` ou `.webp`) pour remplacer celles de HoYoLAB.
 
 ## Développer
 
-Node.js et Rust requis.
+Prérequis : [Node.js](https://nodejs.org) (18 ou plus) et [Rust](https://rustup.rs). Sous Windows, il faut aussi les *Microsoft C++ Build Tools* et WebView2 (déjà présent sur Windows 11) — voir les [prérequis Tauri](https://tauri.app/start/prerequisites/).
 
-- `npm install`, puis `npm run dev` : l'application en mode développement (rechargement à chaud).
-- `npm run build` : l'installateur local, dans `src-tauri/target/release/bundle/nsis/`.
-- `npm run typecheck` : vérification TypeScript.
-- `npm run snapshot:characters` : rafraîchit les données de personnages intégrées à l'app (utilisées hors ligne au premier lancement).
+```bash
+git clone https://github.com/KinakoFP/genshin_map.git
+cd genshin_map
+npm install
+npm run dev
+```
+
+`npm run dev` lance l'application en mode développement, avec rechargement à chaud de l'interface.
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Application en mode développement |
+| `npm run build` | Installateur local, dans `src-tauri/target/release/bundle/nsis/` |
+| `npm run typecheck` | Vérification TypeScript |
+| `npm run snapshot:characters` | Rafraîchit les données de personnages intégrées à l'app (utilisées hors ligne au premier lancement) |
+
+### Organisation du code
+- `src/renderer/src` : l'interface (React + Leaflet). `components/` pour les panneaux et la carte, `lib/` pour les calculs (coûts, itinéraires, correspondance matériaux ↔ catégories de la carte), `hooks/` pour le chargement des données.
+- `src/shared` : les types partagés (données de la carte HoYoLAB, personnages).
+- `src-tauri/src` : la partie Rust : appels à HoYoLAB et genshin-db avec cache, fenêtre overlay et raccourcis globaux, points cochés, mises à jour.
+
+L'icône de l'application est `src-tauri/icons/app-icon.svg` ; après une modification, régénérez les tailles avec `npx tauri icon src-tauri/icons/app-icon.svg`.
+
+## Crédits
+
+Données de carte : [HoYoLAB](https://act.hoyolab.com/ys/app/interactive-map/). Données de jeu : [genshin-db](https://github.com/theBowja/genshin-db). Priorités d'aptitudes : Genshin Impact Helper Team. Genshin Impact est une marque de HoYoverse ; ce projet n'y est pas affilié.
