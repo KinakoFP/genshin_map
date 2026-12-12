@@ -70,7 +70,22 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
       104366,
       104367,
       104319 // Couronne de sagesse
-    ]
+    ],
+    weapon: {
+      name: 'Silverdawn',
+      materials: [
+        { id: 114093, count: 5 }, // The Frost Emperor's… (Scars of Cursed Obsession)
+        { id: 114094, count: 14 },
+        { id: 114095, count: 14 },
+        { id: 114096, count: 6 },
+        { id: 112158, count: 23 }, // Snowborn…
+        { id: 112159, count: 27 },
+        { id: 112160, count: 41 },
+        { id: 112146, count: 15 }, // Ethereal…
+        { id: 112147, count: 23 },
+        { id: 112148, count: 27 }
+      ]
+    }
   },
   // Version 7.3. Ascension boss drop: from the new Chimeric Shellspinner
   // boss, not known yet.
