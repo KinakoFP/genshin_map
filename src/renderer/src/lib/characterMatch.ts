@@ -4,7 +4,7 @@ import { WORLD_BOSS_NODE_ID } from './labelTreeTransform'
 import type { CharacterEntry } from '../data/charactersData'
 export { CHARACTER_COSTS } from '../data/characterStore'
 import { CHARACTER_COSTS } from '../data/characterStore'
-import { weaponCost, weaponPlanFor } from './weaponCost'
+import { standalonePlan, weaponCost, weaponPlanFor, type WeaponPlan } from './weaponCost'
 
 /**
  * Ascension/talent boss material label ids for this character — every
@@ -47,13 +47,25 @@ export function getFarmLabelIds(character: CharacterEntry, labelTree: MapLabelNo
   ids.push(...getBossLabelIds(character, enemies))
 
   // Enemies dropping the materials of the weapon being farmed for them.
-  for (const material of weaponCost(weaponPlanFor(character))) {
+  for (const id of weaponEnemyLabelIds(weaponPlanFor(character), enemies)) if (!ids.includes(id)) ids.push(id)
+
+  return ids
+}
+
+/** Enemies on the map dropping a weapon plan's materials (elite and common drops). */
+function weaponEnemyLabelIds(plan: WeaponPlan, enemies: Map<string, MapLabelNode>): number[] {
+  const ids: number[] = []
+  for (const material of weaponCost(plan)) {
     if (material.typeText !== "Matériau d'amélioration de personnage et d'arme") continue
     const node = findEnemyForMaterial(material.name, enemies)
     if (node && !ids.includes(node.id)) ids.push(node.id)
   }
-
   return ids
+}
+
+/** Farm labels of a weapon farmed on its own. */
+export function getStandaloneWeaponLabelIds(weaponName: string, labelTree: MapLabelNode[]): number[] {
+  return weaponEnemyLabelIds(standalonePlan(weaponName), buildEnemyIndex(labelTree, [WORLD_BOSS_NODE_ID]))
 }
 
 /** Union of every team member's farm labels, first-seen order, with who needs each. */
