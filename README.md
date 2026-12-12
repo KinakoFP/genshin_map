@@ -1,4 +1,4 @@
-# Carnet de Teyvat
+# Astrolabe
 
 An interactive map and farming planner for **Genshin Impact**, as an overlay: a transparent, always-on-top window that sits over the game. Keep the map in view while you play, tick off what you pick up and follow farming routes without leaving the game.
 
@@ -36,9 +36,11 @@ The interface is in French.
 
 Windows 10 or 11 (64-bit).
 
-1. Open the repository's [**Releases**](https://github.com/KinakoFP/genshin_map/releases) page and download the `Carnet de Teyvat_…_x64-setup.exe` file from the latest version.
+1. Open the repository's [**Releases**](https://github.com/KinakoFP/genshin_map/releases) page and download the `Astrolabe_…_x64-setup.exe` file from the latest version.
 2. Run it. The installer does not need administrator rights.
-3. The app is then in the Start menu: type "Carnet de Teyvat" in Windows search.
+3. The app is then in the Start menu: type "Astrolabe" in Windows search.
+
+Updating from a version called *Carnet de Teyvat* removes the old copy on its own; your saved data is kept.
 
 On first launch the app downloads the map data (a few seconds), then keeps it cached. When a new version is out, a window offers to install it on the next launch.
 
