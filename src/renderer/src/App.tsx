@@ -493,13 +493,34 @@ export default function App() {
     [regionLeafIds, routeTour.stop, handleSelectRegion, setRegionAreaId, setVisibleLabelIds]
   )
 
+  /** The region under the middle of the screen, if any. */
+  const regionAtCenter = useCallback((): AreaLabel | null => {
+    if (!mapInstance || !data) return null
+    const c = mapInstance.getCenter()
+    const origin = getEffectiveOrigin(data.mapInfo)
+    return (
+      allAreas.find((a) => {
+        if (a.map_id !== data.mapInfo.id) return false
+        const [[lat1, lng1], [lat2, lng2]] = areaToBounds(a, origin)
+        return (
+          c.lat >= Math.min(lat1, lat2) &&
+          c.lat <= Math.max(lat1, lat2) &&
+          c.lng >= Math.min(lng1, lng2) &&
+          c.lng <= Math.max(lng1, lng2)
+        )
+      }) ?? null
+    )
+  }, [mapInstance, data, allAreas])
+
   const enterRegionMode = useCallback(() => {
     if (!regionMode) {
       saveRegionSnapshot({ visible: visibleLabelIds, mapId: currentMapId })
       setRegionMode(true)
     }
-    if (regionArea) focusRegion(regionArea)
-  }, [regionMode, visibleLabelIds, currentMapId, regionArea, focusRegion])
+    // First time: the region being looked at rather than the list's first.
+    const area = (regionAreaId === null ? regionAtCenter() : null) ?? regionArea
+    if (area) focusRegion(area)
+  }, [regionMode, visibleLabelIds, currentMapId, regionAreaId, regionAtCenter, regionArea, focusRegion])
 
   /** Back to what was shown before the region mode, on its map. */
   const exitRegionMode = useCallback(() => {
