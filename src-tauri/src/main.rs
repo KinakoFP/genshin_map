@@ -244,6 +244,7 @@ fn main() {
             set_minimap_mode,
             set_keyboard_focus,
             updates::check_update,
+            updates::get_release_notes,
             updates::install_update,
             minimize_window,
             close_window,
