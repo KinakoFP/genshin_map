@@ -647,6 +647,7 @@ export default function App() {
         {data && team.length > 0 && (
           <CharacterMaterialsPanel
             characters={team}
+            weapons={[]}
             labelTree={displayLabelTree}
             globalPointsByLabel={globalPointsByLabel}
             collected={collected}

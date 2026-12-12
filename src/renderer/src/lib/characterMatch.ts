@@ -103,3 +103,23 @@ export function getAncestorIds(labelId: number, labelTree: MapLabelNode[]): numb
   }
   return ancestors
 }
+
+/**
+ * Every farm spot for the team and for the weapons farmed on their own,
+ * first-seen order, with the names (characters, weapons) needing each.
+ */
+export function getFarmTargetLabels(
+  team: CharacterEntry[],
+  weaponNames: string[],
+  labelTree: MapLabelNode[]
+): { id: number; for: string[] }[] {
+  const out = getTeamFarmLabels(team, labelTree).map((r) => ({ id: r.id, for: r.for.map((c) => c.name) }))
+  for (const weapon of weaponNames) {
+    for (const id of getStandaloneWeaponLabelIds(weapon, labelTree)) {
+      const row = out.find((r) => r.id === id)
+      if (row) row.for.push(weapon)
+      else out.push({ id, for: [weapon] })
+    }
+  }
+  return out
+}
