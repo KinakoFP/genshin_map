@@ -1,13 +1,21 @@
 import { useMemo, useState, type CSSProperties } from 'react'
+import type { CostEntry } from '../../../shared/characterTypes'
 import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import { useCharacterDataVersion } from '../data/characterStore'
 import { UPCOMING_CHARACTERS, type UpcomingCharacter } from '../data/upcoming'
 import { elementColor } from '../lib/elements'
-import { materialIconUrl } from '../lib/characterCost'
 import { farmRouteFor } from '../lib/farmRoute'
-import { daysUntil, prefarmMaterials, prefarmWeaponMaterials } from '../lib/prefarm'
-import { CostTile, useFarmLinks, type FarmContext } from './AscensionCalculator'
+import { daysUntil, prefarmMaterials, prefarmWeaponMaterials, type PrefarmMaterial } from '../lib/prefarm'
+import { weaponTypeShort } from '../lib/weaponTypes'
+import {
+  CATEGORY_LABEL,
+  CostRow,
+  ItemIcon,
+  groupByCategory,
+  useFarmLinks,
+  type FarmContext
+} from './AscensionCalculator'
 
 interface FarmProps {
   labelTree: MapLabelNode[]
@@ -19,20 +27,24 @@ interface FarmProps {
   onShowLabels: (labelIds: number[]) => void
 }
 
+function formatDate(release: string): string {
+  return new Date(`${release}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+}
+
+/** "dans 4 jours", "demain", "aujourd’hui", "sorti le 16 décembre". */
 function releaseLabel(release: string | undefined): string | null {
   const days = daysUntil(release)
   if (days === null || !release) return null
-  const date = new Date(`${release}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-  if (days > 1) return `Sortie dans ${days} jours · ${date}`
-  if (days === 1) return `Sortie demain · ${date}`
-  if (days === 0) return 'Sortie aujourd’hui'
-  return `Sorti le ${date}`
+  if (days > 1) return `dans ${days} jours`
+  if (days === 1) return 'demain'
+  if (days === 0) return 'aujourd’hui'
+  return `sorti le ${formatDate(release)}`
 }
 
-function Portrait({ character }: { character: UpcomingCharacter }) {
+function Portrait({ character, size }: { character: UpcomingCharacter; size: 'sm' | 'lg' }) {
   const [failed, setFailed] = useState(false)
   return (
-    <span className="avatar-tile prefarm-card__avatar">
+    <span className={`avatar-tile prefarm-portrait prefarm-portrait--${size}`}>
       {!failed ? (
         <img src={character.icon} alt="" draggable={false} onError={() => setFailed(true)} />
       ) : (
@@ -42,143 +54,197 @@ function Portrait({ character }: { character: UpcomingCharacter }) {
   )
 }
 
-/** A material that doesn't exist in the game yet: shown, but nothing to farm. */
-function NewMaterialTile({ id, name }: { id: number; name: string }) {
-  const [failed, setFailed] = useState(false)
+function describe(character: UpcomingCharacter): string {
+  return [character.element, `${character.rarity}★`, character.weaponType && weaponTypeShort(character.weaponType)]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** Both material lists, with what can be farmed today. */
+function usePrefarm(character: UpcomingCharacter) {
+  const dataVersion = useCharacterDataVersion()
+  return useMemo(() => {
+    const own = prefarmMaterials(character)
+    const weapon = prefarmWeaponMaterials(character)
+    const available = [...own, ...weapon].filter((m) => m.available).map((m) => m.entry)
+    const missing = [...own, ...weapon].filter((m) => !m.available).map((m) => m.entry)
+    return { own, weapon, available, missing }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [character, dataVersion])
+}
+
+/** One upcoming character in the list: opens its page. */
+function PrefarmRow({ character, onOpen }: { character: UpcomingCharacter; onOpen: () => void }) {
+  const { available } = usePrefarm(character)
+  const release = releaseLabel(character.release)
   return (
-    <span className="calc-tile prefarm-tile--new" title={`${name} · pas encore obtenable`}>
-      {!failed ? (
-        <img className="calc-icon" src={materialIconUrl(id)} alt="" onError={() => setFailed(true)} />
-      ) : (
-        <span className="calc-icon calc-icon--fallback">?</span>
-      )}
-      <span className="calc-tile__count">Nouv.</span>
-    </span>
+    <li>
+      <button
+        className="prefarm-row"
+        style={{ '--element-color': elementColor(character.element) } as CSSProperties}
+        onClick={onOpen}
+      >
+        <Portrait character={character} size="sm" />
+        <span className="prefarm-row__text">
+          <span className="prefarm-row__name">{character.name}</span>
+          <span className="prefarm-row__sub">
+            <span className="team__dot" />
+            {describe(character)}
+          </span>
+          <span className="prefarm-row__meta">
+            {available.length} matériau{available.length > 1 ? 'x' : ''} à préfarmer
+          </span>
+        </span>
+        {release && <span className="prefarm-row__release">{release}</span>}
+        <span className="prefarm-row__chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
+    </li>
   )
 }
 
-function PrefarmCard({ character, farm }: { character: UpcomingCharacter; farm: FarmProps }) {
-  const dataVersion = useCharacterDataVersion()
-  const materials = useMemo(() => prefarmMaterials(character), [character, dataVersion])
-  const weaponMaterials = useMemo(() => prefarmWeaponMaterials(character), [character, dataVersion])
-  // Map links and the route cover the weapon's materials too.
-  const available = useMemo(
-    () => [...materials, ...weaponMaterials].filter((m) => m.available).map((m) => m.entry),
-    [materials, weaponMaterials]
+/** Grouped like a released character's materials. */
+function MaterialGroups({ materials, farm }: { materials: PrefarmMaterial[]; farm: FarmContext }) {
+  const { groups } = useMemo(
+    () => groupByCategory(materials.filter((m) => m.available).map((m) => m.entry)),
+    [materials]
   )
+  return (
+    <>
+      {groups.map(([cat, entries]) => (
+        <div className="calc-group" key={cat}>
+          <span className="calc-group__label">{CATEGORY_LABEL[cat]}</span>
+          <ul className="calc-list">
+            {entries.map((item) => (
+              <CostRow key={item.id} item={item} farm={farm} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  )
+}
+
+function MissingList({ items }: { items: CostEntry[] }) {
+  return (
+    <div className="calc-group">
+      <span className="calc-group__label">Pas encore en jeu</span>
+      <ul className="calc-list prefarm-missing">
+        {items.map((item) => (
+          <li key={item.id} className="calc-list__row">
+            <ItemIcon id={item.id} name={item.name} rarity={item.rarity} />
+            <span className="calc-list__name">{item.name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** An upcoming character's page: what to farm before release. */
+function PrefarmDetail({
+  character,
+  farm,
+  onBack
+}: {
+  character: UpcomingCharacter
+  farm: FarmProps
+  onBack: () => void
+}) {
+  const { own, weapon, available, missing } = usePrefarm(character)
   const links = useFarmLinks(available, farm.labelTree, farm.globalPointsByLabel, farm.collected)
   const context: FarmContext = { links, routeLabelIds: farm.routeLabelIds, onStart: farm.onStartFarmRoute }
   const route = useMemo(() => farmRouteFor(available, farm.labelTree), [available, farm.labelTree])
-  const newCount = materials.length + weaponMaterials.length - available.length
-  const release = releaseLabel(character.release)
+  const days = daysUntil(character.release)
 
   return (
-    <li className="prefarm-card" style={{ '--element-color': elementColor(character.element) } as CSSProperties}>
-      <div className="prefarm-card__head">
-        <Portrait character={character} />
-        <div className="prefarm-card__title">
-          <span className="prefarm-card__name">{character.name}</span>
-          <span className="prefarm-card__sub">
+    <div className="prefarm-detail" style={{ '--element-color': elementColor(character.element) } as CSSProperties}>
+      <button className="link-btn prefarm-detail__back" onClick={onBack}>
+        ‹ Tous les personnages à venir
+      </button>
+
+      <div className="prefarm-detail__head">
+        <Portrait character={character} size="lg" />
+        <div className="prefarm-detail__title">
+          <span className="prefarm-detail__name">{character.name}</span>
+          <span className="prefarm-row__sub">
             <span className="team__dot" />
-            {character.element} · {character.rarity}★{character.weaponType ? ` · ${character.weaponType}` : ''}
+            {describe(character)}
           </span>
-          {release && <span className="prefarm-card__release">{release}</span>}
+          {character.release && (
+            <span className="prefarm-detail__release">
+              {days !== null && days >= 0
+                ? `Sort le ${formatDate(character.release)}, ${releaseLabel(character.release)}`
+                : `Sorti le ${formatDate(character.release)}`}
+            </span>
+          )}
         </div>
       </div>
 
-      {materials.length === 0 ? (
-        <p className="weapon-card__note">Aucun matériau renseigné.</p>
-      ) : (
-        <div className="calc-tiles prefarm-card__tiles">
-          {materials.map(({ entry, available: ok }) =>
-            ok ? (
-              <CostTile key={entry.id} item={entry} farm={context} />
-            ) : (
-              <NewMaterialTile key={entry.id} id={entry.id} name={entry.name} />
-            )
-          )}
-        </div>
-      )}
+      <div className="prefarm-detail__actions">
+        {route.labelIds.length > 0 && (
+          <button className="outline-btn" onClick={() => farm.onStartFarmRoute(route.labelIds, route.targets)}>
+            Itinéraire de farm
+          </button>
+        )}
+        {links.size > 0 && (
+          <button
+            className="ghost-btn"
+            onClick={() => farm.onShowLabels([...new Set([...links.values()].map((l) => l.node.id))])}
+          >
+            Voir sur la carte
+          </button>
+        )}
+      </div>
 
-      {character.weapon && weaponMaterials.length > 0 && (
+      <MaterialGroups materials={own} farm={context} />
+
+      {character.weapon && weapon.some((m) => m.available) && (
         <>
-          <span className="prefarm-card__weapon">Arme · {character.weapon.name}</span>
-          <div className="calc-tiles prefarm-card__tiles">
-            {weaponMaterials.map(({ entry, available: ok }) =>
-              ok ? (
-                <CostTile key={entry.id} item={entry} farm={context} />
-              ) : (
-                <NewMaterialTile key={entry.id} id={entry.id} name={entry.name} />
-              )
-            )}
-          </div>
+          <span className="prefarm-detail__section">Arme · {character.weapon.name}</span>
+          <MaterialGroups materials={weapon} farm={context} />
         </>
       )}
 
-      <div className="prefarm-card__foot">
-        <span>
-          {available.length} préfarmable{available.length > 1 ? 's' : ''}
-          {newCount > 0 && ` · ${newCount} pas encore en jeu`}
-        </span>
-        <span className="prefarm-card__actions">
-          {links.size > 0 && (
-            <button
-              className="link-btn"
-              onClick={() => farm.onShowLabels([...new Set([...links.values()].map((l) => l.node.id))])}
-              title="Afficher sur la carte les lieux de farm déjà disponibles"
-            >
-              Afficher sur la carte
-            </button>
-          )}
-          {route.labelIds.length > 0 && (
-            <button className="link-btn" onClick={() => farm.onStartFarmRoute(route.labelIds, route.targets)}>
-              Itinéraire
-            </button>
-          )}
-        </span>
-      </div>
-    </li>
+      {missing.length > 0 && <MissingList items={missing} />}
+    </div>
   )
 }
 
 /**
  * "Préfarm" tab: characters still to come (data/upcoming.ts, filled in by
- * hand) and which of their materials can already be farmed.
+ * hand). A list of characters; one opens its page with the materials that
+ * can already be farmed, laid out like a released character's.
  */
 export function PrefarmPanel(farm: FarmProps) {
+  const [openName, setOpenName] = useState<string | null>(null)
   const byDate = UPCOMING_CHARACTERS.slice().sort(
     (a, b) => (daysUntil(a.release) ?? 9999) - (daysUntil(b.release) ?? 9999)
   )
+  const open = byDate.find((c) => c.name === openName)
+  if (open) return <PrefarmDetail character={open} farm={farm} onBack={() => setOpenName(null)} />
+
   // Out already: kept (still handy until removed from the file), but last.
   const isOut = (c: UpcomingCharacter): boolean => (daysUntil(c.release) ?? 0) < 0
   const upcoming = byDate.filter((c) => !isOut(c))
   const released = byDate.filter(isOut)
   if (byDate.length === 0) {
-    return (
-      <div className="prefarm-empty">
-        <p className="empty-note">Aucun personnage à venir pour l’instant.</p>
-        <p className="region-farm__note">
-          Ajoutez-les dans src/renderer/src/data/upcoming.ts : nom, portrait et identifiants des matériaux. Ceux qui
-          existent déjà en jeu deviennent farmables ici, avec leur itinéraire.
-        </p>
-      </div>
-    )
+    return <p className="empty-note">Aucun personnage à venir pour l’instant.</p>
   }
   return (
     <>
       <ul className="prefarm-list">
         {upcoming.map((c) => (
-          <PrefarmCard key={c.name} character={c} farm={farm} />
+          <PrefarmRow key={c.name} character={c} onOpen={() => setOpenName(c.name)} />
         ))}
       </ul>
       {released.length > 0 && (
         <>
-          <div className="region-farm__section">
-            <span className="eyebrow">Déjà sortis</span>
-          </div>
+          <span className="prefarm-detail__section">Déjà sortis</span>
           <ul className="prefarm-list prefarm-list--out">
             {released.map((c) => (
-              <PrefarmCard key={c.name} character={c} farm={farm} />
+              <PrefarmRow key={c.name} character={c} onOpen={() => setOpenName(c.name)} />
             ))}
           </ul>
         </>
