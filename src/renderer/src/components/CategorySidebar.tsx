@@ -488,7 +488,9 @@ export function CategorySidebar({
                 </button>
               )}
             </label>
-            <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
+            <div className="farm-triggers">
+              <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
+            </div>
           </div>
 
           <div className="text-tabs" role="tablist" aria-label="Filtrer les catégories">
