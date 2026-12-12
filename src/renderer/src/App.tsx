@@ -17,6 +17,7 @@ import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { RegionFarmPanel } from './components/RegionFarmPanel'
 import { UpdateDialog } from './components/UpdateDialog'
+import { NoticeDialog } from './components/NoticeDialog'
 import { FloorSelector } from './components/FloorSelector'
 import { MinimapDialog, type MinimapChoice } from './components/MinimapDialog'
 import { characterTotalCost, farmRouteFor, type FarmRoute } from './lib/farmRoute'
@@ -545,6 +546,7 @@ export default function App() {
       )}
       {/* Mounted for the whole session: one check per launch; hidden while mini. */}
       <UpdateDialog hidden={minimap} />
+      <NoticeDialog hidden={minimap} />
       {minimapAsk && team.length > 0 && (
         <MinimapDialog
           characterName={team.map((c) => c.name).join(', ')}

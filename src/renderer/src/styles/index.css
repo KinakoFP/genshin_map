@@ -2942,3 +2942,48 @@ select option {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* ---------- Map announcements (NoticeDialog) ---------- */
+
+.notice-dialog {
+  gap: 8px;
+  width: min(460px, 100%);
+  padding: 22px 22px 18px;
+  animation: pop-in 0.18s var(--ease-out);
+}
+.notice-dialog__title {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 400;
+}
+.notice-dialog__body {
+  max-height: min(340px, 55vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 4px;
+}
+.notice-dialog__notice {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.notice-dialog__notice p {
+  margin: 0;
+}
+.notice-dialog__date {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.notice-dialog__heading {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
