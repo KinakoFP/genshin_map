@@ -3233,3 +3233,11 @@ select option {
     padding-right: 14px;
   }
 }
+.prefarm-card__weapon {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}

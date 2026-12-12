@@ -6,7 +6,7 @@ import { UPCOMING_CHARACTERS, type UpcomingCharacter } from '../data/upcoming'
 import { elementColor } from '../lib/elements'
 import { materialIconUrl } from '../lib/characterCost'
 import { farmRouteFor } from '../lib/farmRoute'
-import { daysUntil, prefarmMaterials } from '../lib/prefarm'
+import { daysUntil, prefarmMaterials, prefarmWeaponMaterials } from '../lib/prefarm'
 import { CostTile, useFarmLinks, type FarmContext } from './AscensionCalculator'
 
 interface FarmProps {
@@ -60,11 +60,16 @@ function NewMaterialTile({ id, name }: { id: number; name: string }) {
 function PrefarmCard({ character, farm }: { character: UpcomingCharacter; farm: FarmProps }) {
   const dataVersion = useCharacterDataVersion()
   const materials = useMemo(() => prefarmMaterials(character), [character, dataVersion])
-  const available = materials.filter((m) => m.available).map((m) => m.entry)
+  const weaponMaterials = useMemo(() => prefarmWeaponMaterials(character), [character, dataVersion])
+  // Map links and the route cover the weapon's materials too.
+  const available = useMemo(
+    () => [...materials, ...weaponMaterials].filter((m) => m.available).map((m) => m.entry),
+    [materials, weaponMaterials]
+  )
   const links = useFarmLinks(available, farm.labelTree, farm.globalPointsByLabel, farm.collected)
   const context: FarmContext = { links, routeLabelIds: farm.routeLabelIds, onStart: farm.onStartFarmRoute }
   const route = useMemo(() => farmRouteFor(available, farm.labelTree), [available, farm.labelTree])
-  const newCount = materials.length - available.length
+  const newCount = materials.length + weaponMaterials.length - available.length
   const release = releaseLabel(character.release)
 
   return (
@@ -93,6 +98,21 @@ function PrefarmCard({ character, farm }: { character: UpcomingCharacter; farm: 
             )
           )}
         </div>
+      )}
+
+      {character.weapon && weaponMaterials.length > 0 && (
+        <>
+          <span className="prefarm-card__weapon">Arme · {character.weapon.name}</span>
+          <div className="calc-tiles prefarm-card__tiles">
+            {weaponMaterials.map(({ entry, available: ok }) =>
+              ok ? (
+                <CostTile key={entry.id} item={entry} farm={context} />
+              ) : (
+                <NewMaterialTile key={entry.id} id={entry.id} name={entry.name} />
+              )
+            )}
+          </div>
+        </>
       )}
 
       <div className="prefarm-card__foot">
