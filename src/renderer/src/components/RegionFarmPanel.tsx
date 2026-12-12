@@ -160,6 +160,18 @@ export function RegionFarmPanel({
         </select>
       </label>
 
+      {routePoints.size > 0 ? (
+        <button
+          className="outline-btn region-farm__route region-farm__route--top"
+          onClick={() => onStartRoute(labelRows.map((r) => r.id), routePoints)}
+          title="Un trajet optimisé par tous les points restants de la région, zones faites exclues"
+        >
+          Itinéraire de la région · {routePoints.size.toLocaleString('fr-FR')} points
+        </button>
+      ) : (
+        area && <p className="region-farm__note">Plus rien à récupérer ici avec ces ressources.</p>
+      )}
+
       <div className="region-farm__roots" role="group" aria-label="Ressources comptées">
         {rootTallies.map(({ node }) => {
           const on = roots.includes(node.id)
@@ -245,14 +257,6 @@ export function RegionFarmPanel({
         </ul>
       )}
 
-      {routePoints.size > 0 && (
-        <button
-          className="outline-btn region-farm__route"
-          onClick={() => onStartRoute(labelRows.map((r) => r.id), routePoints)}
-        >
-          Itinéraire dans les zones restantes
-        </button>
-      )}
       <p className="region-farm__note">
         Zones et contours d'après HoYoLAB : un point en bordure peut être compté dans la zone voisine.
       </p>
