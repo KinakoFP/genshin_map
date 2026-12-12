@@ -675,9 +675,11 @@ export default function App() {
         />
       )}
 
-      {data && team.length > 0 && !sidebarCollapsed && (
+      {data && farming && !sidebarCollapsed && (
         <WeaponPanel
           team={team}
+          weapons={weaponNames}
+          onToggleWeapon={handleToggleWeapon}
           labelTree={displayLabelTree}
           collected={collected}
           globalPointsByLabel={globalPointsByLabel}
@@ -687,7 +689,7 @@ export default function App() {
       )}
 
       <div className="right-stack">
-        {data && team.length > 0 && (
+        {data && farming && (
           <CharacterMaterialsPanel
             characters={team}
             weapons={weaponNames}
