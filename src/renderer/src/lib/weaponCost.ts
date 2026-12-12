@@ -1,0 +1,52 @@
+import type { CharacterEntry, CostEntry, WeaponEntry } from '../../../shared/characterTypes'
+import { SIGNATURE_WEAPONS, WEAPONS, WEAPON_COSTS } from '../data/characterStore'
+import { readPersisted } from '../hooks/usePersistentState'
+import { mergeCosts, sumAscensionByLevel } from './characterCost'
+
+/**
+ * The weapon a team member is farmed for, saved per character under
+ * `weapon:<name>`. Until the user picks one, it's the character's signature
+ * weapon (when it has one), levelled 1 → max.
+ */
+export interface WeaponPlan {
+  /** null = no weapon to farm for. */
+  weapon: string | null
+  from: number
+  to: number
+}
+
+export const weaponPlanKey = (character: CharacterEntry): string => `weapon:${character.name}`
+
+/** 1-2★ weapons stop at level 70. */
+export function weaponMaxLevel(weapon: WeaponEntry | undefined): number {
+  return weapon && weapon.rarity <= 2 ? 70 : 90
+}
+
+export function findWeapon(name: string | null | undefined): WeaponEntry | undefined {
+  return name ? WEAPONS.find((w) => w.name === name) : undefined
+}
+
+export function signatureWeapon(character: CharacterEntry): WeaponEntry | undefined {
+  return findWeapon(SIGNATURE_WEAPONS[character.name])
+}
+
+export function defaultWeaponPlan(character: CharacterEntry): WeaponPlan {
+  const signature = signatureWeapon(character)
+  return { weapon: signature?.name ?? null, from: 1, to: weaponMaxLevel(signature) }
+}
+
+export function weaponPlanFor(character: CharacterEntry): WeaponPlan {
+  return readPersisted<WeaponPlan>(weaponPlanKey(character)) ?? defaultWeaponPlan(character)
+}
+
+/** Ascension materials and Mora to take the weapon from `from` to `to`. */
+export function weaponCost(plan: WeaponPlan): CostEntry[] {
+  const phases = plan.weapon ? WEAPON_COSTS[plan.weapon] : undefined
+  if (!phases || plan.to <= plan.from) return []
+  return sumAscensionByLevel(phases, plan.from, plan.to)
+}
+
+/** Every team member's weapon, summed per material. */
+export function teamWeaponCost(characters: CharacterEntry[]): CostEntry[] {
+  return mergeCosts(...characters.map((c) => weaponCost(weaponPlanFor(c))))
+}
