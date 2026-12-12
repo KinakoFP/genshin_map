@@ -76,3 +76,26 @@ export function weaponCost(plan: WeaponPlan): CostEntry[] {
 export function teamWeaponCost(characters: CharacterEntry[]): CostEntry[] {
   return mergeCosts(...characters.map((c) => weaponCost(weaponPlanFor(c))))
 }
+
+/**
+ * Weapons farmed on their own, without a character ("Farmer pour une
+ * arme"): only the level range is saved, under `weaponOnly:<name>`.
+ */
+export const standalonePlanKey = (weaponName: string): string => `weaponOnly:${weaponName}`
+
+export function standalonePlan(weaponName: string): WeaponPlan {
+  const saved = readPersisted<{ from: number; to: number }>(standalonePlanKey(weaponName))
+  const max = weaponMaxLevel(findWeapon(weaponName))
+  return { weapon: weaponName, from: saved?.from ?? 1, to: Math.min(saved?.to ?? max, max) }
+}
+
+export function saveStandalonePlan(weaponName: string, from: number, to: number): void {
+  writePersisted(standalonePlanKey(weaponName), { from, to })
+  plansVersion++
+  listeners.forEach((l) => l())
+}
+
+/** The standalone weapons' costs, summed per material. */
+export function standaloneWeaponsCost(weaponNames: string[]): CostEntry[] {
+  return mergeCosts(...weaponNames.map((n) => weaponCost(standalonePlan(n))))
+}
