@@ -753,9 +753,9 @@ select option {
 }
 .domain-today__day {
   font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 17px;
+  font-size: 13px;
   color: var(--text-primary);
+  font-weight: 600;
 }
 .domain-today__row {
   display: flex;
@@ -1223,8 +1223,9 @@ select option {
   flex-shrink: 0;
   width: 16px;
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 13px;
   color: var(--text-tertiary);
+  font-weight: 600;
 }
 .farm-row.is-on .farm-row__num {
   color: var(--accent-ink);
@@ -1444,10 +1445,11 @@ select option {
 .route__name {
   max-width: 220px;
   font-family: var(--font-serif);
-  font-size: 20px;
-  line-height: 1;
+  font-size: 14px;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 600;
 }
 .route__ticks {
   display: flex;
@@ -1478,7 +1480,8 @@ select option {
 }
 .route__count-num {
   font-family: var(--font-serif);
-  font-size: 24px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .route__count-total {
   font-size: 12.5px;
@@ -1737,8 +1740,9 @@ select option {
 }
 .pp__name {
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: 15px;
   line-height: 1.15;
+  font-weight: 600;
 }
 .pp__photo {
   position: relative;
@@ -2133,8 +2137,9 @@ select option {
 }
 .calc-books__level {
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: 13px;
   color: var(--text-primary);
+  font-weight: 600;
 }
 .calc-books__step.is-in-range .calc-books__level {
   color: var(--accent-ink);
@@ -2489,10 +2494,11 @@ select option {
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 14px;
   text-align: right;
   cursor: pointer;
   outline: none;
+  font-weight: 600;
 }
 .region-farm__select option {
   background: var(--panel-solid);
@@ -2614,9 +2620,10 @@ select option {
 .talent-priority__rank {
   width: 14px;
   font-family: var(--font-serif);
-  font-size: 16px;
+  font-size: 12px;
   color: var(--accent);
   text-align: center;
+  font-weight: 600;
 }
 .is-skipped .talent-priority__rank {
   color: var(--text-tertiary);
@@ -3126,8 +3133,9 @@ select option {
 }
 .region-badge__name {
   font-family: var(--font-serif);
-  font-size: 18px;
+  font-size: 14px;
   line-height: 1;
+  font-weight: 600;
 }
 .region-chip__count {
   margin-left: 6px;
