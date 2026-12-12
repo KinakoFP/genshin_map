@@ -167,6 +167,7 @@ function WeaponCard({ character, farm }: { character: CharacterEntry; farm: Farm
         <label className="weapon-card__pick">
           <span className="weapon-card__who">
             {character.name}
+            {character.weaponType && ` · ${weaponTypeShort(character.weaponType)}`}
             {weapon && weapon.name === signature?.name && <span className="weapon-card__sig">Signature</span>}
           </span>
           <span className="weapon-card__name">
