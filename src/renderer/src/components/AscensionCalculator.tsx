@@ -26,7 +26,7 @@ import { TALENT_LABEL, pickBuild, type TalentGuide } from '../lib/talentPriority
 
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-const CATEGORY_LABEL: Record<CostCategory, string> = {
+export const CATEGORY_LABEL: Record<CostCategory, string> = {
   mora: 'Mora',
   'ascension-gem': "Gemmes d'élévation",
   'exp-book': 'EXP du personnage',
@@ -52,7 +52,7 @@ const GROUP_ORDER: CostCategory[] = [
   'other'
 ]
 
-function groupByCategory(items: CostEntry[]): {
+export function groupByCategory(items: CostEntry[]): {
   mora: CostEntry | null
   groups: Array<[CostCategory, CostEntry[]]>
 } {
@@ -75,7 +75,7 @@ function groupByCategory(items: CostEntry[]): {
   return { mora, groups }
 }
 
-function ItemIcon({ id, name, rarity }: { id: number; name: string; rarity: number | null }) {
+export function ItemIcon({ id, name, rarity }: { id: number; name: string; rarity: number | null }) {
   const [failed, setFailed] = useState(false)
   const style = {
     '--rarity-color': `var(--rarity-${rarity ?? 'none'})`
@@ -113,7 +113,7 @@ export interface FarmContext {
   onStart: (labelIds: number[], targets: Record<number, number>) => void
 }
 
-function CostRow({ item, farm }: { item: CostEntry; farm: FarmContext }) {
+export function CostRow({ item, farm }: { item: CostEntry; farm: FarmContext }) {
   const link = farm.links.get(item.name)
   const active = !!link && farm.routeLabelIds.length === 1 && farm.routeLabelIds[0] === link.node.id
   return (
