@@ -92,10 +92,10 @@ function PrefarmRow({ character, onOpen }: { character: UpcomingCharacter; onOpe
             {describe(character)}
           </span>
           <span className="prefarm-row__meta">
-            {available.length} matériau{available.length > 1 ? 'x' : ''} à préfarmer
+            {release && <span className="prefarm-row__release">{release}</span>}
+            {available.length} matériau{available.length > 1 ? 'x' : ''}
           </span>
         </span>
-        {release && <span className="prefarm-row__release">{release}</span>}
         <span className="prefarm-row__chevron" aria-hidden="true">
           ›
         </span>
