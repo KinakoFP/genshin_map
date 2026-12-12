@@ -306,7 +306,9 @@ export function CategorySidebar({
   const toggleCompact = (): void => setCompact((v) => !v)
   // Which team member's calculator is open; null = "Tous" (summed list).
   const [focusName, setFocusName] = useState<TeamFocus>(null)
-  const focused = team.find((c) => c.name === focusName) ?? (team.length === 1 ? team[0] : null)
+  const farming = team.length > 0 || weapons.length > 0
+  const focused =
+    team.find((c) => c.name === focusName) ?? (team.length === 1 && weapons.length === 0 ? team[0] : null)
   // A newly added member gets the focus, so its levels can be set right away.
   const teamKey = team.map((c) => c.name).join('|')
   const prevTeam = useRef<string[]>([])
@@ -386,7 +388,7 @@ export function CategorySidebar({
 
   return (
     <aside className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`} aria-hidden={collapsed}>
-      {team.length > 0 ? (
+      {farming ? (
         <div className="sidebar__head sidebar__head--char">
           <div className="sidebar__head-row">
             <button className="back-link" onClick={onClearTeam}>
@@ -403,7 +405,13 @@ export function CategorySidebar({
               onSelectMap={onSelectMap}
             />
           </div>
-          <TeamBar team={team} focus={focused?.name ?? null} onFocus={setFocusName} onToggleMember={onToggleMember} />
+          <TeamBar
+            team={team}
+            weaponCount={weapons.length}
+            focus={focused?.name ?? null}
+            onFocus={setFocusName}
+            onToggleMember={onToggleMember}
+          />
         </div>
       ) : (
         <div className="sidebar__head">
@@ -440,7 +448,7 @@ export function CategorySidebar({
         </div>
       )}
 
-      {team.length > 0 ? (
+      {farming ? (
         // Character mode: the farm list lives in its own panel on the right
         // (see App.tsx); the sidebar holds the cost breakdown.
         focused ? (

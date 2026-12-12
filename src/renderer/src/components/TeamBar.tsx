@@ -14,17 +14,20 @@ export type TeamFocus = string | null
  */
 export function TeamBar({
   team,
+  weaponCount = 0,
   focus,
   onFocus,
   onToggleMember
 }: {
   team: CharacterEntry[]
+  /** Weapons farmed on their own: they count in the "Tous" total. */
+  weaponCount?: number
   focus: TeamFocus
   onFocus: (focus: TeamFocus) => void
   onToggleMember: (character: CharacterEntry) => void
 }) {
   const focused = team.find((c) => c.name === focus) ?? null
-  const showAll = team.length > 1
+  const showAll = team.length + (weaponCount > 0 ? 1 : 0) > 1
 
   return (
     <div className="team">
@@ -85,10 +88,18 @@ export function TeamBar({
         </div>
       ) : (
         <div className="team__title">
-          <span className="team__name">Équipe</span>
-          <span className="team__sub">{team.length} personnages · niveaux de chacun</span>
+          <span className="team__name">{team.length === 0 ? 'Armes' : 'Équipe'}</span>
+          <span className="team__sub">{teamSummary(team.length, weaponCount)}</span>
         </div>
       )}
     </div>
   )
+}
+
+/** "3 personnages · 1 arme", or a hint when only weapons are farmed. */
+function teamSummary(characters: number, weapons: number): string {
+  const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`
+  if (characters === 0) return `${plural(weapons, 'arme')} à farmer · ajoutez des personnages avec +`
+  if (weapons === 0) return `${plural(characters, 'personnage')} · niveaux de chacun`
+  return `${plural(characters, 'personnage')} · ${plural(weapons, 'arme')}`
 }
