@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { WeaponEntry } from '../../../shared/characterTypes'
-import { WEAPONS, useCharacterDataVersion } from '../data/characterStore'
+import { SIGNATURE_WEAPONS, WEAPONS, useCharacterDataVersion } from '../data/characterStore'
 import { useFloatingPanel } from '../hooks/useFloatingPanel'
 import { WEAPON_TYPES } from '../lib/weaponTypes'
 
@@ -51,6 +51,11 @@ export function WeaponPicker({
       (rarity === null || w.rarity === rarity)
   )
   const multi = variant === 'add'
+  // Weapon -> the characters it is the signature weapon of.
+  const owners = new Map<string, string[]>()
+  for (const [character, weapon] of Object.entries(SIGNATURE_WEAPONS)) {
+    owners.set(weapon, [...(owners.get(weapon) ?? []), character])
+  }
 
   return (
     <div className={`char-picker char-picker--${variant}`}>
@@ -154,10 +159,17 @@ export function WeaponPicker({
                         setQuery('')
                       }
                     }}
-                    title={`${w.name} · ${w.rarity}★ · ${w.type ?? ''}`}
+                    title={`${w.name} · ${w.rarity}★ · ${w.type ?? ''}${
+                      owners.has(w.name) ? ` · signature de ${owners.get(w.name)!.join(', ')}` : ''
+                    }`}
                   >
                     <span className="avatar-tile weapon-picker__tile">
                       <WeaponTile weapon={w} />
+                      {owners.has(w.name) && (
+                        <span className="weapon-picker__sig" aria-hidden="true">
+                          ★
+                        </span>
+                      )}
                       {isSelected && (
                         <span className="avatar-tile__check" aria-hidden="true">
                           <svg viewBox="0 0 10 10" width="8" height="8">
