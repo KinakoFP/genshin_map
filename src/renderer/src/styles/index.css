@@ -3285,6 +3285,10 @@ select option {
   gap: 8px;
   margin: 14px 0 4px;
 }
+.prefarm-detail__actions > * {
+  flex: 1;
+  white-space: nowrap;
+}
 .prefarm-detail__section {
   display: block;
   margin-top: 20px;
