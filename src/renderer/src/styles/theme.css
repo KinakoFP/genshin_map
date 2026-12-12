@@ -35,7 +35,9 @@
 
   --danger: #e59a86;
 
-  --font-serif: 'Instrument Serif', Georgia, serif;
+  /* One typeface everywhere (style A, sober): the former display serif
+     slot now points at the body font. */
+  --font-serif: var(--font-body);
   --font-body: 'Geist Variable', -apple-system, 'Segoe UI', sans-serif;
 
   --radius-sm: 7px;
