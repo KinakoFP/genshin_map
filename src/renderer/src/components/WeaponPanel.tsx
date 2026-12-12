@@ -3,15 +3,16 @@ import type { CharacterEntry } from '../data/charactersData'
 import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import { WEAPONS, useCharacterDataVersion } from '../data/characterStore'
-import { usePersistentState } from '../hooks/usePersistentState'
 import { ASCEND_LEVEL_THRESHOLDS } from '../lib/characterCost'
 import {
   defaultWeaponPlan,
   findWeapon,
+  saveWeaponPlan,
+  savedWeaponPlan,
   signatureWeapon,
   weaponCost,
   weaponMaxLevel,
-  weaponPlanKey,
+  useWeaponPlansVersion,
   type WeaponPlan
 } from '../lib/weaponCost'
 import { getWeaponMaterialDays } from '../lib/domainToday'
@@ -57,7 +58,9 @@ function WeaponIcon({ icon, name, rarity }: { icon: string | null | undefined; n
 function WeaponCard({ character, farm }: { character: CharacterEntry; farm: FarmProps }) {
   useCharacterDataVersion()
   const signature = signatureWeapon(character)
-  const [saved, setSaved] = usePersistentState<WeaponPlan | null>(weaponPlanKey(character), null)
+  useWeaponPlansVersion()
+  const saved = savedWeaponPlan(character)
+  const setSaved = (next: WeaponPlan): void => saveWeaponPlan(character, next)
   const plan = saved ?? defaultWeaponPlan(character)
   const weapon = findWeapon(plan.weapon)
   const max = weaponMaxLevel(weapon)

@@ -3,6 +3,7 @@ import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
 import { getTeamFarmLabels } from '../lib/characterMatch'
+import { useWeaponPlansVersion } from '../lib/weaponCost'
 import { elementColor as getElementColor } from '../lib/elements'
 import { getTalentBookDayLabels } from '../lib/domainToday'
 
@@ -45,6 +46,7 @@ export function CharacterMaterialsPanel({
   const single = characters.length === 1 ? characters[0] : null
   const elementColor = single ? getElementColor(single.element) : 'var(--accent)'
   type Row = { node: MapLabelNode; total: number; done: number; for: CharacterEntry[] }
+  useWeaponPlansVersion() // weapon enemies follow the weapon panel
   const rows = getTeamFarmLabels(characters, labelTree)
     .map(({ id, for: who }): Row | null => {
       const node = findNodeById(labelTree, id)
