@@ -48,7 +48,10 @@ export function CharacterPicker({
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
             </svg>
           </span>
-          <span className="char-row__label">Farmer pour des personnages</span>
+          <span className="char-row__label">
+            <span className="char-row__eyebrow">Farmer pour</span>
+            des personnages
+          </span>
           <svg viewBox="0 0 12 12" width="12" height="12" className="char-row__caret" aria-hidden="true">
             <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
