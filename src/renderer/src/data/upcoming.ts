@@ -110,6 +110,21 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
       104372,
       104373,
       104319 // Couronne de sagesse
-    ]
+    ],
+    weapon: {
+      name: 'Torrents of Spring',
+      materials: [
+        { id: 114085, count: 5 }, // … of the Pale Star Army (Scars of Cursed Obsession)
+        { id: 114086, count: 14 },
+        { id: 114087, count: 14 },
+        { id: 114088, count: 6 },
+        { id: 112152, count: 23 }, // Accreted…
+        { id: 112153, count: 27 },
+        { id: 112154, count: 41 },
+        { id: 112149, count: 15 }, // Chimeric…
+        { id: 112150, count: 23 },
+        { id: 112151, count: 27 }
+      ]
+    }
   }
 ]
