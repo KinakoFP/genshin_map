@@ -1,4 +1,4 @@
-import { CHARACTER_COSTS, TALENT_BOOK_DAYS } from '../data/characterStore'
+import { CHARACTER_COSTS, TALENT_BOOK_DAYS, WEAPON_COSTS, WEAPON_MATERIAL_DAYS } from '../data/characterStore'
 import type { CharacterEntry } from '../data/charactersData'
 
 /**
@@ -44,4 +44,17 @@ export function getTalentBookDayLabels(characterName: string): string[] {
   const book = getTalentBook(characterName)
   const days = book ? (TALENT_BOOK_DAYS[book] ?? []) : []
   return [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAY_LABELS[d])
+}
+
+/**
+ * Days a weapon's domain material can be farmed, read off its first
+ * ascension step (the lowest tier, the one genshin-db gives days for).
+ */
+export function getWeaponMaterialDays(weaponName: string): { labels: string[]; today: boolean } {
+  const material = WEAPON_COSTS[weaponName]?.[0]?.find((m) => WEAPON_MATERIAL_DAYS[m.name])
+  const days = material ? WEAPON_MATERIAL_DAYS[material.name] : []
+  return {
+    labels: [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAY_LABELS[d]),
+    today: days.includes(new Date().getDay())
+  }
 }

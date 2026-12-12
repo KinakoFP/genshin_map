@@ -106,7 +106,7 @@ interface FarmLink {
   available: number
 }
 
-interface FarmContext {
+export interface FarmContext {
   links: Map<string, FarmLink>
   routeLabelIds: number[]
   onStart: (labelIds: number[], targets: Record<number, number>) => void
@@ -155,7 +155,7 @@ function CostRow({ item, farm }: { item: CostEntry; farm: FarmContext }) {
 }
 
 /** Compact view: one tile per material, icon + quantity, the name in the tooltip. */
-function CostTile({ item, farm }: { item: CostEntry; farm: FarmContext }) {
+export function CostTile({ item, farm }: { item: CostEntry; farm: FarmContext }) {
   const link = farm.links.get(item.name)
   const active = !!link && farm.routeLabelIds.length === 1 && farm.routeLabelIds[0] === link.node.id
   const short = !!link?.capped && link.available < item.count
@@ -567,7 +567,7 @@ function BookSchedule({
  * (lib/farmSources.ts). Gems, books and weekly-boss drops come from domains,
  * so they simply get no route button.
  */
-function useFarmLinks(
+export function useFarmLinks(
   items: CostEntry[],
   labelTree: MapLabelNode[],
   globalPointsByLabel: Map<number, GlobalPoint[]>,

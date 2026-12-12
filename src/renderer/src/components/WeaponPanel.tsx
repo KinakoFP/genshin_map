@@ -1,0 +1,210 @@
+import { useMemo, useState, type CSSProperties } from 'react'
+import type { CharacterEntry } from '../data/charactersData'
+import type { MapLabelNode } from '../../../shared/mapTypes'
+import type { GlobalPoint } from '../hooks/useAllMapsData'
+import { WEAPONS, useCharacterDataVersion } from '../data/characterStore'
+import { usePersistentState } from '../hooks/usePersistentState'
+import { ASCEND_LEVEL_THRESHOLDS } from '../lib/characterCost'
+import {
+  defaultWeaponPlan,
+  findWeapon,
+  signatureWeapon,
+  weaponCost,
+  weaponMaxLevel,
+  weaponPlanKey,
+  type WeaponPlan
+} from '../lib/weaponCost'
+import { getWeaponMaterialDays } from '../lib/domainToday'
+import { CharacterAvatar } from './CharacterAvatar'
+import { CostTile, useFarmLinks, type FarmContext } from './AscensionCalculator'
+
+interface FarmProps {
+  labelTree: MapLabelNode[]
+  collected: Set<number>
+  globalPointsByLabel: Map<number, GlobalPoint[]>
+  routeLabelIds: number[]
+  onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+}
+
+const LEVEL_STEPS = [1, ...ASCEND_LEVEL_THRESHOLDS, 90]
+
+function WeaponIcon({ icon, name, rarity }: { icon: string | null | undefined; name: string; rarity: number }) {
+  const [failed, setFailed] = useState(false)
+  const style = { '--rarity-color': `var(--rarity-${rarity})` } as CSSProperties
+  if (!icon || failed)
+    return (
+      <span className="weapon-card__icon weapon-card__icon--fallback" style={style}>
+        {name.charAt(0)}
+      </span>
+    )
+  return (
+    <img
+      className="weapon-card__icon"
+      style={style}
+      src={icon}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
+/**
+ * One team member's weapon: which one (the signature weapon is proposed
+ * until the user decides), the level range, and its ascension materials as
+ * tiles — enemy drops start a route, domain materials show their days.
+ */
+function WeaponCard({ character, farm }: { character: CharacterEntry; farm: FarmProps }) {
+  useCharacterDataVersion()
+  const signature = signatureWeapon(character)
+  const [saved, setSaved] = usePersistentState<WeaponPlan | null>(weaponPlanKey(character), null)
+  const plan = saved ?? defaultWeaponPlan(character)
+  const weapon = findWeapon(plan.weapon)
+  const max = weaponMaxLevel(weapon)
+  const proposed = !saved && !!signature
+
+  const choices = useMemo(
+    () => WEAPONS.filter((w) => !character.weaponType || w.type === character.weaponType),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [character.weaponType, WEAPONS.length]
+  )
+  const cost = useMemo(() => weaponCost(plan), [plan.weapon, plan.from, plan.to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const items = cost.filter((c) => c.name !== 'Mora')
+  const mora = cost.find((c) => c.name === 'Mora')
+  const links = useFarmLinks(items, farm.labelTree, farm.globalPointsByLabel, farm.collected)
+  const context: FarmContext = { links, routeLabelIds: farm.routeLabelIds, onStart: farm.onStartFarmRoute }
+  const days = weapon ? getWeaponMaterialDays(weapon.name) : null
+
+  const pick = (name: string): void => {
+    const next = findWeapon(name)
+    const top = weaponMaxLevel(next)
+    setSaved({ weapon: next?.name ?? null, from: Math.min(plan.from, top - 1), to: top })
+  }
+  const setRange = (from: number, to: number): void => setSaved({ ...plan, from, to })
+
+  return (
+    <li className={`weapon-card${proposed ? ' is-proposed' : ''}`}>
+      <div className="weapon-card__head">
+        <CharacterAvatar character={character} />
+        {weapon ? (
+          <WeaponIcon icon={weapon.icon} name={weapon.name} rarity={weapon.rarity} />
+        ) : (
+          <span className="weapon-card__icon weapon-card__icon--empty" aria-hidden="true" />
+        )}
+        <label className="weapon-card__pick">
+          <span className="weapon-card__who">
+            {character.name}
+            {weapon && weapon.name === signature?.name && <span className="weapon-card__sig">Signature</span>}
+          </span>
+          <span className="weapon-card__name">
+            {weapon ? weapon.name : 'Aucune arme'}
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true">
+              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </span>
+          <select
+            aria-label={`Arme de ${character.name}`}
+            value={weapon?.name ?? ''}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <option value="">Aucune arme</option>
+            {signature && <option value={signature.name}>★ {signature.name} (signature)</option>}
+            {[5, 4, 3, 2, 1].map((rarity) => {
+              const list = choices.filter((w) => w.rarity === rarity && w.name !== signature?.name)
+              return list.length > 0 ? (
+                <optgroup key={rarity} label={`${rarity}★`}>
+                  {list.map((w) => (
+                    <option key={w.name} value={w.name}>
+                      {w.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null
+            })}
+          </select>
+        </label>
+      </div>
+
+      {proposed && (
+        <div className="weapon-card__proposal">
+          <span>Arme signature proposée</span>
+          <button className="link-btn" onClick={() => setSaved(plan)}>
+            Garder
+          </button>
+          <button className="link-btn" onClick={() => setSaved({ ...plan, weapon: null })}>
+            Ignorer
+          </button>
+        </div>
+      )}
+
+      {weapon && (
+        <>
+          <div className="weapon-card__range">
+            <span className="calc-levelrange__label">Niveau</span>
+            <select
+              aria-label="Niveau actuel de l'arme"
+              value={plan.from}
+              onChange={(e) => setRange(Number(e.target.value), plan.to)}
+            >
+              {LEVEL_STEPS.filter((l) => l < max).map((l) => (
+                <option key={l} value={l} disabled={l >= plan.to}>
+                  Nv. {l}
+                </option>
+              ))}
+            </select>
+            <span className="calc-range__arrow">→</span>
+            <select
+              aria-label="Niveau visé de l'arme"
+              value={plan.to}
+              onChange={(e) => setRange(plan.from, Number(e.target.value))}
+            >
+              {LEVEL_STEPS.filter((l) => l > 1 && l <= max).map((l) => (
+                <option key={l} value={l} disabled={l <= plan.from}>
+                  Nv. {l}
+                </option>
+              ))}
+            </select>
+          </div>
+          {items.length > 0 ? (
+            <div className="calc-tiles weapon-card__tiles">
+              {items.map((item) => (
+                <CostTile key={item.id} item={item} farm={context} />
+              ))}
+            </div>
+          ) : (
+            <p className="weapon-card__note">Rien à farmer sur cette plage.</p>
+          )}
+          <div className="weapon-card__foot">
+            {days && days.labels.length > 0 && (
+              <span className={`weapon-card__days${days.today ? ' is-today' : ''}`}>
+                Domaine : {days.labels.join(', ')}
+                {days.today && ' · ouvert aujourd’hui'}
+              </span>
+            )}
+            {mora && <span className="weapon-card__mora">{mora.count.toLocaleString('fr-FR')} Mora</span>}
+          </div>
+        </>
+      )}
+    </li>
+  )
+}
+
+/**
+ * Character mode: the team's weapons, in a column right next to the
+ * sidebar. Each new member gets its signature weapon proposed.
+ */
+export function WeaponPanel({ team, ...farm }: { team: CharacterEntry[] } & FarmProps) {
+  return (
+    <section className="weapon-panel" aria-label="Armes">
+      <div className="weapon-panel__head">
+        <h2 className="farm-panel__title">Armes</h2>
+        <span className="farm-panel__sub">Matériaux d’élévation, par personnage</span>
+      </div>
+      <ul className="weapon-panel__list">
+        {team.map((c) => (
+          <WeaponCard key={c.name} character={c} farm={farm} />
+        ))}
+      </ul>
+    </section>
+  )
+}
