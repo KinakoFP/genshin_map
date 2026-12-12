@@ -56,9 +56,10 @@ function formatDate(seconds: number): string {
 }
 
 /**
- * The official map's announcements, shown once at launch when HoYoLAB has
- * published one since the last time (and the very first time, with the
- * latest one). Closing marks them as read.
+ * What's new, shown once at launch: the app's own release notes after an
+ * update (from its GitHub release), then the official map's announcements
+ * HoYoLAB published since the last time (the very first time, the latest
+ * one). Closing marks them all as read.
  */
 export function NoticeDialog({ hidden }: { hidden: boolean }) {
   const [notices, setNotices] = useState<MapNotice[]>([])
