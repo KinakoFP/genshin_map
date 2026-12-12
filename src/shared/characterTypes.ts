@@ -5,9 +5,20 @@ export interface CharacterEntry {
   nameEn?: string
   element: string
   rarity: number
+  /** "Épée à une main", "Arc"…: same text as WeaponEntry.type. Missing on older cached data. */
+  weaponType?: string | null
   icon: string
   specialty: string | null
   commonFamilyKey: string | null
+}
+
+export interface WeaponEntry {
+  name: string
+  nameEn: string
+  rarity: number
+  /** "Épée à une main", "Arc"… */
+  type: string | null
+  icon: string | null
 }
 
 export interface CostEntry {
@@ -40,6 +51,14 @@ export interface CharacterDataPayload {
   /** English name per material (French name key): fallback for matching map
    *  labels whose French translation differs from genshin-db's. */
   englishNames: Record<string, string>
+  /** Every weapon with ascension costs, 5★ first. Missing on older cached data. */
+  weapons?: WeaponEntry[]
+  /** `weaponCosts[name][i]` = cost of ascension phase i → i + 1 (6 phases, 4 for 1-2★). */
+  weaponCosts?: Record<string, CostEntry[][]>
+  /** Weekdays (0 = Sunday) each weapon ascension material's domain offers it. */
+  weaponMaterialDays?: Record<string, number[]>
+  /** Character name -> its signature weapon's name. */
+  signatureWeapons?: Record<string, string>
 }
 
 /** Raw CSV of each element tab of the community build sheet, parsed by lib/talentPriority.ts. */
