@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { useFloatingPanel } from '../hooks/useFloatingPanel'
 import { createPortal } from 'react-dom'
 import { CHARACTERS, type CharacterEntry } from '../data/charactersData'
 import { useCharacterDataVersion } from '../data/characterStore'
@@ -21,43 +22,9 @@ export function CharacterPicker({
   selectedNames: string[]
   onToggle: (character: CharacterEntry) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const { open, setOpen, triggerRef, panelRef, pos: panelPos } = useFloatingPanel()
   const [query, setQuery] = useState('')
   const [element, setElement] = useState<string | null>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const [panelPos, setPanelPos] = useState({ top: 0, left: 0 })
-
-  // The sidebar clips its content (rounded corners), so the panel is portaled
-  // to <body> and placed next to the sidebar via a measured fixed position.
-  useLayoutEffect(() => {
-    if (!open || !triggerRef.current) return
-    const rect = triggerRef.current.getBoundingClientRect()
-    const sidebar = triggerRef.current.closest('.sidebar')?.getBoundingClientRect()
-    setPanelPos({
-      top: Math.max(16, Math.min(rect.top, window.innerHeight - 580)),
-      left: (sidebar?.right ?? rect.right) + 12
-    })
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const handleClick = (e: MouseEvent): void => {
-      const target = e.target as Node
-      if (triggerRef.current?.contains(target)) return
-      if (panelRef.current?.contains(target)) return
-      setOpen(false)
-    }
-    const handleKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', handleClick)
-    document.addEventListener('keydown', handleKey)
-    return () => {
-      document.removeEventListener('mousedown', handleClick)
-      document.removeEventListener('keydown', handleKey)
-    }
-  }, [open])
 
   useCharacterDataVersion()
   const q = query.trim().toLocaleLowerCase()
