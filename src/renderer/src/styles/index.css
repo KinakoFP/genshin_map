@@ -3216,3 +3216,20 @@ select option {
 .prefarm-list--out {
   opacity: 0.7;
 }
+
+/* Narrow windows: the weapon column gets slimmer so the map stays usable. */
+@media (max-width: 1100px) {
+  .app {
+    --weapon-w: 236px;
+  }
+  .weapon-card__icon {
+    width: 32px;
+    height: 32px;
+  }
+  .weapon-panel__head,
+  .weapon-panel__list,
+  .weapon-panel__foot {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
