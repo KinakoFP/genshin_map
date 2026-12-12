@@ -331,9 +331,13 @@ async fn fetch_character_data() -> Result<Value, String> {
         let Some(ascension) = (count > 0).then(|| phases(&w.fr.costs, "ascend", 1, count, &meta)).flatten() else {
             continue;
         };
-        let icon = weapon_images[&w.key]["filename_icon"]
+        // No image: a quest-only copy (the Isshin variants), not a weapon to farm.
+        let Some(icon) = weapon_images[&w.key]["filename_icon"]
             .as_str()
-            .map(|f| format!("https://gi.yatta.moe/assets/UI/{f}.png"));
+            .map(|f| format!("https://gi.yatta.moe/assets/UI/{f}.png"))
+        else {
+            continue;
+        };
         weapon_list.push((
             -w.fr.rarity,
             sort_key(&w.fr.name),
