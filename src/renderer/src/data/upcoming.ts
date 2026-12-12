@@ -39,6 +39,11 @@ export interface UpcomingCharacter {
   release?: string
   /** Material ids, or { id, count } to set the quantity. */
   materials: (number | { id: number; count: number })[]
+  /**
+   * Signature weapon, if announced: its materials need a count (level 1 →
+   * 90 quantities differ per weapon rarity).
+   */
+  weapon?: { name: string; materials: { id: number; count: number }[] }
 }
 
 export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
