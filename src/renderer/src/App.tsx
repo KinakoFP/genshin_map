@@ -12,6 +12,7 @@ import { CategorySidebar } from './components/CategorySidebar'
 import { StatusBar } from './components/StatusBar'
 import { ToolRail } from './components/ToolRail'
 import { CharacterMaterialsPanel } from './components/CharacterMaterialsPanel'
+import { WeaponPanel } from './components/WeaponPanel'
 import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { RegionFarmPanel } from './components/RegionFarmPanel'
@@ -626,6 +627,17 @@ export default function App() {
               onStartRoute={handleStartRegionRoute}
             />
           }
+        />
+      )}
+
+      {data && team.length > 0 && !sidebarCollapsed && (
+        <WeaponPanel
+          team={team}
+          labelTree={displayLabelTree}
+          collected={collected}
+          globalPointsByLabel={globalPointsByLabel}
+          routeLabelIds={routeTour.activeLabelIds}
+          onStartFarmRoute={handleStartFarmRoute}
         />
       )}
 
