@@ -41,4 +41,30 @@ export interface UpcomingCharacter {
   materials: (number | { id: number; count: number })[]
 }
 
-export const UPCOMING_CHARACTERS: UpcomingCharacter[] = []
+export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
+  // Version 7.3. Weekly boss drop for talents: from the new 7.3 weekly boss,
+  // not known yet.
+  {
+    name: 'Anastasya',
+    icon: '/upcoming/anastasya.png',
+    element: 'Cryo',
+    rarity: 5,
+    weaponType: 'Arc',
+    release: '2026-12-16',
+    materials: [
+      104161, // Éclat de jade shivada
+      104162,
+      104163,
+      104164,
+      113093, // Ancre de stabilité brisée (Lieur des flots)
+      101273, // Armoise nivéole
+      112149, // Noyau chimérique…
+      112150,
+      112151,
+      104365, // Enseignements de la Charité…
+      104366,
+      104367,
+      104319 // Couronne de sagesse
+    ]
+  }
+]
