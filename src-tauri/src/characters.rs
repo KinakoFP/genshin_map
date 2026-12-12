@@ -322,6 +322,10 @@ async fn fetch_character_data() -> Result<Value, String> {
     let mut weapon_list: Vec<(i64, String, Value)> = Vec::new();
     let mut weapon_costs = serde_json::Map::new();
     for w in &weapons {
+        // A few variants share a French name (quest copies): keep one.
+        if weapon_costs.contains_key(&w.fr.name) {
+            continue;
+        }
         let Some(c) = &w.fr.costs else { continue };
         let count = (1..=6).take_while(|n| c.contains_key(&format!("ascend{n}"))).count() as u32;
         let Some(ascension) = (count > 0).then(|| phases(&w.fr.costs, "ascend", 1, count, &meta)).flatten() else {
