@@ -44,6 +44,9 @@ export interface MapLabelNode {
   depth: number
   point_count: number
   children: MapLabelNode[]
+  /** English label name, added by the backend (same ids in every language):
+   *  fallback when French names differ between HoYoLAB and genshin-db. */
+  name_en?: string
 }
 
 export interface MapPoint {
@@ -74,10 +77,49 @@ export interface AreaLabel {
   map_id: number
 }
 
+/**
+ * A named zone inside a nation ("Vallée Tombétoile", "Île de Watatsumi"):
+ * HoYoLAB's place-name anchors (`/v1/map/map_anchor/list`). Only a bounding
+ * box is published, no outline, and points don't carry a zone id, so the
+ * region farm places each point by box (see lib/regionZones.ts).
+ */
+export interface MapZone {
+  id: number
+  name: string
+  /** The nation (AreaLabel id / MapPoint.area_id) the zone belongs to. */
+  area_id: number
+  map_id: number
+  l_x: number
+  l_y: number
+  r_x: number
+  r_y: number
+  children: MapZone[]
+}
+
 export interface MapDataPayload {
   fetchedAt: number
   mapInfo: MapInfo
   labelTree: MapLabelNode[]
   points: MapPoint[]
   areas: AreaLabel[]
+  /**
+   * Every playable map id HoYoLAB publishes (`/v1/map/list`: Teyvat plus
+   * sub-maps like Enkanomiya or the Frostmoon), so new ones appear without a
+   * code change. Missing on payloads cached before it existed; callers fall
+   * back to the map ids found in `areas`.
+   */
+  mapIds?: number[]
+  /** Zones of every nation on this map. Missing on payloads cached before it existed. */
+  zones?: MapZone[]
+}
+
+/** Community details for one point (HoYoLAB `/v1/map/point/info`), loaded on click. */
+export interface PointInfo {
+  id: number
+  /** Player-written hint ("climb the wall behind the ruins guard"), often in English. */
+  content: string
+  /** Screenshot URLs, most relevant first. */
+  images: string[]
+  author: string
+  contributors: string[]
 }

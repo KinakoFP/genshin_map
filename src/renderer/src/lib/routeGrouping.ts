@@ -1,5 +1,5 @@
 import type { MapPoint } from '../../../shared/mapTypes'
-import { nearestNeighborRoute } from './routeOptimizer'
+import { optimizedRoute } from './routeOptimizer'
 import { getFloorInfo } from './floors'
 
 /**
@@ -57,7 +57,7 @@ export function groupPointsByProximity(
 }
 
 /** Centroid of a group's game-world coordinates. */
-function centroid(group: MapPoint[]): { x: number; y: number } {
+export function centroid(group: MapPoint[]): { x: number; y: number } {
   let sx = 0
   let sy = 0
   for (const p of group) {
@@ -69,12 +69,11 @@ function centroid(group: MapPoint[]): { x: number; y: number } {
 
 /**
  * Orders groups into a farming tour via nearest-neighbor over their
- * centroids, starting from whichever group is closest to `start` (typically
- * the current map view center) — reuses the same greedy heuristic already
- * used for ordering stops within a group, just applied one level up.
+ * centroids from `start` (typically the current map view center), then
+ * untangled with 2-opt so the tour doesn't criss-cross the region.
  */
 export function orderGroupsFromStart(groups: MapPoint[][], start: { x: number; y: number }): MapPoint[][] {
-  const centroidRoute = nearestNeighborRoute(
+  const centroidRoute = optimizedRoute(
     groups.map((group, i) => {
       const c = centroid(group)
       return { id: i, lat: c.x, lng: c.y }

@@ -11,15 +11,21 @@ function findNodeById(nodes: MapLabelNode[], id: number): MapLabelNode | null {
   return null
 }
 
+/** Above this many groups the ticks get too thin to read — show a line instead. */
+const MAX_TICKS = 14
+
+const pad = (n: number): string => String(n).padStart(2, '0')
+
 /**
- * Floating progress/controls strip for an active guided farming tour (see
- * useRouteTour) — which material, which group out of how many, and manual
- * prev/next/stop as a safety net in case the automatic proximity grouping
- * doesn't match what the player actually wants to do.
+ * Slim strip along the bottom of the map for an active guided farming tour
+ * (see useRouteTour): which material, which group out of how many, and manual
+ * prev/next/stop as a safety net when the automatic grouping isn't right.
  */
 export function RouteTourPanel({
   labelTree,
-  labelId,
+  labelIds,
+  targets,
+  routeAvailable,
   groupIndex,
   groupCount,
   onPrev,
@@ -27,61 +33,105 @@ export function RouteTourPanel({
   onStop
 }: {
   labelTree: MapLabelNode[]
-  labelId: number
+  labelIds: number[]
+  /** Quantity goals per label (calculator tours), see useRouteTour. */
+  targets: Record<number, number>
+  routeAvailable: Record<number, number>
   groupIndex: number
   groupCount: number
   onPrev: () => void
   onNext: () => void
   onStop: () => void
 }) {
-  const node = findNodeById(labelTree, labelId)
+  const nodes = labelIds.map((id) => findNodeById(labelTree, id)).filter((n): n is MapLabelNode => n !== null)
+  const node = nodes[0]
+  const name = nodes.length > 1 ? `${node.name} + ${nodes.length - 1}` : (node?.name ?? 'Itinéraire')
+  const ticked = groupCount > 0 && groupCount <= MAX_TICKS
+  // "Objectif" line for capped specialties: how many the tour can actually
+  // deliver vs how many the calculator asked for.
+  const goals = nodes
+    .filter((n) => targets[n.id] !== undefined)
+    .map((n) => ({ n, want: targets[n.id], onRoute: routeAvailable[n.id] ?? 0 }))
 
   return (
-    <div className="route-tour">
-      <div className="route-tour__panel">
-        {node?.icon && <img src={node.icon} alt="" className="route-tour__icon" />}
-        <span className="route-tour__label">
-          <span className="route-tour__name">{node?.name ?? 'Itinéraire'}</span>
-          <span className="route-tour__progress">
-            GROUPE {groupIndex + 1} / {groupCount}
-          </span>
+    <section className="route" aria-label="Itinéraire en cours">
+      <span className="route__icons">
+        {nodes.slice(0, 3).map((n) => n.icon && <img key={n.id} src={n.icon} alt="" className="route__icon" />)}
+      </span>
+      <span className="route__label">
+        <span className="eyebrow">Itinéraire</span>
+        <span className="route__name" title={nodes.map((n) => n.name).join(', ')}>
+          {name}
         </span>
-        <div className="route-tour__divider" />
-        <button className="route-tour__btn" onClick={onPrev} disabled={groupIndex === 0} title="Groupe précédent">
-          <svg viewBox="0 0 16 16" width="12" height="12">
+        {goals.map(({ n, want, onRoute }) => (
+          <span key={n.id} className={`route__goal${onRoute < want ? ' is-short' : ''}`}>
+            Objectif {want} · {Math.min(onRoute, want)} sur le trajet
+            {onRoute < want ? ` · ${Math.ceil(want / Math.max(onRoute, 1))} passages (réapparition)` : ''}
+          </span>
+        ))}
+      </span>
+      {ticked ? (
+        <span className="route__ticks" aria-hidden="true">
+          {Array.from({ length: groupCount }, (_, i) => (
+            <span key={i} className={i <= groupIndex ? 'is-done' : undefined} />
+          ))}
+        </span>
+      ) : (
+        <span className="route__line" aria-hidden="true">
+          <span
+            style={{
+              width: `${groupCount ? ((groupIndex + 1) / groupCount) * 100 : 0}%`
+            }}
+          />
+        </span>
+      )}
+      <span className="route__count" aria-label={`Groupe ${groupIndex + 1} sur ${groupCount}`}>
+        <span className="route__count-num">{pad(groupIndex + 1)}</span>
+        <span className="route__count-total"> / {pad(groupCount)}</span>
+      </span>
+      <span className="route__controls">
+        <button
+          className="ghost-btn"
+          onClick={onPrev}
+          disabled={groupIndex === 0}
+          title="Groupe précédent"
+          aria-label="Groupe précédent"
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path
-              d="M9.5 3 L4.5 8 L9.5 13"
+              d="M10 3.5L5.5 8l4.5 4.5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.6"
+              strokeWidth="1.4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
         </button>
         <button
-          className="route-tour__btn"
+          className="ghost-btn ghost-btn--accent"
           onClick={onNext}
           disabled={groupIndex >= groupCount - 1}
           title="Groupe suivant"
+          aria-label="Groupe suivant"
         >
-          <svg viewBox="0 0 16 16" width="12" height="12">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path
-              d="M6.5 3 L11.5 8 L6.5 13"
+              d="M6 3.5L10.5 8 6 12.5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.6"
+              strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
         </button>
-        <button className="route-tour__btn route-tour__btn--stop" onClick={onStop} title="Arrêter l'itinéraire">
-          <svg viewBox="0 0 16 16" width="12" height="12">
-            <path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <button className="ghost-btn" onClick={onStop} title="Arrêter l'itinéraire" aria-label="Arrêter l'itinéraire">
+          <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+            <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
         </button>
-      </div>
-    </div>
+      </span>
+    </section>
   )
 }

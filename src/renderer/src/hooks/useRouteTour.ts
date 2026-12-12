@@ -16,12 +16,26 @@ const GROUP_RADIUS = 200
 // yanking away mid-click.
 const ADVANCE_DELAY_MS = 600
 
+export interface RouteTourOptions {
+  /** Specialty cap per label: stop adding patches once this many not-yet-
+   *  collected points are on the route (1 point = 1 item for specialties). */
+  targets?: Record<number, number>
+  /** Only these points (the region farm's zones still to do). */
+  pointIds?: Set<number>
+}
+
 export interface RouteTourState {
+  /** The single label being toured, or null (no tour, or a multi-label tour). */
   activeLabelId: number | null
+  /** Every label in the tour (empty when none is active). */
+  activeLabelIds: number[]
+  targets: Record<number, number>
+  /** Uncollected points of each targeted label across the whole route. */
+  routeAvailable: Record<number, number>
   currentGroupPoints: MapPoint[] | null
   groupIndex: number
   groupCount: number
-  start: (labelId: number) => void
+  start: (labelIds: number | number[], options?: RouteTourOptions) => void
   stop: () => void
   next: () => void
   prev: () => void
@@ -43,11 +57,17 @@ export function useRouteTour({
    *  floors — see lib/floors.ts and routeGrouping.ts. */
   floorOrdinals: Map<number, number[]>
 }): RouteTourState {
-  const [activeLabelId, setActiveLabelId] = useState<number | null>(null)
+  const [activeLabelIds, setActiveLabelIds] = useState<number[]>([])
+  const [targets, setTargets] = useState<Record<number, number>>({})
+  const activeLabelId = activeLabelIds.length === 1 ? activeLabelIds[0] : null
+  const tourActive = activeLabelIds.length > 0
   const [groups, setGroups] = useState<MapPoint[][]>([])
   const [groupIndex, setGroupIndex] = useState(0)
   const mapInstanceRef = useRef(mapInstance)
   mapInstanceRef.current = mapInstance
+  // Read at start() time only: a tour's patch list shouldn't reshuffle as you pick.
+  const collectedRef = useRef(collected)
+  collectedRef.current = collected
 
   const flyToGroup = useCallback(
     (group: MapPoint[]) => {
@@ -59,17 +79,53 @@ export function useRouteTour({
   )
 
   const start = useCallback(
-    (labelId: number) => {
-      const labelPoints = points.filter((p) => p.label_id === labelId)
+    (labelIdOrIds: number | number[], options: RouteTourOptions = {}) => {
+      const labelIds = Array.isArray(labelIdOrIds) ? labelIdOrIds : [labelIdOrIds]
+      const wanted = new Set(labelIds)
+      const only = options.pointIds
+      const labelPoints = points.filter((p) => wanted.has(p.label_id) && (!only || only.has(p.id)))
       if (labelPoints.length === 0) return
+      const caps = options.targets ?? {}
+      const capped = Object.keys(caps).length > 0
 
-      const rawGroups = groupPointsByProximity(labelPoints, GROUP_RADIUS, floorOrdinals)
+      // Several materials in one tour are grouped together, so a patch where
+      // the specialty grows next to the enemy camp becomes a single stop.
+      let rawGroups = groupPointsByProximity(labelPoints, GROUP_RADIUS, floorOrdinals)
+      // A tour with a quantity goal skips patches already fully picked.
+      if (capped) {
+        const open = rawGroups.filter((g) => g.some((p) => !collectedRef.current.has(p.id)))
+        if (open.length > 0) rawGroups = open
+      }
       const map = mapInstanceRef.current
       const center = map?.getCenter()
       const startPos = center ? latLngToGame(center.lat, center.lng, origin) : [labelPoints[0].x_pos, labelPoints[0].y_pos]
-      const ordered = orderGroupsFromStart(rawGroups, { x: startPos[0], y: startPos[1] })
+      let ordered = orderGroupsFromStart(rawGroups, { x: startPos[0], y: startPos[1] })
 
-      setActiveLabelId(labelId)
+      if (capped) {
+        // Walk the optimized order and keep a patch only while it still
+        // contributes something needed: a capped label below its goal, or any
+        // uncapped label (bosses, enemies: drop counts aren't 1:1).
+        const have: Record<number, number> = {}
+        ordered = ordered.filter((group) => {
+          let useful = false
+          for (const p of group) {
+            if (collectedRef.current.has(p.id)) continue
+            const cap = caps[p.label_id]
+            if (cap === undefined) useful = true
+            else if ((have[p.label_id] ?? 0) < cap) useful = true
+          }
+          if (!useful) return false
+          for (const p of group) {
+            if (!collectedRef.current.has(p.id) && caps[p.label_id] !== undefined)
+              have[p.label_id] = (have[p.label_id] ?? 0) + 1
+          }
+          return true
+        })
+        if (ordered.length === 0) return
+      }
+
+      setActiveLabelIds(labelIds)
+      setTargets(caps)
       setGroups(ordered)
       setGroupIndex(0)
       flyToGroup(ordered[0])
@@ -78,7 +134,8 @@ export function useRouteTour({
   )
 
   const stop = useCallback(() => {
-    setActiveLabelId(null)
+    setActiveLabelIds([])
+    setTargets({})
     setGroups([])
     setGroupIndex(0)
   }, [])
@@ -99,13 +156,20 @@ export function useRouteTour({
     })
   }, [groups, flyToGroup])
 
-  const currentGroupPoints = activeLabelId !== null ? (groups[groupIndex] ?? null) : null
+  const currentGroupPoints = tourActive ? (groups[groupIndex] ?? null) : null
+
+  const routeAvailable = useMemo(() => {
+    const counts: Record<number, number> = {}
+    for (const group of groups)
+      for (const p of group) if (targets[p.label_id] !== undefined) counts[p.label_id] = (counts[p.label_id] ?? 0) + 1
+    return counts
+  }, [groups, targets])
 
   // Auto-advance once every point in the active group has been checked off.
   // Re-runs (and re-guards) on every `collected` change, so un-checking a
   // point during the delay window correctly cancels the pending advance.
   useEffect(() => {
-    if (activeLabelId === null || !currentGroupPoints) return
+    if (!tourActive || !currentGroupPoints) return
     const allCollected = currentGroupPoints.every((p) => collected.has(p.id))
     if (!allCollected) return
 
@@ -120,11 +184,14 @@ export function useRouteTour({
       }
     }, ADVANCE_DELAY_MS)
     return () => clearTimeout(timeout)
-  }, [collected, activeLabelId, groupIndex, groups, currentGroupPoints, stop, flyToGroup])
+  }, [collected, tourActive, groupIndex, groups, currentGroupPoints, stop, flyToGroup])
 
   return useMemo(
     () => ({
       activeLabelId,
+      activeLabelIds,
+      targets,
+      routeAvailable,
       currentGroupPoints,
       groupIndex,
       groupCount: groups.length,
@@ -133,6 +200,6 @@ export function useRouteTour({
       next,
       prev
     }),
-    [activeLabelId, currentGroupPoints, groupIndex, groups.length, start, stop, next, prev]
+    [activeLabelId, activeLabelIds, targets, routeAvailable, currentGroupPoints, groupIndex, groups.length, start, stop, next, prev]
   )
 }

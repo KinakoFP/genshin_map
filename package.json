@@ -1,28 +1,25 @@
 {
-  "name": "genshin-map-overlay",
+  "name": "carnet-de-teyvat",
   "version": "0.1.0",
-  "description": "Interactive map overlay for Genshin Impact",
-  "main": "./out/main/index.js",
+  "description": "Carte interactive et planificateur de farm pour Genshin Impact",
   "private": true,
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "start": "electron-vite preview",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "typecheck": "tsc --noEmit -p tsconfig.web.json",
     "dev:web": "vite --config vite.tauri.config.ts",
     "build:web": "vite build --config vite.tauri.config.ts",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "snapshot:characters": "tsx scripts/snapshot-character-data.ts"
   },
   "dependencies": {
-    "electron-store": "^8.2.0",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-leaflet": "^4.2.1"
-  },
-  "optionalDependencies": {
-    "electron-overlay-window": "^4.1.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0",
@@ -32,9 +29,7 @@
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^33.2.1",
-    "electron-vite": "^2.3.0",
-    "genshin-db": "^5.2.13",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vite": "^5.4.11"
   }

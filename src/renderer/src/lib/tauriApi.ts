@@ -1,6 +1,7 @@
-// Under Tauri there is no Electron preload, so install the same `window.api`
-// surface on top of Tauri commands/events (see src-tauri/src/main.rs). Under
-// Electron `window.api` already exists and this is a no-op.
+import type { UpdateProgress } from '../../../shared/updateTypes'
+
+// Installs `window.api` (see api.d.ts) on top of the Tauri commands and
+// events defined in src-tauri/src/main.rs.
 interface TauriGlobal {
   core: { invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> }
   event: { listen: (name: string, cb: (e: { payload: unknown }) => void) => Promise<() => void> }
@@ -21,6 +22,24 @@ export function installTauriApi(): void {
   const api: Window['api'] = {
     getMapData: (lang, forceRefresh = false, mapId) => call('get_map_data', { lang, forceRefresh, mapId }),
     getCharacterData: (forceRefresh = false) => call('get_character_data', { forceRefresh }),
+    getTalentSheets: (forceRefresh = false) => call('get_talent_sheets', { forceRefresh }),
+    getPointInfo: (pointId, lang, mapId) => call('get_point_info', { pointId, lang, mapId }),
+    setMinimapMode: (enabled) => void call('set_minimap_mode', { enabled }),
+    onMinimapChange: (callback) => {
+      const unlisten = tauri.event.listen('minimap-change', (e) => callback(e.payload as boolean))
+      return () => void unlisten.then((fn) => fn())
+    },
+    onMinimapRequest: (callback) => {
+      const unlisten = tauri.event.listen('minimap-request', () => callback())
+      return () => void unlisten.then((fn) => fn())
+    },
+    setKeyboardFocus: (enabled) => void call('set_keyboard_focus', { enabled }),
+    checkUpdate: () => call('check_update'),
+    installUpdate: () => call('install_update'),
+    onUpdateProgress: (callback) => {
+      const unlisten = tauri.event.listen('update-progress', (e) => callback(e.payload as UpdateProgress))
+      return () => void unlisten.then((fn) => fn())
+    },
     getCollected: () => call('get_collected'),
     toggleCollected: (pointId) => call('toggle_collected', { pointId }),
     resetLabels: (labelIds, lang, mapId) => call('reset_labels', { labelIds, lang, mapId }),
@@ -37,8 +56,33 @@ export function installTauriApi(): void {
   }
   window.api = api
 
-  // Electron's CSS `-webkit-app-region: drag` has no Tauri equivalent: start a
-  // native window drag when the empty top band (.app-drag-region) is grabbed.
+  // The window never activates on click (so a fullscreen game stays in front,
+  // see overlay.rs), which also means no keyboard: clicking a text field
+  // takes it, clicking anything else or Escape gives it back to the game.
+  let keyboard = false
+  const setKeyboard = (enabled: boolean): void => {
+    if (enabled === keyboard) return
+    keyboard = enabled
+    api.setKeyboardFocus(enabled)
+  }
+  const typesText = (el: EventTarget | null): boolean =>
+    !!(el as HTMLElement | null)?.closest?.(
+      'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]), textarea, select, [contenteditable="true"]'
+    )
+  document.addEventListener('pointerdown', (e) => setKeyboard(typesText(e.target)), true)
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && keyboard) {
+        ;(document.activeElement as HTMLElement | null)?.blur()
+        setKeyboard(false)
+      }
+    },
+    true
+  )
+
+  // Frameless window: start a native window drag when the empty top band
+  // (.app-drag-region) is grabbed.
   document.addEventListener('mousedown', (e) => {
     if (e.button === 0 && (e.target as HTMLElement | null)?.closest('.app-drag-region')) {
       void tauri.window.getCurrentWindow().startDragging()
