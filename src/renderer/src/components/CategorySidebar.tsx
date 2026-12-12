@@ -260,7 +260,9 @@ export function CategorySidebar({
   onSelectRegion,
   isOnSubmap,
   onReturnToTeyvat,
-  regionPanel
+  regionPanel,
+  onEnterRegionMode,
+  onExitRegionMode
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -298,11 +300,23 @@ export function CategorySidebar({
   onReturnToTeyvat: () => void
   /** The region farm (RegionFarmPanel), shown in place of the tree on its tab. */
   regionPanel: ReactNode
+  /** The "Région" tab is a mode: see App.tsx (region mode). */
+  onEnterRegionMode: () => void
+  onExitRegionMode: () => void
 }) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<FilterMode>('all')
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [highlightIds, setHighlightIds] = useState<Set<number>>(new Set())
+  // Opening the "Région" tab enters the region mode, leaving it (another
+  // tab, or farm mode) exits and restores the map.
+  const inRegionTab = mode === 'region' && team.length === 0 && weapons.length === 0
+  const regionModeRef = useRef({ onEnterRegionMode, onExitRegionMode })
+  regionModeRef.current = { onEnterRegionMode, onExitRegionMode }
+  useEffect(() => {
+    if (inRegionTab) regionModeRef.current.onEnterRegionMode()
+    else regionModeRef.current.onExitRegionMode()
+  }, [inRegionTab])
   const [compact, setCompact] = usePersistentState('calcCompact', false)
   const toggleCompact = (): void => setCompact((v) => !v)
   // Which team member's calculator is open; null = "Tous" (summed list).

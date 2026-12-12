@@ -493,10 +493,11 @@ export default function App() {
     routeTour.stop()
     const snapshot = regionSnapshot.current
     regionSnapshot.current = null
-    if (!snapshot) return
+    // Left for farm mode: its spots are already on the map, keep them.
+    if (!snapshot || farming) return
     setVisibleLabelIds(snapshot.visible)
     if (snapshot.mapId !== currentMapId) handleSelectMap(snapshot.mapId)
-  }, [regionMode, currentMapId, routeTour.stop, handleSelectMap, setVisibleLabelIds])
+  }, [regionMode, farming, currentMapId, routeTour.stop, handleSelectMap, setVisibleLabelIds])
 
   // In region mode only the region's own points are drawn.
   const regionFiltered = regionMode && !!data && !!regionArea && regionArea.map_id === data.mapInfo.id
@@ -747,6 +748,8 @@ export default function App() {
               onStartRoute={handleStartRegionRoute}
             />
           }
+          onEnterRegionMode={enterRegionMode}
+          onExitRegionMode={exitRegionMode}
         />
       )}
 
