@@ -48,3 +48,14 @@ pub async fn install_update(app: AppHandle, pending: State<'_, PendingUpdate>) -
         .map_err(|e| e.to_string())?;
     app.restart();
 }
+
+/// What's new in the running version: the notes of its GitHub release (the
+/// tag's message, see release.yml), shown once after an update.
+/// `{ version, notes }`, notes null when the release has none.
+#[tauri::command]
+pub async fn get_release_notes(app: AppHandle) -> Result<Value, String> {
+    let version = app.package_info().version.to_string();
+    let url = format!("https://api.github.com/repos/KinakoFP/genshin_map/releases/tags/v{version}");
+    let release: Value = crate::characters::get_json(&url).await?;
+    Ok(json!({ "version": version, "notes": release["body"].as_str() }))
+}
