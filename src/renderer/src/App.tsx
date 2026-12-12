@@ -808,6 +808,13 @@ export default function App() {
         />
       )}
 
+      {regionMode && regionArea && !minimap && (
+        <div className="region-badge" role="status">
+          <span className="eyebrow">Mode région</span>
+          <span className="region-badge__name">{regionArea.name}</span>
+        </div>
+      )}
+
       <div className="right-stack">
         {data && farming && (
           <CharacterMaterialsPanel
