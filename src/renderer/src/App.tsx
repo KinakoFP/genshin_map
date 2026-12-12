@@ -24,10 +24,16 @@ import { characterTotalCost, farmRouteFor, type FarmRoute } from './lib/farmRout
 import { mergeCosts } from './lib/characterCost'
 import type { FlyTarget } from './components/FlyToController'
 import { areaToBounds, getEffectiveOrigin, pointsToBounds, type LatLngPair } from './lib/coordTransform'
-import { getAncestorIds, getTeamFarmLabels } from './lib/characterMatch'
+import {
+  getAncestorIds,
+  getFarmTargetLabels,
+  getStandaloneWeaponLabelIds,
+  getTeamFarmLabels
+} from './lib/characterMatch'
 import { splitWorldBosses } from './lib/labelTreeTransform'
 import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
 import type { CharacterEntry } from './data/charactersData'
+import type { WeaponEntry } from '../../shared/characterTypes'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../shared/mapTypes'
 
 const EMPTY_POINTS: MapPoint[] = []
@@ -64,6 +70,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [teamNames, characterDataVersion]
   )
+  // Weapons farmed on their own ("Farmer pour une arme"), by name.
+  const [weaponNames, setWeaponNames] = usePersistentState<string[]>('weapons', [])
+  /** Farm mode: characters and/or standalone weapons selected. */
+  const farming = team.length > 0 || weaponNames.length > 0
   const [expandRequest, setExpandRequest] = useState<{ ids: number[] } | null>(null)
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null)
   const [contentBounds, setContentBounds] = useState<[LatLngPair, LatLngPair] | null>(null)
@@ -210,9 +220,8 @@ export default function App() {
    * first one if it has points on the map being viewed — farm spots can sit
    * on any map, so nothing forces a jump back to Teyvat.
    */
-  const showFarmLabels = useCallback(
-    (characters: CharacterEntry[], replace: boolean) => {
-      const farmIds = getTeamFarmLabels(characters, displayLabelTree).map((r) => r.id)
+  const showLabels = useCallback(
+    (farmIds: number[], replace: boolean) => {
       setVisibleLabelIds((prev) => {
         const next = replace ? new Set<number>() : new Set(prev)
         farmIds.forEach((id) => next.add(id))
@@ -227,6 +236,14 @@ export default function App() {
       }
     },
     [displayLabelTree, data, setVisibleLabelIds]
+  )
+  const showFarmLabels = useCallback(
+    (characters: CharacterEntry[], replace: boolean) =>
+      showLabels(
+        getTeamFarmLabels(characters, displayLabelTree).map((r) => r.id),
+        replace
+      ),
+    [displayLabelTree, showLabels]
   )
 
   // Picking a region that lives on a
@@ -467,24 +484,50 @@ export default function App() {
           drop.forEach((r) => next.delete(r.id))
           return next
         })
-        if (rest.length === 0) {
+        if (rest.length === 0 && weaponNames.length === 0) {
           setExpandRequest(null)
           routeTour.stop()
         }
         return
       }
       setTeamNames([...teamNames, character.name])
-      showFarmLabels([character], teamNames.length === 0)
+      showFarmLabels([character], !farming)
     },
-    [teamNames, team, displayLabelTree, showFarmLabels, routeTour.stop, setTeamNames, setVisibleLabelIds]
+    [teamNames, team, farming, weaponNames, displayLabelTree, showFarmLabels, routeTour.stop, setTeamNames, setVisibleLabelIds]
+  )
+
+  /** Starts farming for a weapon on its own (showing its enemies), or stops. */
+  const handleToggleWeapon = useCallback(
+    (weapon: WeaponEntry) => {
+      const ids = getStandaloneWeaponLabelIds(weapon.name, displayLabelTree)
+      if (weaponNames.includes(weapon.name)) {
+        const rest = weaponNames.filter((n) => n !== weapon.name)
+        setWeaponNames(rest)
+        const keep = new Set(getFarmTargetLabels(team, rest, displayLabelTree).map((r) => r.id))
+        setVisibleLabelIds((prev) => {
+          const next = new Set(prev)
+          ids.filter((id) => !keep.has(id)).forEach((id) => next.delete(id))
+          return next
+        })
+        if (rest.length === 0 && team.length === 0) {
+          setExpandRequest(null)
+          routeTour.stop()
+        }
+        return
+      }
+      setWeaponNames([...weaponNames, weapon.name])
+      showLabels(ids, !farming)
+    },
+    [weaponNames, team, farming, displayLabelTree, showLabels, routeTour.stop, setWeaponNames, setVisibleLabelIds]
   )
 
   const handleClearTeam = useCallback(() => {
     setTeamNames([])
+    setWeaponNames([])
     setVisibleLabelIds(new Set())
     setExpandRequest(null)
     routeTour.stop()
-  }, [routeTour.stop, setTeamNames, setVisibleLabelIds])
+  }, [routeTour.stop, setTeamNames, setWeaponNames, setVisibleLabelIds])
 
   const handleOpenTileFolder = useCallback(() => {
     window.api.openTileOverridesDir(currentMapId)
@@ -647,7 +690,7 @@ export default function App() {
         {data && team.length > 0 && (
           <CharacterMaterialsPanel
             characters={team}
-            weapons={[]}
+            weapons={weaponNames}
             labelTree={displayLabelTree}
             globalPointsByLabel={globalPointsByLabel}
             collected={collected}
