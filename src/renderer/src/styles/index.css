@@ -3167,3 +3167,27 @@ select option {
 .farm-triggers > * + * .char-row {
   padding-left: 12px;
 }
+
+/* Region mode: which region the map is limited to. */
+.region-badge {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--gutter) + 4px);
+  left: calc((var(--left-edge) + 100% - var(--gutter) - var(--rail-w)) / 2);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  pointer-events: none;
+  animation: float-in 0.25s var(--ease-out);
+}
+.region-badge__name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1;
+}
