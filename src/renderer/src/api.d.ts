@@ -1,4 +1,4 @@
-import type { MapDataPayload, PointInfo } from '../../shared/mapTypes'
+import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes'
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 
@@ -9,6 +9,8 @@ export interface Api {
   /** Community build sheet (talent priorities), raw CSV per element: see lib/talentPriority.ts. */
   getTalentSheets: (forceRefresh?: boolean) => Promise<TalentSheetsPayload>
   getPointInfo: (pointId: number, lang: string, mapId?: number) => Promise<PointInfo>
+  /** The official map's announcements, newest first. */
+  getMapNotices: (lang: string) => Promise<MapNotice[]>
   setMinimapMode: (enabled: boolean) => void
   onMinimapChange: (callback: (enabled: boolean) => void) => () => void
   /** Alt+M (a global shortcut) while full size. */

@@ -24,6 +24,7 @@ export function installTauriApi(): void {
     getCharacterData: (forceRefresh = false) => call('get_character_data', { forceRefresh }),
     getTalentSheets: (forceRefresh = false) => call('get_talent_sheets', { forceRefresh }),
     getPointInfo: (pointId, lang, mapId) => call('get_point_info', { pointId, lang, mapId }),
+    getMapNotices: (lang) => call('get_map_notices', { lang }),
     setMinimapMode: (enabled) => void call('set_minimap_mode', { enabled }),
     onMinimapChange: (callback) => {
       const unlisten = tauri.event.listen('minimap-change', (e) => callback(e.payload as boolean))

@@ -123,3 +123,12 @@ export interface PointInfo {
   author: string
   contributors: string[]
 }
+
+/** An announcement of the official map (HoYoLAB), shown once when new. */
+export interface MapNotice {
+  id: number
+  /** HTML, as written on HoYoLAB. */
+  content: string
+  /** Seconds since the epoch. */
+  updateTime: number
+}
