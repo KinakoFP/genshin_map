@@ -96,6 +96,7 @@ function PrefarmRow({ character, onOpen }: { character: UpcomingCharacter; onOpe
             {available.length} matériau{available.length > 1 ? 'x' : ''}
           </span>
         </span>
+        <SignatureIcon character={character} size="sm" />
         <span className="prefarm-row__chevron" aria-hidden="true">
           ›
         </span>
@@ -139,6 +140,23 @@ function MissingList({ items }: { items: CostEntry[] }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+/** The signature weapon's picture (5★ frame), or nothing if it has none or fails to load. */
+function SignatureIcon({ character, size }: { character: UpcomingCharacter; size: 'sm' | 'lg' }) {
+  const [failed, setFailed] = useState(false)
+  const icon = character.weapon?.icon
+  if (!icon || failed) return null
+  return (
+    <img
+      className={`prefarm-weapon prefarm-weapon--${size}`}
+      src={icon}
+      alt=""
+      title={character.weapon?.name}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
   )
 }
 
@@ -202,7 +220,13 @@ function PrefarmDetail({
 
       {character.weapon && weapon.some((m) => m.available) && (
         <>
-          <span className="prefarm-detail__section">Arme · {character.weapon.name}</span>
+          <span className="prefarm-detail__section prefarm-detail__section--weapon">
+            <SignatureIcon character={character} size="lg" />
+            <span>
+              <span className="prefarm-detail__kicker">Arme signature</span>
+              {character.weapon.name}
+            </span>
+          </span>
           <MaterialGroups materials={weapon} farm={context} />
         </>
       )}

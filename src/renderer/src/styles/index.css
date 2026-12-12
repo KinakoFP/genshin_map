@@ -3350,6 +3350,37 @@ select option {
 .prefarm-missing {
   opacity: 0.5;
 }
+/* Signature weapon picture: 5★ frame, like the weapon panel's icons. */
+.prefarm-weapon {
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--rarity-5) 22%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rarity-5) 70%, transparent);
+}
+.prefarm-weapon--sm {
+  width: 34px;
+  height: 34px;
+}
+.prefarm-weapon--lg {
+  width: 52px;
+  height: 52px;
+}
+.prefarm-detail__section--weapon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.prefarm-detail__section--weapon > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.prefarm-detail__kicker {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
 
 /* Mora coin next to every Mora amount. */
 .mora-icon {

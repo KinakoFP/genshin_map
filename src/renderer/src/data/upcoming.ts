@@ -43,7 +43,12 @@ export interface UpcomingCharacter {
    * Signature weapon, if announced: its materials need a count (level 1 →
    * 90 quantities differ per weapon rarity).
    */
-  weapon?: { name: string; materials: { id: number; count: number }[] }
+  weapon?: {
+    name: string
+    /** Picture, same rules as the portrait ('/upcoming/<file>.png' or a URL). */
+    icon?: string
+    materials: { id: number; count: number }[]
+  }
 }
 
 export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
@@ -73,6 +78,7 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
     ],
     weapon: {
       name: 'Silverdawn',
+      icon: '/upcoming/silverdawn.png',
       materials: [
         { id: 114093, count: 5 }, // The Frost Emperor's… (Scars of Cursed Obsession)
         { id: 114094, count: 14 },
@@ -113,6 +119,7 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
     ],
     weapon: {
       name: 'Torrents of Spring',
+      icon: '/upcoming/torrents-of-spring.png',
       materials: [
         { id: 114085, count: 5 }, // … of the Pale Star Army (Scars of Cursed Obsession)
         { id: 114086, count: 14 },
