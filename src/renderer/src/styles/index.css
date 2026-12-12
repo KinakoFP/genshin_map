@@ -3065,3 +3065,76 @@ select option {
 .weapon-panel__add.is-open {
   color: var(--accent-ink);
 }
+
+/* ---------- Prefarm tab ---------- */
+
+.prefarm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prefarm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.prefarm-card:first-child {
+  border-top: 0;
+  padding-top: 8px;
+}
+.prefarm-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.prefarm-card__avatar {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+}
+.prefarm-card__title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.prefarm-card__name {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.05;
+}
+.prefarm-card__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.prefarm-card__release {
+  font-size: 11.5px;
+  color: var(--element-color);
+}
+.prefarm-card__tiles {
+  padding: 0;
+}
+.prefarm-tile--new {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+.prefarm-card__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+.prefarm-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
