@@ -6,7 +6,7 @@ import { useRouteTour } from './hooks/useRouteTour'
 import { CHARACTERS, refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
 import { refreshTalentGuides, useTalentGuidesVersion } from './data/talentPriorityStore'
 import { useAllMapsData } from './hooks/useAllMapsData'
-import { numberSetCodec, readPersisted, usePersistentState } from './hooks/usePersistentState'
+import { numberSetCodec, readPersisted, usePersistentState, writePersisted } from './hooks/usePersistentState'
 import { MapView } from './components/MapView'
 import { CategorySidebar } from './components/CategorySidebar'
 import { StatusBar } from './components/StatusBar'
@@ -374,7 +374,22 @@ export default function App() {
   const [regionMode, setRegionMode] = useState(false)
   const [regionRoots, setRegionRoots] = usePersistentState<number[]>('regionModeRoots', DEFAULT_REGION_ROOTS)
   const [regionAreaId, setRegionAreaId] = usePersistentState<number | null>('regionFarmArea', null)
+  // What to restore on leaving; also saved to disk, so closing the app in
+  // region mode doesn't lose it (restored at the next launch, see below).
   const regionSnapshot = useRef<{ visible: Set<number>; mapId: number } | null>(null)
+  const saveRegionSnapshot = (snap: { visible: Set<number>; mapId: number } | null): void => {
+    regionSnapshot.current = snap
+    writePersisted('regionSnapshot', snap ? { visible: [...snap.visible], mapId: snap.mapId } : null)
+  }
+  // Closed in region mode last time: put back what was shown before it.
+  useEffect(() => {
+    const saved = readPersisted<{ visible: number[]; mapId: number } | null>('regionSnapshot')
+    if (!saved) return
+    setVisibleLabelIds(new Set(saved.visible))
+    setCurrentMapId(saved.mapId)
+    writePersisted('regionSnapshot', null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const regionArea =
     allAreas.find((a) => a.id === regionAreaId) ?? allAreas.find((a) => a.map_id === currentMapId) ?? allAreas[0] ?? null
   const regionLeafIds = useMemo(() => {
@@ -480,7 +495,7 @@ export default function App() {
 
   const enterRegionMode = useCallback(() => {
     if (!regionMode) {
-      regionSnapshot.current = { visible: visibleLabelIds, mapId: currentMapId }
+      saveRegionSnapshot({ visible: visibleLabelIds, mapId: currentMapId })
       setRegionMode(true)
     }
     if (regionArea) focusRegion(regionArea)
@@ -492,7 +507,7 @@ export default function App() {
     setRegionMode(false)
     routeTour.stop()
     const snapshot = regionSnapshot.current
-    regionSnapshot.current = null
+    saveRegionSnapshot(null)
     // Left for farm mode: its spots are already on the map, keep them.
     if (!snapshot || farming) return
     setVisibleLabelIds(snapshot.visible)
