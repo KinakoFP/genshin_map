@@ -32,6 +32,7 @@ import {
 } from './lib/characterMatch'
 import { splitWorldBosses } from './lib/labelTreeTransform'
 import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
+import { DEFAULT_REGION_ROOTS } from './lib/regionZones'
 import type { CharacterEntry } from './data/charactersData'
 import type { WeaponEntry } from '../../shared/characterTypes'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../shared/mapTypes'
@@ -128,6 +129,11 @@ export default function App() {
     [contrast]
   )
   const availableAreas = data?.areas ?? []
+  // Every nation and sub-map region seen so far: Teyvat's list holds them all,
+  // a sub-map's only its own, so the region picker keeps the longest one.
+  const allAreasRef = useRef<AreaLabel[]>([])
+  if (availableAreas.length > allAreasRef.current.length) allAreasRef.current = availableAreas
+  const allAreas = allAreasRef.current
   // HoYoLAB's own tree lumps world bosses in with common enemies under
   // "Ennemis" — this splits them into their own category client-side only.
   // Everything that reads the label tree (sidebar, character farm-list
@@ -361,6 +367,26 @@ export default function App() {
     [routeTour.start, setVisibleLabelIds]
   )
 
+  // ---- Region mode (sidebar "Région" tab) ----
+  // Entering it hides everything, shows the chosen root categories (chests and
+  // challenges by default) in one region only, and flies there; leaving it
+  // puts back what was shown before, on the map it was shown on.
+  const [regionMode, setRegionMode] = useState(false)
+  const [regionRoots, setRegionRoots] = usePersistentState<number[]>('regionModeRoots', DEFAULT_REGION_ROOTS)
+  const [regionAreaId, setRegionAreaId] = usePersistentState<number | null>('regionFarmArea', null)
+  const regionSnapshot = useRef<{ visible: Set<number>; mapId: number } | null>(null)
+  const regionArea =
+    allAreas.find((a) => a.id === regionAreaId) ?? allAreas.find((a) => a.map_id === currentMapId) ?? allAreas[0] ?? null
+  const regionLeafIds = useMemo(() => {
+    const ids: number[] = []
+    const leaves = (n: MapLabelNode): void => {
+      if (n.children.length === 0) ids.push(n.id)
+      else n.children.forEach(leaves)
+    }
+    displayLabelTree.filter((r) => regionRoots.includes(r.id)).forEach(leaves)
+    return ids
+  }, [displayLabelTree, regionRoots])
+
   const handleLocateZone = useCallback(
     (zone: MapZone) => {
       if (data) setFlyTarget({ bounds: areaToBounds(zone, getEffectiveOrigin(data.mapInfo)) })
@@ -440,6 +466,43 @@ export default function App() {
     },
     [currentMapId, routeTour.stop, setCurrentMapId]
   )
+
+  /** Region mode: shows the region's chests and challenges alone and flies there. */
+  const focusRegion = useCallback(
+    (area: AreaLabel) => {
+      setRegionAreaId(area.id)
+      routeTour.stop()
+      setVisibleLabelIds(new Set(regionLeafIds))
+      handleSelectRegion(area)
+    },
+    [regionLeafIds, routeTour.stop, handleSelectRegion, setRegionAreaId, setVisibleLabelIds]
+  )
+
+  const enterRegionMode = useCallback(() => {
+    if (!regionMode) {
+      regionSnapshot.current = { visible: visibleLabelIds, mapId: currentMapId }
+      setRegionMode(true)
+    }
+    if (regionArea) focusRegion(regionArea)
+  }, [regionMode, visibleLabelIds, currentMapId, regionArea, focusRegion])
+
+  /** Back to what was shown before the region mode, on its map. */
+  const exitRegionMode = useCallback(() => {
+    if (!regionMode) return
+    setRegionMode(false)
+    routeTour.stop()
+    const snapshot = regionSnapshot.current
+    regionSnapshot.current = null
+    if (!snapshot) return
+    setVisibleLabelIds(snapshot.visible)
+    if (snapshot.mapId !== currentMapId) handleSelectMap(snapshot.mapId)
+  }, [regionMode, currentMapId, routeTour.stop, handleSelectMap, setVisibleLabelIds])
+
+  // Toggling a resource chip in region mode updates the map at once.
+  useEffect(() => {
+    if (regionMode) setVisibleLabelIds(new Set(regionLeafIds))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [regionLeafIds])
 
   const handleReturnToTeyvat = useCallback(() => handleSelectMap(TEYVAT_MAP_ID), [handleSelectMap])
 
