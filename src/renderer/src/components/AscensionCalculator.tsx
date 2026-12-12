@@ -20,6 +20,7 @@ import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { farmRouteFor, teamFullCost } from '../lib/farmRoute'
+import { standaloneWeaponsCost, teamWeaponCost, useWeaponPlansVersion } from '../lib/weaponCost'
 import { talentGuideFor, talentMultiplier, useTalentGuidesVersion, type TalentMode } from '../data/talentPriorityStore'
 import { TALENT_LABEL, pickBuild, type TalentGuide } from '../lib/talentPriority'
 
@@ -657,6 +658,7 @@ export function CompactToggle({ compact, onToggle }: { compact: boolean; onToggl
  */
 export function TeamCalculator({
   characters,
+  weapons,
   labelTree,
   collected,
   globalPointsByLabel,
@@ -666,6 +668,8 @@ export function TeamCalculator({
   onToggleCompact
 }: {
   characters: CharacterEntry[]
+  /** Weapons farmed on their own; the members' own weapons count too. */
+  weapons: string[]
   labelTree: MapLabelNode[]
   collected: Set<number>
   globalPointsByLabel: Map<number, GlobalPoint[]>
@@ -676,16 +680,20 @@ export function TeamCalculator({
 }) {
   const dataVersion = useCharacterDataVersion()
   const guidesVersion = useTalentGuidesVersion()
-  const names = characters.map((c) => c.name).join('|')
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const total = useMemo(() => teamFullCost(characters), [names, dataVersion, guidesVersion])
+  const plansVersion = useWeaponPlansVersion()
+  const names = [...characters.map((c) => c.name), ...weapons].join('|')
+  const total = useMemo(
+    () => mergeCosts(teamFullCost(characters), teamWeaponCost(characters), standaloneWeaponsCost(weapons)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [names, dataVersion, guidesVersion, plansVersion]
+  )
   const links = useFarmLinks(total, labelTree, globalPointsByLabel, collected)
   const farm: FarmContext = { links, routeLabelIds, onStart: onStartFarmRoute }
   return (
     <div className="calc">
       <div className="text-tabs" role="tablist" aria-label="Coûts affichés">
         <button role="tab" aria-selected className="text-tab is-active">
-          Total de l’équipe
+          {characters.length === 0 ? 'Total des armes' : 'Total, armes comprises'}
         </button>
         <CompactToggle compact={compact} onToggle={onToggleCompact} />
       </div>

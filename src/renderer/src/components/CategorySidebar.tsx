@@ -466,6 +466,7 @@ export function CategorySidebar({
         ) : (
           <TeamCalculator
             characters={team}
+            weapons={weapons}
             labelTree={labelTree}
             collected={collected}
             globalPointsByLabel={globalPointsByLabel}
