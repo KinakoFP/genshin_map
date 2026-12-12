@@ -3042,3 +3042,26 @@ select option {
   font-size: 20px;
   color: var(--text-secondary);
 }
+.weapon-card__remove {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.weapon-panel__foot {
+  flex-shrink: 0;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--line);
+}
+.weapon-panel__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.weapon-panel__add:hover,
+.weapon-panel__add.is-open {
+  color: var(--accent-ink);
+}
