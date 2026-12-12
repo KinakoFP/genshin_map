@@ -173,7 +173,7 @@ export function RegionFarmPanel({
       )}
 
       <div className="region-farm__roots" role="group" aria-label="Ressources comptées">
-        {rootTallies.map(({ node }) => {
+        {rootTallies.map(({ node, count }) => {
           const on = roots.includes(node.id)
           return (
             <button
@@ -181,8 +181,10 @@ export function RegionFarmPanel({
               className={`region-chip${on ? ' is-on' : ''}`}
               aria-pressed={on}
               onClick={() => toggleRoot(node.id)}
+              title={`${count.toLocaleString('fr-FR')} points dans la région`}
             >
               {node.name}
+              <span className="region-chip__count">{count.toLocaleString('fr-FR')}</span>
             </button>
           )
         })}
