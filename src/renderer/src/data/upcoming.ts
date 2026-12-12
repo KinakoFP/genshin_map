@@ -66,5 +66,30 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
       104367,
       104319 // Couronne de sagesse
     ]
+  },
+  // Version 7.3. Ascension boss drop: from the new Chimeric Shellspinner
+  // boss, not known yet.
+  {
+    name: 'Danica',
+    icon: '/upcoming/danica.png',
+    element: 'Électro',
+    rarity: 5,
+    weaponType: 'Épée à deux mains',
+    release: '2026-12-16',
+    materials: [
+      104141, // Éclat d'améthyste vajrada
+      104142,
+      104143,
+      104144,
+      101276, // Floc-d'herbe
+      112146, // Paillette éthérée…
+      112147,
+      112148,
+      113088, // Branche flétrie et tordue (Il Dottore)
+      104371, // Enseignements de la Gloire…
+      104372,
+      104373,
+      104319 // Couronne de sagesse
+    ]
   }
 ]
