@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
-import { getTeamFarmLabels } from '../lib/characterMatch'
+import { getFarmTargetLabels } from '../lib/characterMatch'
 import { useWeaponPlansVersion } from '../lib/weaponCost'
 import { elementColor as getElementColor } from '../lib/elements'
 import { getTalentBookDayLabels } from '../lib/domainToday'
@@ -20,6 +20,7 @@ function findNodeById(nodes: MapLabelNode[], id: number): MapLabelNode | null {
 
 export function CharacterMaterialsPanel({
   characters,
+  weapons,
   labelTree,
   globalPointsByLabel,
   collected,
@@ -32,6 +33,8 @@ export function CharacterMaterialsPanel({
 }: {
   /** The whole team: rows are the union of their farm spots. */
   characters: CharacterEntry[]
+  /** Weapons farmed on their own ("Farmer pour une arme"). */
+  weapons: string[]
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map — see hooks/useAllMapsData.ts. */
   globalPointsByLabel: Map<number, GlobalPoint[]>
@@ -43,11 +46,11 @@ export function CharacterMaterialsPanel({
   routeLabelId: number | null
   onToggleRoute: (labelId: number) => void
 }) {
-  const single = characters.length === 1 ? characters[0] : null
+  const single = characters.length === 1 && weapons.length === 0 ? characters[0] : null
   const elementColor = single ? getElementColor(single.element) : 'var(--accent)'
-  type Row = { node: MapLabelNode; total: number; done: number; for: CharacterEntry[] }
+  type Row = { node: MapLabelNode; total: number; done: number; for: string[] }
   useWeaponPlansVersion() // weapon enemies follow the weapon panel
-  const rows = getTeamFarmLabels(characters, labelTree)
+  const rows = getFarmTargetLabels(characters, weapons, labelTree)
     .map(({ id, for: who }): Row | null => {
       const node = findNodeById(labelTree, id)
       if (!node) return null
@@ -65,13 +68,9 @@ export function CharacterMaterialsPanel({
   }
 
   const days = single ? getTalentBookDayLabels(single.name) : []
+  const targets = [...characters.map((c) => c.name), ...weapons]
   const teamLabel =
-    characters.length <= 3
-      ? characters.map((c) => c.name).join(', ')
-      : `${characters
-          .slice(0, 2)
-          .map((c) => c.name)
-          .join(', ')} et ${characters.length - 2} autres`
+    targets.length <= 3 ? targets.join(', ') : `${targets.slice(0, 2).join(', ')} et ${targets.length - 2} autres`
   const allShown = rows.length > 0 && rows.every((r) => visibleLabelIds.has(r.node.id))
   const toggleAll = (): void => {
     const next = new Set(visibleLabelIds)
@@ -85,7 +84,7 @@ export function CharacterMaterialsPanel({
   return (
     <section
       className="farm-panel"
-      aria-label={`Où farmer pour ${characters.map((c) => c.name).join(', ')}`}
+      aria-label={`Où farmer pour ${targets.join(', ')}`}
       style={{ '--element-color': elementColor } as CSSProperties}
     >
       <div className="farm-panel__head">
@@ -97,7 +96,7 @@ export function CharacterMaterialsPanel({
 
       {rows.length === 0 ? (
         <p className="empty-note">
-          Aucune ressource cartographiée pour {single ? 'ce personnage' : 'ces personnages'}.
+          Aucune ressource cartographiée pour {single ? 'ce personnage' : 'cette sélection'}.
         </p>
       ) : (
         <ol className="farm-panel__list">
@@ -119,7 +118,7 @@ export function CharacterMaterialsPanel({
                   </button>
                   <span className={`farm-row__count${complete ? ' is-complete' : ''}`}>
                     {done} / {total} ramassés
-                    {!single && <span className="farm-row__who"> · {who.map((c) => c.name).join(', ')}</span>}
+                    {!single && <span className="farm-row__who"> · {who.join(', ')}</span>}
                   </span>
                 </span>
                 <button
