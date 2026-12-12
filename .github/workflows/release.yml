@@ -93,7 +93,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Carnet de Teyvat ${{ steps.meta.outputs.version }}'
+          releaseName: 'Astrolabe ${{ steps.meta.outputs.version }}'
           releaseBody: ${{ steps.meta.outputs.notes }}
           # Published straight away: the app reads /releases/latest, which
           # ignores drafts and pre-releases.
