@@ -17,7 +17,7 @@ Les données viennent de la carte officielle HoYoLAB (points, catégories, sous-
 - **Personnages** : choisissez un ou plusieurs personnages, réglez leurs niveaux (personnage et aptitudes), et le carnet calcule tout ce qu'il faut : gemmes, spécialités, matériaux communs, boss, livres, EXP et Mora. Vue cumulée pour toute l'équipe, ou affichage réduit en tuiles.
 - **Où farmer** : les lieux de farm de l'équipe s'affichent sur la carte, avec ce qui reste à ramasser.
 - **Itinéraires** : un trajet optimisé à travers les points d'un matériau (ou spécialités + boss de toute l'équipe), groupe par groupe, qui s'arrête quand la quantité nécessaire est atteinte.
-- **Farm de région** : tout ce qu'il reste à récupérer dans une nation (oculus, coffres, minerais), zone par zone.
+- **Mode région** : choisissez une région de Teyvat ou d'une sous-carte (Lune de givre, Enkanomiya…) ; la carte n'affiche plus que ses coffres et épreuves, vous y emmène et propose un itinéraire à travers tout ce qui reste, zone par zone. En quittant le mode, l'affichage d'avant revient.
 - **Armes** : l'arme signature est proposée pour chaque personnage choisi ; on peut aussi farmer une arme seule (« Farmer pour une arme », filtrée par type et rareté). Matériaux d'élévation, ennemis à farmer et jours des domaines.
 - **Préfarm** : les personnages à venir et ceux de leurs matériaux qu'on peut déjà farmer avant leur sortie.
 - **Domaines du jour** : les personnages dont les livres d'aptitude se farment aujourd'hui.
