@@ -3142,3 +3142,13 @@ select option {
   width: 100%;
   margin: 2px 0 4px;
 }
+.char-row__eyebrow {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.farm-triggers .char-row__caret {
+  flex-shrink: 0;
+}
