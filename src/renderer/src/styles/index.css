@@ -3241,3 +3241,20 @@ select option {
   text-transform: uppercase;
   color: var(--text-tertiary);
 }
+.notice-dialog__list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 7px;
+}
+.notice-dialog__list li::marker {
+  color: var(--accent-ink);
+}
+.notice-dialog__list strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.notice-dialog__section {
+  display: block;
+  margin: 18px 0 2px;
+}
