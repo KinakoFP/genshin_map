@@ -498,6 +498,16 @@ export default function App() {
     if (snapshot.mapId !== currentMapId) handleSelectMap(snapshot.mapId)
   }, [regionMode, currentMapId, routeTour.stop, handleSelectMap, setVisibleLabelIds])
 
+  // In region mode only the region's own points are drawn.
+  const regionFiltered = regionMode && !!data && !!regionArea && regionArea.map_id === data.mapInfo.id
+  const mapViewData = useMemo(
+    () =>
+      data && regionFiltered && regionArea
+        ? { ...data, points: data.points.filter((p) => p.area_id === regionArea.id) }
+        : data,
+    [data, regionFiltered, regionArea]
+  )
+
   // Toggling a resource chip in region mode updates the map at once.
   useEffect(() => {
     if (regionMode) setVisibleLabelIds(new Set(regionLeafIds))
@@ -676,7 +686,7 @@ export default function App() {
         {data && (
           <MapView
             key={data.mapInfo.id}
-            mapData={data}
+            mapData={mapViewData ?? data}
             visibleLabelIds={visibleLabelIds}
             collected={collected}
             onToggleCollected={toggle}
