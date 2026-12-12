@@ -315,7 +315,7 @@ export function WeaponPanel({
           {expanded && <span className="farm-panel__sub">Matériaux d’élévation</span>}
         </div>
         <button
-          className="ghost-btn ghost-btn--sm weapon-panel__toggle"
+          className="link-btn weapon-panel__toggle"
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
           title={expanded ? 'Réduire pour voir la carte' : 'Afficher les matériaux'}

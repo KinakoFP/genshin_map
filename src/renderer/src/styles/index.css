@@ -1129,20 +1129,24 @@ select option {
   flex-shrink: 0;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  padding: 14px 22px 18px;
+  align-items: center;
+  padding: 12px 22px 16px;
   border-top: 1px solid var(--line);
 }
 .calc-mora__label {
-  font-size: 12.5px;
-  color: var(--text-tertiary);
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .calc-mora__count {
   font-family: var(--font-serif);
-  font-size: 26px;
-  line-height: 1;
-  color: var(--accent-ink);
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /* ---------- Right column ---------- */
@@ -2816,8 +2820,15 @@ select option {
   min-width: 0;
 }
 .weapon-panel__toggle {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   gap: 6px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.weapon-panel--compact .weapon-panel__toggle {
+  margin-top: 0;
 }
 /* Compact: just who carries what, so the map stays visible beside it. */
 .weapon-panel--compact .weapon-panel__head {

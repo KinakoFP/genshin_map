@@ -1,3 +1,4 @@
+import { MoraIcon } from './MoraIcon'
 import { useMemo, useState, type CSSProperties } from 'react'
 import type { CharacterEntry } from '../data/charactersData'
 import { CHARACTER_COSTS, useCharacterDataVersion } from '../data/characterStore'
@@ -199,7 +200,10 @@ function MoraRow({ item }: { item: CostEntry | null }) {
   if (!item) return null
   return (
     <div className="calc-mora">
-      <span className="calc-mora__label">Mora</span>
+      <span className="calc-mora__label">
+        <MoraIcon />
+        Mora
+      </span>
       <span className="calc-mora__count">{item.count.toLocaleString('fr-FR')}</span>
     </div>
   )
