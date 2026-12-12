@@ -2804,9 +2804,38 @@ select option {
 .weapon-panel__head {
   flex-shrink: 0;
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 18px 8px;
+}
+.weapon-panel__titles {
+  display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 18px 18px 8px;
+  min-width: 0;
+}
+.weapon-panel__toggle {
+  flex-shrink: 0;
+  gap: 6px;
+}
+/* Compact: just who carries what, so the map stays visible beside it. */
+.weapon-panel--compact .weapon-panel__head {
+  align-items: center;
+  padding: 12px 14px 6px;
+}
+.weapon-panel--compact .weapon-panel__list {
+  padding: 0 14px 6px;
+}
+.weapon-panel--compact .weapon-panel__foot {
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
+.weapon-card__summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 .weapon-panel__list {
   flex: 1;
@@ -3304,4 +3333,13 @@ select option {
 }
 .prefarm-missing {
   opacity: 0.5;
+}
+
+/* Mora coin next to every Mora amount. */
+.mora-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  object-fit: contain;
+  color: #d9b45a;
 }

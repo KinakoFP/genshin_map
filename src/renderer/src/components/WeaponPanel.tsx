@@ -23,6 +23,7 @@ import { WeaponPicker } from './WeaponPicker'
 import { weaponTypeShort } from '../lib/weaponTypes'
 import type { WeaponEntry } from '../../../shared/characterTypes'
 import { CostTile, useFarmLinks, type FarmContext } from './AscensionCalculator'
+import { usePersistentState } from '../hooks/usePersistentState'
 
 interface FarmProps {
   labelTree: MapLabelNode[]
@@ -62,11 +63,14 @@ function WeaponIcon({ icon, name, rarity }: { icon: string | null | undefined; n
 function WeaponCost({
   plan,
   onRange,
-  farm
+  farm,
+  expanded
 }: {
   plan: WeaponPlan
   onRange: (from: number, to: number) => void
   farm: FarmProps
+  /** Collapsed: one summary line instead of the range and the tiles. */
+  expanded: boolean
 }) {
   const weapon = findWeapon(plan.weapon)
   const max = weaponMaxLevel(weapon)
@@ -77,6 +81,15 @@ function WeaponCost({
   const context: FarmContext = { links, routeLabelIds: farm.routeLabelIds, onStart: farm.onStartFarmRoute }
   const days = weapon ? getWeaponMaterialDays(weapon.name) : null
   const setRange = onRange // eslint-disable-line prefer-destructuring
+  if (!expanded) {
+    return (
+      <p className="weapon-card__summary">
+        Nv. {plan.from} → {plan.to}
+        {items.length > 0 ? ` · ${items.length} matériaux` : ' · rien à farmer'}
+        {days?.today && ' · domaine ouvert'}
+      </p>
+    )
+  }
   return (
     <>
       <div className="weapon-card__range">
@@ -132,7 +145,15 @@ function WeaponCost({
  * until the user decides), the level range, and its ascension materials as
  * tiles — enemy drops start a route, domain materials show their days.
  */
-function WeaponCard({ character, farm }: { character: CharacterEntry; farm: FarmProps }) {
+function WeaponCard({
+  character,
+  farm,
+  expanded
+}: {
+  character: CharacterEntry
+  farm: FarmProps
+  expanded: boolean
+}) {
   useCharacterDataVersion()
   const signature = signatureWeapon(character)
   useWeaponPlansVersion()
@@ -211,7 +232,7 @@ function WeaponCard({ character, farm }: { character: CharacterEntry; farm: Farm
         </div>
       )}
 
-      {weapon && <WeaponCost plan={plan} onRange={setRange} farm={farm} />}
+      {weapon && <WeaponCost plan={plan} onRange={setRange} farm={farm} expanded={expanded} />}
     </li>
   )
 }
@@ -224,11 +245,13 @@ function WeaponCard({ character, farm }: { character: CharacterEntry; farm: Farm
 function StandaloneWeaponCard({
   name,
   onRemove,
-  farm
+  farm,
+  expanded
 }: {
   name: string
   onRemove: () => void
   farm: FarmProps
+  expanded: boolean
 }) {
   useCharacterDataVersion()
   useWeaponPlansVersion()
@@ -256,7 +279,12 @@ function StandaloneWeaponCard({
           </svg>
         </button>
       </div>
-      <WeaponCost plan={plan} onRange={(from, to) => saveStandalonePlan(name, from, to)} farm={farm} />
+      <WeaponCost
+        plan={plan}
+        onRange={(from, to) => saveStandalonePlan(name, from, to)}
+        farm={farm}
+        expanded={expanded}
+      />
     </li>
   )
 }
@@ -276,21 +304,44 @@ export function WeaponPanel({
   weapons: string[]
   onToggleWeapon: (weapon: WeaponEntry) => void
 } & FarmProps) {
+  // Compact by default: the panel sits over the map, and the weapon
+  // materials already count in the calculator's Total and "Où farmer".
+  const [expanded, setExpanded] = usePersistentState('weaponPanelExpanded', false)
   return (
-    <section className="weapon-panel" aria-label="Armes">
+    <section className={`weapon-panel${expanded ? '' : ' weapon-panel--compact'}`} aria-label="Armes">
       <div className="weapon-panel__head">
-        <h2 className="farm-panel__title">Armes</h2>
-        <span className="farm-panel__sub">Matériaux d’élévation</span>
+        <div className="weapon-panel__titles">
+          <h2 className="farm-panel__title">Armes</h2>
+          {expanded && <span className="farm-panel__sub">Matériaux d’élévation</span>}
+        </div>
+        <button
+          className="ghost-btn ghost-btn--sm weapon-panel__toggle"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          title={expanded ? 'Réduire pour voir la carte' : 'Afficher les matériaux'}
+        >
+          {expanded ? 'Réduire' : 'Matériaux'}
+          <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true">
+            <path
+              d={expanded ? 'M2 6.5 L5 3.5 L8 6.5' : 'M2 3.5 L5 6.5 L8 3.5'}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
       </div>
       <ul className="weapon-panel__list">
         {team.map((c) => (
-          <WeaponCard key={c.name} character={c} farm={farm} />
+          <WeaponCard key={c.name} character={c} farm={farm} expanded={expanded} />
         ))}
         {weapons.map((name) => (
           <StandaloneWeaponCard
             key={name}
             name={name}
             farm={farm}
+            expanded={expanded}
             onRemove={() => {
               const weapon = findWeapon(name)
               if (weapon) onToggleWeapon(weapon)
