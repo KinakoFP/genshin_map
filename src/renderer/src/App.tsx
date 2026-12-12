@@ -740,7 +740,13 @@ export default function App() {
               labelTree={displayLabelTree}
               points={routePoints}
               zones={data.zones ?? EMPTY_ZONES}
-              areas={availableAreas}
+              areas={allAreas}
+              area={regionArea}
+              onSelectArea={focusRegion}
+              roots={regionRoots}
+              onToggleRoot={(id) =>
+                setRegionRoots((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]))
+              }
               currentMapId={data.mapInfo.id}
               collected={collected}
               onLocateZone={handleLocateZone}
