@@ -18,6 +18,8 @@ export interface Api {
   /** The overlay takes the keyboard while a text field is used. */
   setKeyboardFocus: (enabled: boolean) => void
   checkUpdate: () => Promise<UpdateInfo | null>
+  /** The running version and its GitHub release notes. */
+  getReleaseNotes: () => Promise<{ version: string; notes: string | null }>
   installUpdate: () => Promise<void>
   onUpdateProgress: (callback: (p: UpdateProgress) => void) => () => void
   getCollected: () => Promise<number[]>
