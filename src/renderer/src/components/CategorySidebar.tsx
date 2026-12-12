@@ -567,6 +567,15 @@ export function CategorySidebar({
             >
               Préfarm
             </button>
+            {mode === 'region' && (
+              <button
+                className="link-btn text-tabs__end"
+                onClick={() => setMode('all')}
+                title="Quitter le mode région et retrouver l’affichage d’avant"
+              >
+                Quitter
+              </button>
+            )}
             {shownCount > 0 && mode !== 'region' && mode !== 'prefarm' && (
               <button
                 className="link-btn text-tabs__end"
