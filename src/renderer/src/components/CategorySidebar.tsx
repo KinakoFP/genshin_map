@@ -9,6 +9,7 @@ import { AscensionCalculator, TeamCalculator } from './AscensionCalculator'
 import { DomainToday } from './DomainToday'
 import { RegionSelector } from './RegionSelector'
 import { MapSwitcher } from './MapSwitcher'
+import { PrefarmPanel } from './PrefarmPanel'
 import { TeamBar, type TeamFocus } from './TeamBar'
 import { usePersistentState } from '../hooks/usePersistentState'
 
@@ -17,7 +18,7 @@ interface Progress {
   total: number
 }
 
-type FilterMode = 'all' | 'shown' | 'todo' | 'region'
+type FilterMode = 'all' | 'shown' | 'todo' | 'region' | 'prefarm'
 
 function getLeafIds(node: MapLabelNode): number[] {
   if (node.children.length === 0) return [node.id]
@@ -544,7 +545,15 @@ export function CategorySidebar({
             >
               Région
             </button>
-            {shownCount > 0 && mode !== 'region' && (
+            <button
+              role="tab"
+              aria-selected={mode === 'prefarm'}
+              className={`text-tab${mode === 'prefarm' ? ' is-active' : ''}`}
+              onClick={() => setMode('prefarm')}
+            >
+              Préfarm
+            </button>
+            {shownCount > 0 && mode !== 'region' && mode !== 'prefarm' && (
               <button
                 className="link-btn text-tabs__end"
                 onClick={() => onChangeVisible(new Set())}
@@ -558,6 +567,14 @@ export function CategorySidebar({
           <div className="sidebar__scroll">
             {mode === 'region' ? (
               regionPanel
+            ) : mode === 'prefarm' ? (
+              <PrefarmPanel
+                labelTree={labelTree}
+                collected={collected}
+                globalPointsByLabel={globalPointsByLabel}
+                routeLabelIds={routeLabelIds}
+                onStartFarmRoute={onStartFarmRoute}
+              />
             ) : (
             <ul className="cat-tree">
               {filtered.map((node) => (
