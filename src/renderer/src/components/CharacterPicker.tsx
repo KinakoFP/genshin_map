@@ -97,6 +97,13 @@ export function CharacterPicker({
                 placeholder={`Chercher parmi ${CHARACTERS.length} personnages`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter picks the first match.
+                  if (e.key !== 'Enter' || filtered.length === 0) return
+                  onToggle(filtered[0])
+                  setQuery('')
+                  if (!multi) setOpen(false)
+                }}
               />
             </label>
             <div className="text-tabs text-tabs--wrap">
