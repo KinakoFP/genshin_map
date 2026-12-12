@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import type { AreaLabel, MapLabelNode, MapPoint, MapZone } from '../../../shared/mapTypes'
+import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../../shared/mapTypes'
 import { numberSetCodec, usePersistentState } from '../hooks/usePersistentState'
-import { assignPointsToZones, DEFAULT_REGION_ROOTS, rootOfLeaves, zonesOfArea } from '../lib/regionZones'
+import { assignPointsToZones, rootOfLeaves, zonesOfArea } from '../lib/regionZones'
 
 interface Tally {
   total: number
@@ -18,6 +18,10 @@ export function RegionFarmPanel({
   points,
   zones,
   areas,
+  area,
+  onSelectArea,
+  roots,
+  onToggleRoot,
   currentMapId,
   collected,
   onLocateZone,
@@ -28,7 +32,14 @@ export function RegionFarmPanel({
   /** Points of the map on screen (zones are per map). */
   points: MapPoint[]
   zones: MapZone[]
+  /** Every nation and sub-map region, whatever the map on screen. */
   areas: AreaLabel[]
+  /** The region being farmed (region mode, App.tsx). */
+  area: AreaLabel | null
+  onSelectArea: (area: AreaLabel) => void
+  /** Root categories shown and counted. */
+  roots: number[]
+  onToggleRoot: (rootId: number) => void
   currentMapId: number
   collected: Set<number>
   onLocateZone: (zone: MapZone) => void
@@ -36,13 +47,7 @@ export function RegionFarmPanel({
   /** Tour through these labels, limited to these points. */
   onStartRoute: (labelIds: number[], pointIds: Set<number>) => void
 }) {
-  const regions = useMemo(
-    () => areas.filter((a) => a.map_id === currentMapId && zones.some((z) => z.area_id === a.id)),
-    [areas, zones, currentMapId]
-  )
-  const [savedAreaId, setAreaId] = usePersistentState<number | null>('regionFarmArea', null)
-  const area = regions.find((a) => a.id === savedAreaId) ?? regions[0] ?? null
-  const [roots, setRoots] = usePersistentState<number[]>('regionModeRoots', DEFAULT_REGION_ROOTS)
+  const regions = areas
   const [done, setDone] = usePersistentState<Set<number>>('regionZonesDone', new Set(), numberSetCodec)
 
   const areaZones = useMemo(() => (area ? zonesOfArea(zones, area.id) : []), [zones, area])
@@ -77,14 +82,14 @@ export function RegionFarmPanel({
     for (const p of areaPoints) {
       const root = rootOf.get(p.label_id)
       if (root === undefined || !wanted.has(root)) continue
-      const zoneId = zoneOf.get(p.id)
-      if (zoneId === undefined) continue
+      // Regions without published zones (most sub-maps) count every point.
+      const zoneId = zoneOf.get(p.id) ?? -1
       const isLeft = !collected.has(p.id)
       const z = byZone.get(zoneId) ?? { total: 0, left: 0 }
       z.total++
       if (isLeft) z.left++
       byZone.set(zoneId, z)
-      if (done.has(zoneId)) continue
+      if (zoneId !== -1 && done.has(zoneId)) continue
       const l = byLabel.get(p.label_id) ?? { total: 0, left: 0 }
       l.total++
       if (isLeft) {
@@ -109,13 +114,7 @@ export function RegionFarmPanel({
   const doneCount = areaZones.filter((z) => done.has(z.id)).length
 
   if (regions.length === 0) {
-    return (
-      <p className="empty-note">
-        {zones.length === 0
-          ? 'Les zones de cette carte ne sont pas encore chargées. Rafraîchissez les données de la carte.'
-          : 'Pas de zones publiées pour cette carte. Revenez sur Teyvat pour le farm de région.'}
-      </p>
-    )
+    return <p className="empty-note">Les régions ne sont pas encore chargées.</p>
   }
 
   const toggleDone = (zoneId: number, value: boolean): void =>
@@ -125,8 +124,7 @@ export function RegionFarmPanel({
       else next.delete(zoneId)
       return next
     })
-  const toggleRoot = (rootId: number): void =>
-    setRoots((prev) => (prev.includes(rootId) ? prev.filter((id) => id !== rootId) : [...prev, rootId]))
+  const toggleRoot = onToggleRoot
 
   return (
     <div className="region-farm">
@@ -135,14 +133,30 @@ export function RegionFarmPanel({
         <select
           className="region-farm__select"
           value={area?.id ?? ''}
-          onChange={(e) => setAreaId(Number(e.target.value))}
+          onChange={(e) => {
+            const next = regions.find((a) => a.id === Number(e.target.value))
+            if (next) onSelectArea(next)
+          }}
           aria-label="Région à farmer"
         >
-          {regions.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
+          <optgroup label="Teyvat">
+            {regions
+              .filter((a) => a.map_id === TEYVAT_MAP_ID)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </optgroup>
+          <optgroup label="Autres cartes">
+            {regions
+              .filter((a) => a.map_id !== TEYVAT_MAP_ID)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </optgroup>
         </select>
       </label>
 
