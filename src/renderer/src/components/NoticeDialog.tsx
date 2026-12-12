@@ -22,8 +22,9 @@ function toBlocks(html: string): Block[] {
   const source = paragraphs.length > 0 ? paragraphs : [doc.body]
   return source
     .map((el) => {
-      const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
-      const bold = [...el.querySelectorAll('strong, b')].map((b) => b.textContent ?? '').join('').trim()
+      const clean = (t: string | null): string => (t ?? '').replace(/\s+/g, ' ').trim()
+      const text = clean(el.textContent)
+      const bold = clean([...el.querySelectorAll('strong, b')].map((b) => b.textContent).join(''))
       return { text, heading: /^H\d$/.test(el.tagName) || (bold.length > 0 && bold === text) }
     })
     .filter((b) => b.text.length > 0)
