@@ -1,29 +1,17 @@
 import type { MapLabelNode } from '../../../shared/mapTypes'
-import { MATERIAL_FAMILY_TO_ENEMY } from '../data/materialToEnemy'
-import { BOSS_MATERIAL_TO_ENEMY } from '../data/bossMaterialToEnemy'
+import { buildEnemyIndex, findEnemyForMaterial, findSpecialtyNode } from './farmSources'
+import { WORLD_BOSS_NODE_ID } from './labelTreeTransform'
 import type { CharacterEntry } from '../data/charactersData'
 export { CHARACTER_COSTS } from '../data/characterStore'
 import { CHARACTER_COSTS } from '../data/characterStore'
 
-function flattenByName(nodes: MapLabelNode[]): Map<string, MapLabelNode> {
-  const map = new Map<string, MapLabelNode>()
-  const visit = (list: MapLabelNode[]): void => {
-    for (const node of list) {
-      map.set(node.name, node)
-      if (node.children.length) visit(node.children)
-    }
-  }
-  visit(nodes)
-  return map
-}
-
 /**
  * Ascension/talent boss material label ids for this character — every
- * material name across their generated cost table (scripts/gen-character-costs.mjs)
- * that has a known map location (bossMaterialToEnemy.ts). Most characters
- * have one (ascension) or two (ascension + talent, when different bosses).
+ * material in their cost table whose drop source is an enemy on the map
+ * (see lib/farmSources.ts). Most characters have one (ascension) or two
+ * (ascension + talent, when different bosses).
  */
-function getBossLabelIds(character: CharacterEntry, byName: Map<string, MapLabelNode>): number[] {
+function getBossLabelIds(character: CharacterEntry, enemies: Map<string, MapLabelNode>): number[] {
   const record = CHARACTER_COSTS[character.name]
   if (!record) return []
   const ids: number[] = []
@@ -34,9 +22,9 @@ function getBossLabelIds(character: CharacterEntry, byName: Map<string, MapLabel
       for (const material of phase) {
         if (seenMaterials.has(material.name)) continue
         seenMaterials.add(material.name)
-        const enemyName = BOSS_MATERIAL_TO_ENEMY[material.name]
-        const node = enemyName ? byName.get(enemyName) : undefined
-        if (node) ids.push(node.id)
+        if (material.typeText !== "Matériau d'amélioration de personnage") continue
+        const node = findEnemyForMaterial(material.name, enemies)
+        if (node && !ids.includes(node.id)) ids.push(node.id)
       }
     }
   }
@@ -45,19 +33,35 @@ function getBossLabelIds(character: CharacterEntry, byName: Map<string, MapLabel
 
 /** Local specialty + common-material-enemy + boss-material label ids we're confident about for this character. */
 export function getFarmLabelIds(character: CharacterEntry, labelTree: MapLabelNode[]): number[] {
-  const byName = flattenByName(labelTree)
   const ids: number[] = []
 
-  const specialtyNode = character.specialty ? byName.get(character.specialty) : undefined
+  const specialtyNode = character.specialty ? findSpecialtyNode(character.specialty, labelTree) : null
   if (specialtyNode) ids.push(specialtyNode.id)
 
-  const enemyName = character.commonFamilyKey ? MATERIAL_FAMILY_TO_ENEMY[character.commonFamilyKey] : undefined
-  const enemyNode = enemyName ? byName.get(enemyName) : undefined
+  // Bosses may have been moved under the synthetic "Boss de monde" category.
+  const enemies = buildEnemyIndex(labelTree, [WORLD_BOSS_NODE_ID])
+  const enemyNode = character.commonFamilyKey ? findEnemyForMaterial(character.commonFamilyKey, enemies) : null
   if (enemyNode) ids.push(enemyNode.id)
 
-  ids.push(...getBossLabelIds(character, byName))
+  ids.push(...getBossLabelIds(character, enemies))
 
   return ids
+}
+
+/** Union of every team member's farm labels, first-seen order, with who needs each. */
+export function getTeamFarmLabels(
+  team: CharacterEntry[],
+  labelTree: MapLabelNode[]
+): { id: number; for: CharacterEntry[] }[] {
+  const out: { id: number; for: CharacterEntry[] }[] = []
+  for (const character of team) {
+    for (const id of getFarmLabelIds(character, labelTree)) {
+      const row = out.find((r) => r.id === id)
+      if (row) row.for.push(character)
+      else out.push({ id, for: [character] })
+    }
+  }
+  return out
 }
 
 /** Every ancestor id (up to a root) for a given label id, so the sidebar can auto-expand to reveal it. */

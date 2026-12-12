@@ -1,4 +1,4 @@
-//! Tiny JSON-file persistence under the app data dir (replaces electron-store).
+//! Tiny JSON-file persistence under the app data dir.
 use serde::{de::DeserializeOwned, Serialize};
 use std::{
     fs,

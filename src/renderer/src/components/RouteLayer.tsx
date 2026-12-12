@@ -1,17 +1,22 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { useMap } from 'react-leaflet'
-import { nearestNeighborRoute, type RoutablePoint } from '../lib/routeOptimizer'
+import { optimizedRoute, type RoutablePoint } from '../lib/routeOptimizer'
 
 /**
- * Draws a short dashed line through the current farming-tour group's points
- * (see useRouteTour) — a handful of nearby stops, ordered nearest-neighbor
- * from the map's current center. Unlike the old viewport-wide route overlay,
- * this set is small and stable: it only changes when the tour advances to a
- * new group, never on pan/zoom, so there's no per-frame recompute and no
- * numbering that jumps around as you look at different parts of the map.
+ * Draws the path through the current farming-tour group (see useRouteTour):
+ * from the nearest waypoint when there is one (you teleport there, then walk),
+ * else from the view center, ordered nearest-neighbor then untangled with
+ * 2-opt. Recomputed only when the tour moves to another group, never on pan/zoom.
  */
-export function RouteLayer({ stops }: { stops: RoutablePoint[] | null }): null {
+export function RouteLayer({
+  stops,
+  anchor
+}: {
+  stops: RoutablePoint[] | null
+  /** Nearest teleport waypoint / Statue of the Seven to the group, if close enough. */
+  anchor: { lat: number; lng: number; name: string } | null
+}): null {
   const map = useMap()
   const layerRef = useRef<L.LayerGroup | null>(null)
 
@@ -29,16 +34,28 @@ export function RouteLayer({ stops }: { stops: RoutablePoint[] | null }): null {
     const group = layerRef.current
     if (!group) return
     group.clearLayers()
-    if (!stops || stops.length < 2) return
+    if (!stops || stops.length === 0) return
 
-    const center = map.getCenter()
-    const ordered = nearestNeighborRoute(stops, { lat: center.lat, lng: center.lng })
+    const start = anchor ?? map.getCenter()
+    const ordered = optimizedRoute(stops, start)
+    const line = (anchor ? [[anchor.lat, anchor.lng]] : []).concat(ordered.map((p) => [p.lat, p.lng])) as L.LatLngTuple[]
+    if (line.length < 2) return
 
-    L.polyline(
-      ordered.map((p) => [p.lat, p.lng]),
-      { color: '#8fe3d3', weight: 2.5, dashArray: '2 8', opacity: 0.9, lineCap: 'round' }
-    ).addTo(group)
-  }, [map, stops])
+    L.polyline(line, { color: '#d8c7a0', weight: 2.5, dashArray: '2 8', opacity: 0.9, lineCap: 'round' }).addTo(group)
+    if (anchor) {
+      L.circleMarker([anchor.lat, anchor.lng], {
+        radius: 9,
+        color: '#d8c7a0',
+        weight: 2,
+        fillColor: '#0e1114',
+        fillOpacity: 0.6,
+        interactive: false
+      })
+        .bindTooltip(`Départ : ${anchor.name}`, { direction: 'top', offset: [0, -8], className: 'route-anchor-tip' })
+        .addTo(group)
+        .openTooltip()
+    }
+  }, [map, stops, anchor])
 
   return null
 }

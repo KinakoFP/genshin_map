@@ -1,33 +1,42 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import type { MapLabelNode } from '../../../shared/mapTypes'
-import type { GlobalPoint } from '../hooks/useAllMapsData'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { AreaLabel, MapLabelNode } from '../../../shared/mapTypes'
+import type { GlobalPoint, MapEntry } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
-import { CharacterMaterialsPanel } from './CharacterMaterialsPanel'
 import { CharacterPicker } from './CharacterPicker'
-import { AscensionCalculator } from './AscensionCalculator'
+import { AscensionCalculator, TeamCalculator } from './AscensionCalculator'
 import { DomainToday } from './DomainToday'
+import { RegionSelector } from './RegionSelector'
+import { MapSwitcher } from './MapSwitcher'
+import { TeamBar, type TeamFocus } from './TeamBar'
+import { usePersistentState } from '../hooks/usePersistentState'
 
 interface Progress {
   done: number
   total: number
 }
 
+type FilterMode = 'all' | 'shown' | 'todo' | 'region'
+
 function getLeafIds(node: MapLabelNode): number[] {
   if (node.children.length === 0) return [node.id]
   return node.children.flatMap(getLeafIds)
 }
 
-function filterTree(nodes: MapLabelNode[], query: string): MapLabelNode[] {
-  if (!query) return nodes
+/** Keeps leaves passing `keep` plus the groups leading to them. */
+function filterTree(nodes: MapLabelNode[], keep: (leaf: MapLabelNode) => boolean, query: string): MapLabelNode[] {
   const q = query.toLocaleLowerCase()
 
   const filterNode = (node: MapLabelNode): MapLabelNode | null => {
-    const selfMatches = node.name.toLocaleLowerCase().includes(q)
-    if (node.children.length === 0) return selfMatches ? node : null
+    const selfMatches = !q || node.name.toLocaleLowerCase().includes(q)
+    if (node.children.length === 0) return selfMatches && keep(node) ? node : null
 
-    const filteredChildren = node.children.map(filterNode).filter((n): n is MapLabelNode => n !== null)
-    if (filteredChildren.length === 0 && !selfMatches) return null
-    return { ...node, children: filteredChildren.length ? filteredChildren : node.children }
+    // A group whose own name matches the search keeps every child that
+    // passes the mode filter, not only the ones matching the query.
+    const filteredChildren = node.children
+      .map((child) => (q && selfMatches ? (filterTree([child], keep, '')[0] ?? null) : filterNode(child)))
+      .filter((n): n is MapLabelNode => n !== null)
+    if (filteredChildren.length === 0) return null
+    return { ...node, children: filteredChildren }
   }
 
   return nodes.map(filterNode).filter((n): n is MapLabelNode => n !== null)
@@ -87,88 +96,114 @@ function CategoryGroup({
   const complete = progress.total > 0 && progress.done === progress.total
   const pct = progress.total > 0 ? (progress.done / progress.total) * 100 : 0
 
+  const rowClass = [
+    'cat-row',
+    isLeaf ? 'cat-row--leaf' : 'cat-row--group',
+    depth === 0 ? 'cat-row--root' : '',
+    visibleCount > 0 ? 'is-on' : '',
+    highlightIds.has(node.id) ? 'cat-row--highlight' : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <li className="cat-node" style={{ '--depth': depth } as CSSProperties}>
-      <div
-        className={`cat-row${isLeaf ? ' cat-row--leaf' : ' cat-row--group'}${highlightIds.has(node.id) ? ' cat-row--highlight' : ''}`}
-      >
-        {!isLeaf && (
+      <div className={rowClass}>
+        <span className="cat-icon">{node.icon && <img src={node.icon} alt="" />}</span>
+
+        {isLeaf ? (
           <button
-            className={`cat-disclosure${isExpanded ? ' is-open' : ''}`}
-            onClick={() => onToggleExpand(node.id)}
-            aria-label={isExpanded ? 'Réduire' : 'Développer'}
+            className="cat-name cat-name--locate"
+            onClick={() => onLocate(node.id)}
+            title="Localiser sur la carte"
           >
-            <svg viewBox="0 0 10 10" width="9" height="9">
-              <path d="M2 1 L7 5 L2 9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            {node.name}
+          </button>
+        ) : (
+          <button
+            className="cat-name"
+            onClick={() => onToggleExpand(node.id)}
+            aria-expanded={isExpanded}
+            title={isExpanded ? 'Réduire' : 'Développer'}
+          >
+            <span className="cat-name__text">{node.name}</span>
+            <svg
+              viewBox="0 0 10 10"
+              width="9"
+              height="9"
+              className={`cat-chevron${isExpanded ? ' is-open' : ''}`}
+              aria-hidden="true"
+            >
+              <path d="M3 2 L7 5 L3 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
           </button>
         )}
-        <label className="cat-checkbox">
+
+        {isLeaf && (
+          <span className="cat-actions">
+            <button
+              className="ghost-btn ghost-btn--sm reveal"
+              onClick={() => onReset(leafIds)}
+              title="Réinitialiser cette catégorie"
+              aria-label="Réinitialiser cette catégorie"
+            >
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path
+                  d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.5H10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              className={`ghost-btn ghost-btn--sm reveal${routeLabelId === node.id ? ' is-active' : ''}`}
+              onClick={() => onToggleRoute(node.id)}
+              title="Itinéraire de récolte optimisé (zone visible)"
+              aria-label="Itinéraire de récolte"
+            >
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                <circle cx="3.5" cy="12.5" r="1.5" fill="currentColor" />
+                <circle cx="12.5" cy="3.5" r="1.5" fill="currentColor" />
+                <path
+                  d="M3.5 12.5C7 12.5 5 3.5 12.5 3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeDasharray="1.6 1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </span>
+        )}
+
+        {progress.total > 0 && (
+          <span className={`cat-count${complete ? ' is-complete' : ''}`}>
+            {progress.done.toLocaleString('fr-FR')}
+            <span className="cat-count__total"> / {progress.total.toLocaleString('fr-FR')}</span>
+          </span>
+        )}
+
+        <label className="check" title={checked ? 'Masquer sur la carte' : 'Afficher sur la carte'}>
           <input
             type="checkbox"
             checked={checked}
+            aria-label={`Afficher ${node.name}`}
             ref={(el) => {
               if (el) el.indeterminate = indeterminate
             }}
             onChange={(e) => onToggle(leafIds, e.target.checked)}
           />
-          <span className="cat-checkbox__box" />
+          <span className="check__box" aria-hidden="true" />
         </label>
-        {node.icon && (
-          <img src={node.icon} alt="" className={`cat-icon${!isLeaf && isExpanded ? ' cat-icon--active' : ''}`} />
-        )}
-        {isLeaf ? (
-          <span className="cat-name cat-name--locate" onClick={() => onLocate(node.id)} title="Localiser sur la carte">
-            {node.name}
-          </span>
-        ) : (
-          <span className="cat-name">{node.name}</span>
-        )}
-        {progress.total > 0 && (
-          <span className={`cat-count${complete ? ' cat-count--done' : ''}`}>
-            {progress.done}/{progress.total}
-          </span>
-        )}
-        {isLeaf && (
-          <button
-            className={`cat-route${routeLabelId === node.id ? ' is-active' : ''}`}
-            onClick={() => onToggleRoute(node.id)}
-            title="Itinéraire de récolte optimisé (zone visible)"
-          >
-            <svg viewBox="0 0 16 16" width="13" height="13">
-              <circle cx="3" cy="12.5" r="1.6" fill="currentColor" />
-              <circle cx="13" cy="3.5" r="1.6" fill="currentColor" />
-              <path
-                d="M3 12.5 C 7 12.5, 5 3.5, 13 3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeDasharray="1.6 1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        )}
-        {isLeaf && (
-          <button className="cat-reset" onClick={() => onReset(leafIds)} title="Réinitialiser cette catégorie">
-            <svg viewBox="0 0 16 16" width="13" height="13">
-              <path
-                d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.5H10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        )}
+
+        <span className="cat-rule" aria-hidden="true">
+          <span className={complete ? 'is-complete' : undefined} style={{ width: `${pct}%` }} />
+        </span>
       </div>
-      {!isLeaf && (
-        <div className="cat-progress-track" style={{ '--depth': depth } as CSSProperties}>
-          <div className="cat-progress-fill" style={{ width: `${pct}%` }} />
-        </div>
-      )}
       {!isLeaf && isExpanded && (
         <ul className="cat-children">
           {node.children.map((child) => (
@@ -205,11 +240,22 @@ export function CategorySidebar({
   onLocateLabel,
   collapsed,
   expandRequest,
-  selectedCharacter,
-  onSelectCharacter,
-  onClearCharacter,
+  team,
+  onToggleMember,
+  onClearTeam,
+  onStartFarmRoute,
+  routeLabelIds,
   routeLabelId,
-  onToggleRoute
+  onToggleRoute,
+  mapName,
+  maps,
+  onSelectMap,
+  areas,
+  currentMapId,
+  onSelectRegion,
+  isOnSubmap,
+  onReturnToTeyvat,
+  regionPanel
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -223,15 +269,48 @@ export function CategorySidebar({
   onLocateLabel: (labelId: number) => void
   collapsed: boolean
   expandRequest: { ids: number[] } | null
-  selectedCharacter: CharacterEntry | null
-  onSelectCharacter: (character: CharacterEntry) => void
-  onClearCharacter: () => void
+  /** Characters being farmed for; empty = explore mode. */
+  team: CharacterEntry[]
+  /** Adds the character to the team, or removes it if already there. */
+  onToggleMember: (character: CharacterEntry) => void
+  onClearTeam: () => void
+  /** Calculator "farm" buttons: start a tour through these labels (see useRouteTour). */
+  onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
+  routeLabelIds: number[]
   routeLabelId: number | null
   onToggleRoute: (labelId: number) => void
+  mapName: string
+  /** Teyvat + every sub-map, from HoYoLAB's catalogue (useAllMapsData). */
+  maps: MapEntry[]
+  onSelectMap: (mapId: number) => void
+  areas: AreaLabel[]
+  currentMapId: number
+  onSelectRegion: (area: AreaLabel) => void
+  isOnSubmap: boolean
+  onReturnToTeyvat: () => void
+  /** The region farm (RegionFarmPanel), shown in place of the tree on its tab. */
+  regionPanel: ReactNode
 }) {
   const [query, setQuery] = useState('')
+  const [mode, setMode] = useState<FilterMode>('all')
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [highlightIds, setHighlightIds] = useState<Set<number>>(new Set())
+  const [compact, setCompact] = usePersistentState('calcCompact', false)
+  const toggleCompact = (): void => setCompact((v) => !v)
+  // Which team member's calculator is open; null = "Tous" (summed list).
+  const [focusName, setFocusName] = useState<TeamFocus>(null)
+  const focused = team.find((c) => c.name === focusName) ?? (team.length === 1 ? team[0] : null)
+  // A newly added member gets the focus, so its levels can be set right away.
+  const teamKey = team.map((c) => c.name).join('|')
+  const prevTeam = useRef<string[]>([])
+  useEffect(() => {
+    const names = team.map((c) => c.name)
+    const added = names.find((n) => !prevTeam.current.includes(n))
+    if (added && prevTeam.current.length > 0) setFocusName(added)
+    else if (focusName && !names.includes(focusName)) setFocusName(null)
+    prevTeam.current = names
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamKey])
 
   useEffect(() => {
     if (!expandRequest) return
@@ -240,9 +319,6 @@ export function CategorySidebar({
     const timeout = setTimeout(() => setHighlightIds(new Set()), 2200)
     return () => clearTimeout(timeout)
   }, [expandRequest])
-
-  const filtered = useMemo(() => filterTree(labelTree, query.trim()), [labelTree, query])
-  const isSearching = query.trim().length > 0
 
   const leafProgress = useMemo(() => {
     const map = new Map<number, Progress>()
@@ -264,6 +340,23 @@ export function CategorySidebar({
     return { done, total }
   }, [leafProgress])
 
+  const trimmed = query.trim()
+  const filtered = useMemo(() => {
+    if (!trimmed && mode === 'all') return labelTree
+    const keep = (leaf: MapLabelNode): boolean => {
+      if (mode === 'shown') return visibleLabelIds.has(leaf.id)
+      if (mode === 'todo') {
+        const p = leafProgress.get(leaf.id)
+        return !!p && p.total > 0 && p.done < p.total
+      }
+      return true
+    }
+    return filterTree(labelTree, keep, trimmed)
+  }, [labelTree, trimmed, mode, visibleLabelIds, leafProgress])
+  const forceExpanded = trimmed.length > 0 || mode !== 'all'
+
+  const shownCount = visibleLabelIds.size
+
   const handleToggle = (ids: number[], show: boolean): void => {
     const next = new Set(visibleLabelIds)
     for (const id of ids) {
@@ -282,49 +375,171 @@ export function CategorySidebar({
     })
   }
 
+  const overallPct = overall.total > 0 ? (overall.done / overall.total) * 100 : 0
+
   return (
-    <aside className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`}>
-      <div className="sidebar__inner">
-        <CharacterPicker
-          selected={selectedCharacter}
-          onSelect={onSelectCharacter}
-          onClear={selectedCharacter ? onClearCharacter : undefined}
-        />
-        {selectedCharacter ? (
-          // Character mode: picking someone (here or from DomainToday) swaps
-          // the whole browse view below for their farm list + full cost
-          // breakdown, in place — leaving is the clear (×) button above,
-          // same spot it's always been, rather than a separate close control.
-          <>
-            <CharacterMaterialsPanel
-              character={selectedCharacter}
-              labelTree={labelTree}
-              globalPointsByLabel={globalPointsByLabel}
-              collected={collected}
-              visibleLabelIds={visibleLabelIds}
-              onChangeVisible={onChangeVisible}
-              onLocateLabel={onLocateLabel}
-              onResetLabel={onResetLabels}
-              routeLabelId={routeLabelId}
-              onToggleRoute={onToggleRoute}
+    <aside className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`} aria-hidden={collapsed}>
+      {team.length > 0 ? (
+        <div className="sidebar__head sidebar__head--char">
+          <div className="sidebar__head-row">
+            <button className="back-link" onClick={onClearTeam}>
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                <path d="M7.5 3l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              Explorer
+            </button>
+            <MapSwitcher
+              variant="inline"
+              maps={maps}
+              currentMapId={currentMapId}
+              currentName={mapName}
+              onSelectMap={onSelectMap}
             />
-            <AscensionCalculator key={selectedCharacter.name} character={selectedCharacter} />
-          </>
+          </div>
+          <TeamBar team={team} focus={focused?.name ?? null} onFocus={setFocusName} onToggleMember={onToggleMember} />
+        </div>
+      ) : (
+        <div className="sidebar__head">
+          <div className="sidebar__title-row">
+            <span className="eyebrow">Carte</span>
+            <RegionSelector
+              areas={areas}
+              currentMapId={currentMapId}
+              onSelectRegion={onSelectRegion}
+              isOnSubmap={isOnSubmap}
+              onReturnToTeyvat={onReturnToTeyvat}
+            />
+          </div>
+          <MapSwitcher
+            variant="title"
+            maps={maps}
+            currentMapId={currentMapId}
+            currentName={mapName}
+            onSelectMap={onSelectMap}
+          />
+          {overall.total > 0 && (
+            <>
+              <div className="sidebar__meta">
+                <span>
+                  {overall.done.toLocaleString('fr-FR')} sur {overall.total.toLocaleString('fr-FR')} points
+                </span>
+                <span className="sidebar__meta-pct">{Math.round(overallPct)} %</span>
+              </div>
+              <div className="hairline" aria-hidden="true">
+                <span style={{ width: `${overallPct}%` }} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {team.length > 0 ? (
+        // Character mode: the farm list lives in its own panel on the right
+        // (see App.tsx); the sidebar holds the cost breakdown.
+        focused ? (
+          <AscensionCalculator
+            key={focused.name}
+            character={focused}
+            labelTree={labelTree}
+            collected={collected}
+            globalPointsByLabel={globalPointsByLabel}
+            routeLabelIds={routeLabelIds}
+            onStartFarmRoute={onStartFarmRoute}
+            compact={compact}
+            onToggleCompact={toggleCompact}
+          />
         ) : (
-          <>
-            <DomainToday selectedCharacter={selectedCharacter} onSelectCharacter={onSelectCharacter} />
-            <div className="sidebar__search">
-              <svg viewBox="0 0 16 16" width="14" height="14" className="sidebar__search-icon">
-                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M11 11 L15 15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <TeamCalculator
+            characters={team}
+            labelTree={labelTree}
+            collected={collected}
+            globalPointsByLabel={globalPointsByLabel}
+            routeLabelIds={routeLabelIds}
+            onStartFarmRoute={onStartFarmRoute}
+            compact={compact}
+            onToggleCompact={toggleCompact}
+          />
+        )
+      ) : (
+        <>
+          <div className="sidebar__tools">
+            <label className="line-field">
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M10.5 10.5 L14 14" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
               </svg>
               <input
                 type="text"
-                placeholder="Rechercher un objet..."
+                placeholder="Rechercher"
+                aria-label="Rechercher une catégorie"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-            </div>
+              {query && (
+                <button
+                  className="ghost-btn ghost-btn--sm"
+                  onClick={() => setQuery('')}
+                  title="Effacer"
+                  aria-label="Effacer la recherche"
+                >
+                  <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true">
+                    <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </button>
+              )}
+            </label>
+            <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
+          </div>
+
+          <div className="text-tabs" role="tablist" aria-label="Filtrer les catégories">
+            <button
+              role="tab"
+              aria-selected={mode === 'all'}
+              className={`text-tab${mode === 'all' ? ' is-active' : ''}`}
+              onClick={() => setMode('all')}
+            >
+              Catégories
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === 'shown'}
+              className={`text-tab${mode === 'shown' ? ' is-active' : ''}`}
+              onClick={() => setMode('shown')}
+            >
+              Affichées
+              {shownCount > 0 && <span className="text-tab__count">{shownCount}</span>}
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === 'todo'}
+              className={`text-tab${mode === 'todo' ? ' is-active' : ''}`}
+              onClick={() => setMode('todo')}
+            >
+              À finir
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === 'region'}
+              className={`text-tab${mode === 'region' ? ' is-active' : ''}`}
+              onClick={() => setMode('region')}
+            >
+              Région
+            </button>
+            {shownCount > 0 && mode !== 'region' && (
+              <button
+                className="link-btn text-tabs__end"
+                onClick={() => onChangeVisible(new Set())}
+                title="Tout masquer sur la carte"
+              >
+                Tout masquer
+              </button>
+            )}
+          </div>
+
+          <div className="sidebar__scroll">
+            {mode === 'region' ? (
+              regionPanel
+            ) : (
             <ul className="cat-tree">
               {filtered.map((node) => (
                 <CategoryGroup
@@ -333,7 +548,7 @@ export function CategorySidebar({
                   depth={0}
                   visibleLabelIds={visibleLabelIds}
                   expandedIds={expandedIds}
-                  forceExpanded={isSearching}
+                  forceExpanded={forceExpanded}
                   leafProgress={leafProgress}
                   highlightIds={highlightIds}
                   routeLabelId={routeLabelId}
@@ -344,27 +559,22 @@ export function CategorySidebar({
                   onToggleRoute={onToggleRoute}
                 />
               ))}
-              {filtered.length === 0 && <li className="cat-empty">Aucun résultat pour « {query} »</li>}
+              {filtered.length === 0 && (
+                <li className="empty-note">
+                  {trimmed
+                    ? `Aucun résultat pour « ${trimmed} »`
+                    : mode === 'shown'
+                      ? 'Aucune catégorie affichée sur la carte.'
+                      : 'Tout est terminé.'}
+                </li>
+              )}
             </ul>
-          </>
-        )}
-        {overall.total > 0 && (
-          <div className="sidebar__footer">
-            <div className="sidebar__footer-label">
-              <span>Progression totale</span>
-              <span className="sidebar__footer-value">
-                {overall.done} / {overall.total}
-              </span>
-            </div>
-            <div className="cat-progress-track cat-progress-track--footer">
-              <div
-                className="cat-progress-fill"
-                style={{ width: `${(overall.done / overall.total) * 100}%` }}
-              />
-            </div>
+            )}
           </div>
-        )}
-      </div>
+
+          <DomainToday selectedCharacter={null} onSelectCharacter={onToggleMember} />
+        </>
+      )}
     </aside>
   )
 }
