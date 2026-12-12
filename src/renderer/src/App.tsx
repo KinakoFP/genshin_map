@@ -792,6 +792,7 @@ export default function App() {
           }
           onEnterRegionMode={enterRegionMode}
           onExitRegionMode={exitRegionMode}
+          onShowLabels={(ids) => showLabels(ids, false)}
         />
       )}
 
