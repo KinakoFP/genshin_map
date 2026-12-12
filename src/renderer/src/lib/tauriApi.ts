@@ -36,6 +36,7 @@ export function installTauriApi(): void {
     },
     setKeyboardFocus: (enabled) => void call('set_keyboard_focus', { enabled }),
     checkUpdate: () => call('check_update'),
+    getReleaseNotes: () => call('get_release_notes'),
     installUpdate: () => call('install_update'),
     onUpdateProgress: (callback) => {
       const unlisten = tauri.event.listen('update-progress', (e) => callback(e.payload as UpdateProgress))
