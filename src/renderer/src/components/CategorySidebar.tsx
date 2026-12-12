@@ -3,6 +3,8 @@ import type { AreaLabel, MapLabelNode } from '../../../shared/mapTypes'
 import type { GlobalPoint, MapEntry } from '../hooks/useAllMapsData'
 import type { CharacterEntry } from '../data/charactersData'
 import { CharacterPicker } from './CharacterPicker'
+import { WeaponPicker } from './WeaponPicker'
+import type { WeaponEntry } from '../../../shared/characterTypes'
 import { AscensionCalculator, TeamCalculator } from './AscensionCalculator'
 import { DomainToday } from './DomainToday'
 import { RegionSelector } from './RegionSelector'
@@ -243,6 +245,8 @@ export function CategorySidebar({
   team,
   onToggleMember,
   onClearTeam,
+  weapons,
+  onToggleWeapon,
   onStartFarmRoute,
   routeLabelIds,
   routeLabelId,
@@ -274,6 +278,9 @@ export function CategorySidebar({
   /** Adds the character to the team, or removes it if already there. */
   onToggleMember: (character: CharacterEntry) => void
   onClearTeam: () => void
+  /** Weapons farmed on their own ("Farmer pour une arme"), by name. */
+  weapons: string[]
+  onToggleWeapon: (weapon: WeaponEntry) => void
   /** Calculator "farm" buttons: start a tour through these labels (see useRouteTour). */
   onStartFarmRoute: (labelIds: number[], targets: Record<number, number>) => void
   routeLabelIds: number[]
@@ -490,6 +497,7 @@ export function CategorySidebar({
             </label>
             <div className="farm-triggers">
               <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
+              <WeaponPicker variant="row" selectedNames={weapons} onToggle={onToggleWeapon} />
             </div>
           </div>
 
