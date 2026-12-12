@@ -33,6 +33,7 @@ const CATEGORY_LABEL: Record<CostCategory, string> = {
   'common-material': 'Matériau commun',
   'boss-material': 'Matériau de boss',
   'talent-book': 'Livres de talent',
+  'weapon-material': "Matériaux d'arme (domaine)",
   crown: 'Couronne de perspicacité',
   other: 'Autres'
 }
@@ -45,6 +46,7 @@ const GROUP_ORDER: CostCategory[] = [
   'common-material',
   'boss-material',
   'talent-book',
+  'weapon-material',
   'crown',
   'other'
 ]
@@ -576,7 +578,8 @@ function useFarmLinks(
     const out = new Map<string, FarmLink>()
     for (const item of items) {
       const cat = categorizeCost(item)
-      if (cat === 'mora' || cat === 'talent-book' || cat === 'crown' || cat === 'exp-book') continue
+      if (cat === 'mora' || cat === 'talent-book' || cat === 'crown' || cat === 'exp-book' || cat === 'weapon-material')
+        continue
       const capped = cat === 'local-specialty'
       const node = capped ? findSpecialtyNode(item.name, labelTree) : findEnemyForMaterial(item.name, enemies)
       if (!node) continue

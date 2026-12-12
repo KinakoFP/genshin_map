@@ -9,6 +9,7 @@ export type CostCategory =
   | 'common-material'
   | 'boss-material'
   | 'talent-book'
+  | 'weapon-material'
   | 'crown'
   | 'other'
 
@@ -38,6 +39,8 @@ export function categorizeCost(entry: CostEntry): CostCategory {
       return 'boss-material'
     case "Matériau d'aptitude de personnage":
       return 'talent-book'
+    case "Matériau d'élévation d'arme":
+      return 'weapon-material'
     default:
       return /^Produit d(e |')/.test(entry.typeText ?? '') ? 'local-specialty' : 'other'
   }
