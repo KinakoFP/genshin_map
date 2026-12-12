@@ -7,6 +7,7 @@ mod store;
 mod talents;
 mod tiles;
 mod updates;
+mod weapons;
 
 use serde_json::Value;
 use std::{
