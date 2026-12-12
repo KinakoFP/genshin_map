@@ -50,8 +50,17 @@ export function fullBuildCount(entry: CostEntry): number {
 
 /** An upcoming character's materials, known ones first, with full-build quantities. */
 export function prefarmMaterials(character: UpcomingCharacter): PrefarmMaterial[] {
+  return resolveMaterials(character.materials)
+}
+
+/** Its signature weapon's materials, with the counts given in the file. */
+export function prefarmWeaponMaterials(character: UpcomingCharacter): PrefarmMaterial[] {
+  return resolveMaterials(character.weapon?.materials ?? [])
+}
+
+function resolveMaterials(list: UpcomingCharacter['materials']): PrefarmMaterial[] {
   const known = knownMaterials()
-  const out = character.materials.map((m): PrefarmMaterial => {
+  const out = list.map((m): PrefarmMaterial => {
     const id = typeof m === 'number' ? m : m.id
     const override = typeof m === 'number' ? undefined : m.count
     const base = known.get(id)
