@@ -3073,71 +3073,6 @@ select option {
   margin: 0;
   padding: 0;
 }
-.prefarm-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-}
-.prefarm-card:first-child {
-  border-top: 0;
-  padding-top: 8px;
-}
-.prefarm-card__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.prefarm-card__avatar {
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-}
-.prefarm-card__title {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.prefarm-card__name {
-  font-family: var(--font-serif);
-  font-size: 22px;
-  line-height: 1.05;
-}
-.prefarm-card__sub {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.prefarm-card__release {
-  font-size: 11.5px;
-  color: var(--element-color);
-}
-.prefarm-card__tiles {
-  padding: 0;
-}
-.prefarm-tile--new {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-}
-.prefarm-card__foot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 11.5px;
-  color: var(--text-tertiary);
-}
-.prefarm-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
-}
 .region-farm__route--top {
   width: 100%;
   margin: 2px 0 4px;
@@ -3208,11 +3143,6 @@ select option {
   color: var(--accent-ink);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.prefarm-card__actions {
-  display: flex;
-  gap: 12px;
-  flex-shrink: 0;
-}
 .prefarm-list--out {
   opacity: 0.7;
 }
@@ -3233,14 +3163,6 @@ select option {
     padding-right: 14px;
   }
 }
-.prefarm-card__weapon {
-  display: block;
-  margin: 10px 0 6px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
-}
 .notice-dialog__list {
   margin: 6px 0 0;
   padding-left: 18px;
@@ -3257,4 +3179,115 @@ select option {
 .notice-dialog__section {
   display: block;
   margin: 18px 0 2px;
+}
+
+/* List: one clickable row per upcoming character. */
+.prefarm-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  transition: background 0.12s;
+}
+.prefarm-row:hover {
+  background: var(--hover-strong);
+}
+.prefarm-portrait {
+  flex-shrink: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--element-color) 45%, transparent);
+}
+.prefarm-portrait--sm {
+  width: 52px;
+  height: 52px;
+}
+.prefarm-portrait--lg {
+  width: 76px;
+  height: 76px;
+  border-radius: 16px;
+}
+.prefarm-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.prefarm-row__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.prefarm-row__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.prefarm-row__meta {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+.prefarm-row__release {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  color: var(--element-color);
+  background: color-mix(in srgb, var(--element-color) 14%, transparent);
+}
+.prefarm-row__chevron {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--text-tertiary);
+}
+
+/* A character's page. */
+.prefarm-detail__back {
+  display: inline-block;
+  margin: 4px 0 12px;
+}
+.prefarm-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.prefarm-detail__title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.prefarm-detail__name {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.prefarm-detail__release {
+  font-size: 12px;
+  color: var(--element-color);
+}
+.prefarm-detail__actions {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.prefarm-detail__section {
+  display: block;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.prefarm-missing {
+  opacity: 0.5;
 }
