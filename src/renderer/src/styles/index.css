@@ -3013,3 +3013,32 @@ select option {
   font-size: 13px;
   line-height: 1.25;
 }
+
+/* ---------- Weapon picker ---------- */
+
+.weapon-picker__rarity {
+  display: flex;
+  gap: 6px;
+  margin-top: -4px;
+}
+.weapon-picker__tile {
+  background: none;
+}
+.weapon-tile {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--rarity-color) 24%, #14171b);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rarity-color) 70%, transparent);
+}
+.weapon-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.weapon-tile__initial {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--text-secondary);
+}
