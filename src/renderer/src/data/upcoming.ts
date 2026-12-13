@@ -139,5 +139,30 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
         { id: 112151, count: 27 }
       ]
     }
+  },
+  // Version 7.4 (pre-release data). Release date expected six weeks after 7.3.
+  {
+    name: 'Pingmo',
+    icon: '/upcoming/pingmo.png',
+    element: 'Hydro',
+    rarity: 5,
+    weaponType: "Arme d'hast",
+    release: '2027-01-27',
+    materials: [
+      104121, // Éclat de lazurite varunada…
+      104122,
+      104123,
+      104124,
+      100030, // Lys verni
+      { name: "Ravager's Broken Horn", count: 46 }, // new 7.4 world boss
+      112011, // Pointe de flèche robuste…
+      112012,
+      112013,
+      104313, // Enseignements de l'Application…
+      104314,
+      104315,
+      { name: "Effulgent Illusion's Essence", count: 18 }, // new 7.4 weekly boss
+      104319 // Couronne de sagesse
+    ]
   }
 ]
