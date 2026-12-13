@@ -24,6 +24,13 @@
  *     materials: [101274, 112149, 112150, 112151, { id: 113081, count: 46 }, 104365, 104366, 104367]
  *   }
  */
+/**
+ * A material: its id (full-build quantity), { id, count } to set the
+ * quantity, or { name, count } for one not in the game yet (no id known):
+ * shown as not farmable for now.
+ */
+export type UpcomingMaterial = number | { id: number; count: number; name?: string } | { name: string; count: number }
+
 export interface UpcomingCharacter {
   name: string
   /**
@@ -37,8 +44,7 @@ export interface UpcomingCharacter {
   weaponType?: string
   /** Release date, YYYY-MM-DD. */
   release?: string
-  /** Material ids, or { id, count } to set the quantity. */
-  materials: (number | { id: number; count: number })[]
+  materials: UpcomingMaterial[]
   /**
    * Signature weapon, if announced: its materials need a count (level 1 →
    * 90 quantities differ per weapon rarity).
@@ -47,7 +53,7 @@ export interface UpcomingCharacter {
     name: string
     /** Picture, same rules as the portrait ('/upcoming/<file>.png' or a URL). */
     icon?: string
-    materials: { id: number; count: number }[]
+    materials: UpcomingMaterial[]
   }
 }
 
