@@ -179,12 +179,15 @@ export default function App() {
     if (selectedFloor !== null && !visibleFloors.includes(selectedFloor)) setSelectedFloor(null)
   }, [selectedFloor, visibleFloors])
 
+  // Route: move to the next group by itself once this one is picked.
+  const [routeAutoAdvance, setRouteAutoAdvance] = usePersistentState<boolean>('routeAutoAdvance', true)
   const routeTour = useRouteTour({
     points: routePoints,
     origin: routeOrigin,
     collected,
     mapInstance,
-    floorOrdinals
+    floorOrdinals,
+    autoAdvance: routeAutoAdvance
   })
   const currentTourGroup = useMemo(
     () =>

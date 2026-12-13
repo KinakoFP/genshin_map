@@ -46,7 +46,8 @@ export function useRouteTour({
   origin,
   collected,
   mapInstance,
-  floorOrdinals
+  floorOrdinals,
+  autoAdvance = true
 }: {
   points: MapPoint[]
   origin: [number, number]
@@ -56,6 +57,8 @@ export function useRouteTour({
    *  chain-links two points that sit at the same x/y but on different
    *  floors — see lib/floors.ts and routeGrouping.ts. */
   floorOrdinals: Map<number, number[]>
+  /** Move on by itself once every point of the group is collected. */
+  autoAdvance?: boolean
 }): RouteTourState {
   const [activeLabelIds, setActiveLabelIds] = useState<number[]>([])
   const [targets, setTargets] = useState<Record<number, number>>({})
@@ -142,7 +145,9 @@ export function useRouteTour({
 
   const next = useCallback(() => {
     setGroupIndex((i) => {
-      const nextIndex = Math.min(i + 1, groups.length - 1)
+      // Skip patches already fully picked (by hand, or on an earlier run).
+      let nextIndex = Math.min(i + 1, groups.length - 1)
+      while (nextIndex < groups.length - 1 && groups[nextIndex].every((p) => collectedRef.current.has(p.id))) nextIndex++
       if (groups[nextIndex]) flyToGroup(groups[nextIndex])
       return nextIndex
     })
@@ -169,22 +174,17 @@ export function useRouteTour({
   // Re-runs (and re-guards) on every `collected` change, so un-checking a
   // point during the delay window correctly cancels the pending advance.
   useEffect(() => {
-    if (!tourActive || !currentGroupPoints) return
+    if (!autoAdvance || !tourActive || !currentGroupPoints) return
     const allCollected = currentGroupPoints.every((p) => collected.has(p.id))
     if (!allCollected) return
 
     const isLastGroup = groupIndex >= groups.length - 1
     const timeout = setTimeout(() => {
-      if (isLastGroup) {
-        stop()
-      } else {
-        const nextIndex = groupIndex + 1
-        setGroupIndex(nextIndex)
-        flyToGroup(groups[nextIndex])
-      }
+      if (isLastGroup) stop()
+      else next()
     }, ADVANCE_DELAY_MS)
     return () => clearTimeout(timeout)
-  }, [collected, tourActive, groupIndex, groups, currentGroupPoints, stop, flyToGroup])
+  }, [autoAdvance, collected, tourActive, groupIndex, groups, currentGroupPoints, stop, next])
 
   return useMemo(
     () => ({
