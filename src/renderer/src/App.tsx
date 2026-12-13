@@ -785,6 +785,8 @@ export default function App() {
               area={regionArea}
               onSelectArea={focusRegion}
               roots={regionRoots}
+              keepPrevious={keepPreviousRegions}
+              onToggleKeepPrevious={() => setKeepPreviousRegions((v) => !v)}
               onToggleRoot={(id) =>
                 setRegionRoots((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]))
               }

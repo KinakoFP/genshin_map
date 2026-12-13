@@ -22,6 +22,8 @@ export function RegionFarmPanel({
   onSelectArea,
   roots,
   onToggleRoot,
+  keepPrevious,
+  onToggleKeepPrevious,
   currentMapId,
   collected,
   onLocateZone,
@@ -40,6 +42,9 @@ export function RegionFarmPanel({
   /** Root categories shown and counted. */
   roots: number[]
   onToggleRoot: (rootId: number) => void
+  /** Keep the regions picked before on screen when switching region. */
+  keepPrevious: boolean
+  onToggleKeepPrevious: () => void
   currentMapId: number
   collected: Set<number>
   onLocateZone: (zone: MapZone) => void
@@ -171,6 +176,14 @@ export function RegionFarmPanel({
       ) : (
         area && <p className="region-farm__note">Plus rien à récupérer ici avec ces ressources.</p>
       )}
+
+      <label className="region-farm__keep">
+        <span className="check">
+          <input type="checkbox" checked={keepPrevious} onChange={onToggleKeepPrevious} />
+          <span className="check__box" aria-hidden="true" />
+        </span>
+        Garder les coffres des régions précédentes
+      </label>
 
       <div className="region-farm__roots" role="group" aria-label="Ressources comptées">
         {rootTallies.map(({ node, count }) => {
