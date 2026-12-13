@@ -278,9 +278,11 @@ function OwnedRow({
       <ItemIcon id={item.id} name={item.name} rarity={item.rarity} />
       <button className="owned-row__main" onClick={() => setEditing(true)} title="Indiquer combien vous en avez">
         <span className="calc-list__name">{item.name}</span>
-        <span className="owned-row__sub">
-          {left === 0 ? 'Complet' : owned > 0 ? `J’en ai ${owned.toLocaleString('fr-FR')}` : 'Cliquer pour indiquer ce que vous avez'}
-        </span>
+        {(owned > 0 || left === 0) && (
+          <span className="owned-row__sub">
+            {left === 0 ? 'Complet' : `J’en ai ${owned.toLocaleString('fr-FR')}`}
+          </span>
+        )}
       </button>
       {editing ? (
         <input
@@ -369,6 +371,9 @@ function PrefarmTotal({
         </span>
         <span className="prefarm-row__meta">
           {done} matériau{done > 1 ? 'x' : ''} complet{done > 1 ? 's' : ''} sur {total.available.length}
+        </span>
+        <span className="region-farm__note">
+          Cliquez sur un matériau pour indiquer combien vous en avez : le reste à farmer se calcule tout seul.
         </span>
       </div>
 
