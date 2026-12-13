@@ -15,6 +15,8 @@ export interface Api {
   onMinimapChange: (callback: (enabled: boolean) => void) => () => void
   /** Alt+M (a global shortcut) while full size. */
   onMinimapRequest: (callback: () => void) => () => void
+  /** Alt+→ / Alt+← / Alt+↓ pressed anywhere, even in the game. */
+  onRouteShortcut: (callback: (action: 'next' | 'prev' | 'done') => void) => () => void
   /** The overlay takes the keyboard while a text field is used. */
   setKeyboardFocus: (enabled: boolean) => void
   checkUpdate: () => Promise<UpdateInfo | null>

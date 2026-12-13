@@ -34,6 +34,10 @@ export function installTauriApi(): void {
       const unlisten = tauri.event.listen('minimap-request', () => callback())
       return () => void unlisten.then((fn) => fn())
     },
+    onRouteShortcut: (callback) => {
+      const unlisten = tauri.event.listen('route-shortcut', (e) => callback(e.payload as 'next' | 'prev' | 'done'))
+      return () => void unlisten.then((fn) => fn())
+    },
     setKeyboardFocus: (enabled) => void call('set_keyboard_focus', { enabled }),
     checkUpdate: () => call('check_update'),
     getReleaseNotes: () => call('get_release_notes'),
