@@ -3440,3 +3440,85 @@ select option {
   min-width: 0;
   margin: 0;
 }
+
+/* Préfarm: ticked characters' total. */
+.prefarm-totalbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.prefarm-total__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prefarm-total__faces {
+  display: flex;
+  gap: 6px;
+}
+.prefarm-total__faces .prefarm-portrait--sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.owned-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: text;
+}
+.owned-row__main .calc-list__name {
+  width: 100%;
+}
+.owned-row__sub {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+.owned-row__count {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.owned-row__of {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.owned-row.is-done .owned-row__count {
+  color: var(--accent-ink);
+}
+.owned-row.is-done .calc-icon {
+  opacity: 0.55;
+}
+.owned-row__input {
+  width: 70px;
+  padding: 4px 6px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: right;
+}
