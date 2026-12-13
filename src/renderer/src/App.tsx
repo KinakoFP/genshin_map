@@ -207,9 +207,13 @@ export default function App() {
   const currentTourGroup = useMemo(
     () =>
       routeTour.activeLabelIds.length > 0 && routeTour.currentGroupPoints
-        ? { labelIds: new Set(routeTour.activeLabelIds), points: routeTour.currentGroupPoints }
+        ? {
+            labelIds: new Set(routeTour.activeLabelIds),
+            points: routeTour.currentGroupPoints,
+            upcoming: routeTour.upcomingGroups
+          }
         : null,
-    [routeTour.activeLabelIds, routeTour.currentGroupPoints]
+    [routeTour.activeLabelIds, routeTour.currentGroupPoints, routeTour.upcomingGroups]
   )
 
   // After the window resizes, re-measure Leaflet and frame the current patch.

@@ -11,11 +11,14 @@ import { optimizedRoute, type RoutablePoint } from '../lib/routeOptimizer'
  */
 export function RouteLayer({
   stops,
-  anchor
+  anchor,
+  upcoming = []
 }: {
   stops: RoutablePoint[] | null
   /** Nearest teleport waypoint / Statue of the Seven to the group, if close enough. */
   anchor: { lat: number; lng: number; name: string } | null
+  /** The next groups (their centre and size), drawn faintly after this one. */
+  upcoming?: { lat: number; lng: number; count: number }[]
 }): null {
   const map = useMap()
   const layerRef = useRef<L.LayerGroup | null>(null)
@@ -42,6 +45,24 @@ export function RouteLayer({
     if (line.length < 2) return
 
     L.polyline(line, { color: '#d8c7a0', weight: 2.5, dashArray: '2 8', opacity: 0.9, lineCap: 'round' }).addTo(group)
+
+    // Where to go after this group: a faint path to the next ones, numbered.
+    if (upcoming.length > 0) {
+      const last = line[line.length - 1]
+      const ahead = [last, ...upcoming.map((u) => [u.lat, u.lng] as L.LatLngTuple)]
+      L.polyline(ahead, { color: '#d8c7a0', weight: 2, dashArray: '1 10', opacity: 0.35, interactive: false }).addTo(group)
+      upcoming.forEach((u, i) =>
+        L.marker([u.lat, u.lng], {
+          interactive: false,
+          icon: L.divIcon({
+            className: 'route-next',
+            html: `<span>${i + 2}</span>`,
+            iconSize: [24, 24]
+          }),
+          title: `Ensuite : ${u.count} point${u.count > 1 ? 's' : ''}`
+        }).addTo(group)
+      )
+    }
     if (anchor) {
       L.circleMarker([anchor.lat, anchor.lng], {
         radius: 9,
@@ -55,7 +76,7 @@ export function RouteLayer({
         .addTo(group)
         .openTooltip()
     }
-  }, [map, stops, anchor])
+  }, [map, stops, anchor, upcoming])
 
   return null
 }

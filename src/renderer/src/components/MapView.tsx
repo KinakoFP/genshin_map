@@ -60,7 +60,7 @@ export function MapView({
   onToggleCollected: (pointId: number) => void
   flyTarget: FlyTarget
   /** The active farming tour's current group, if any — see useRouteTour. */
-  currentTourGroup: { labelIds: Set<number>; points: MapPoint[] } | null
+  currentTourGroup: { labelIds: Set<number>; points: MapPoint[]; upcoming?: MapPoint[][] } | null
   floorOrdinals: Map<number, number[]>
   /** See FloorSelector.tsx — null shows every floor at once. */
   selectedFloor: number | null
@@ -98,6 +98,18 @@ export function MapView({
         const [lat, lng] = pixelToLatLng(px, py)
         return { id: p.id, lat, lng }
       }) ?? null,
+    [currentTourGroup, origin]
+  )
+
+  // Where the next groups are (their centre), previewed faintly by RouteLayer.
+  const routeUpcoming = useMemo(
+    () =>
+      currentTourGroup?.upcoming?.map((group) => {
+        const c = centroid(group)
+        const [px, py] = gameToPixel(c.x, c.y, origin)
+        const [lat, lng] = pixelToLatLng(px, py)
+        return { lat, lng, count: group.length }
+      }) ?? [],
     [currentTourGroup, origin]
   )
 
@@ -184,7 +196,7 @@ export function MapView({
         floorOrdinals={floorOrdinals}
         selectedFloor={selectedFloor}
       />
-      <RouteLayer stops={routeStops} anchor={routeAnchor} />
+      <RouteLayer stops={routeStops} anchor={routeAnchor} upcoming={routeUpcoming} />
       {selectedPoint && (
         <PointPopup
           mapId={mapData.mapInfo.id}
