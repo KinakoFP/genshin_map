@@ -8,6 +8,7 @@ import { elementColor } from '../lib/elements'
 import { farmRouteFor } from '../lib/farmRoute'
 import { daysUntil, prefarmMaterials, prefarmWeaponMaterials, type PrefarmMaterial } from '../lib/prefarm'
 import { weaponTypeShort } from '../lib/weaponTypes'
+import { usePersistentState } from '../hooks/usePersistentState'
 import {
   CATEGORY_LABEL,
   CostRow,
@@ -74,11 +75,25 @@ function usePrefarm(character: UpcomingCharacter) {
 }
 
 /** One upcoming character in the list: opens its page. */
-function PrefarmRow({ character, onOpen }: { character: UpcomingCharacter; onOpen: () => void }) {
+function PrefarmRow({
+  character,
+  onOpen,
+  checked,
+  onToggle
+}: {
+  character: UpcomingCharacter
+  onOpen: () => void
+  checked: boolean
+  onToggle: () => void
+}) {
   const { available, missing } = usePrefarm(character)
   const release = releaseLabel(character.release)
   return (
-    <li>
+    <li className={`prefarm-item${checked ? ' is-checked' : ''}`}>
+      <label className="check prefarm-item__check" title="Ajouter au total">
+        <input type="checkbox" checked={checked} onChange={onToggle} aria-label={`Cocher ${character.name}`} />
+        <span className="check__box" aria-hidden="true" />
+      </label>
       <button
         className="prefarm-row"
         style={{ '--element-color': elementColor(character.element) } as CSSProperties}
@@ -250,6 +265,10 @@ function PrefarmDetail({
  */
 export function PrefarmPanel(farm: FarmProps) {
   const [openName, setOpenName] = useState<string | null>(null)
+  // Characters ticked for the combined total.
+  const [checkedNames, setCheckedNames] = usePersistentState<string[]>('prefarmChecked', [])
+  const toggleChecked = (name: string): void =>
+    setCheckedNames((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
   const byDate = UPCOMING_CHARACTERS.slice().sort(
     (a, b) => (daysUntil(a.release) ?? 9999) - (daysUntil(b.release) ?? 9999)
   )
@@ -267,7 +286,13 @@ export function PrefarmPanel(farm: FarmProps) {
     <>
       <ul className="prefarm-list">
         {upcoming.map((c) => (
-          <PrefarmRow key={c.name} character={c} onOpen={() => setOpenName(c.name)} />
+          <PrefarmRow
+            key={c.name}
+            character={c}
+            onOpen={() => setOpenName(c.name)}
+            checked={checkedNames.includes(c.name)}
+            onToggle={() => toggleChecked(c.name)}
+          />
         ))}
       </ul>
       {released.length > 0 && (
@@ -275,7 +300,13 @@ export function PrefarmPanel(farm: FarmProps) {
           <span className="prefarm-detail__section">Déjà sortis</span>
           <ul className="prefarm-list prefarm-list--out">
             {released.map((c) => (
-              <PrefarmRow key={c.name} character={c} onOpen={() => setOpenName(c.name)} />
+              <PrefarmRow
+            key={c.name}
+            character={c}
+            onOpen={() => setOpenName(c.name)}
+            checked={checkedNames.includes(c.name)}
+            onToggle={() => toggleChecked(c.name)}
+          />
             ))}
           </ul>
         </>

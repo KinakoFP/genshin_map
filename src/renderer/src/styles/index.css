@@ -3427,3 +3427,16 @@ select option {
   color: var(--text-secondary);
   cursor: pointer;
 }
+.prefarm-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.prefarm-item__check {
+  flex-shrink: 0;
+}
+.prefarm-item .prefarm-row {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
