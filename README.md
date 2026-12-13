@@ -56,6 +56,8 @@ The "folder" button in the toolbar opens a folder where you can drop your own ti
 
 Made by **Kinako** ([@KinakoFP](https://github.com/KinakoFP)).
 
+© 2026 Kinako. All rights reserved: see [LICENSE.md](LICENSE.md).
+
 Map data: [HoYoLAB](https://act.hoyolab.com/ys/app/interactive-map/). Game data: [genshin-db](https://github.com/theBowja/genshin-db) and [Project Amber](https://gi.yatta.moe). Talent priorities: Genshin Impact Helper Team.
 
 Genshin Impact is a trademark of HoYoverse; this project is not affiliated with it.

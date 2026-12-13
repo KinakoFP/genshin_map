@@ -1,6 +1,7 @@
 {
   "name": "astrolabe",
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "description": "Carte interactive et planificateur de farm pour Genshin Impact",
   "private": true,
   "scripts": {
