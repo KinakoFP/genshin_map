@@ -482,9 +482,15 @@ export default function App() {
     [currentMapId, routeTour.stop, setCurrentMapId]
   )
 
+  // Option (off by default): keep the regions already picked in this region
+  // mode session on screen when switching to another one.
+  const [keepPreviousRegions, setKeepPreviousRegions] = usePersistentState<boolean>('regionKeepPrevious', false)
+  const [visitedAreaIds, setVisitedAreaIds] = useState<number[]>([])
+
   /** Region mode: shows the region's chests and challenges alone and flies there. */
   const focusRegion = useCallback(
     (area: AreaLabel) => {
+      setVisitedAreaIds((prev) => (prev.includes(area.id) ? prev : [...prev, area.id]))
       setRegionAreaId(area.id)
       routeTour.stop()
       setVisibleLabelIds(new Set(regionLeafIds))
@@ -526,6 +532,7 @@ export default function App() {
   const exitRegionMode = useCallback(() => {
     if (!regionMode) return
     setRegionMode(false)
+    setVisitedAreaIds([])
     routeTour.stop()
     const snapshot = regionSnapshot.current
     saveRegionSnapshot(null)
@@ -537,13 +544,11 @@ export default function App() {
 
   // In region mode only the region's own points are drawn.
   const regionFiltered = regionMode && !!data && !!regionArea && regionArea.map_id === data.mapInfo.id
-  const mapViewData = useMemo(
-    () =>
-      data && regionFiltered && regionArea
-        ? { ...data, points: data.points.filter((p) => p.area_id === regionArea.id) }
-        : data,
-    [data, regionFiltered, regionArea]
-  )
+  const mapViewData = useMemo(() => {
+    if (!data || !regionFiltered || !regionArea) return data
+    const shown = new Set(keepPreviousRegions ? [...visitedAreaIds, regionArea.id] : [regionArea.id])
+    return { ...data, points: data.points.filter((p) => shown.has(p.area_id)) }
+  }, [data, regionFiltered, regionArea, keepPreviousRegions, visitedAreaIds])
 
   // Toggling a resource chip in region mode updates the map at once.
   useEffect(() => {
