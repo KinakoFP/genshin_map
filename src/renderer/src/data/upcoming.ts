@@ -163,6 +163,23 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
       104315,
       { name: "Effulgent Illusion's Essence", count: 18 }, // new 7.4 weekly boss
       104319 // Couronne de sagesse
-    ]
+    ],
+    weapon: {
+      // Official name not announced yet.
+      name: 'Arme signature de Pingmo',
+      icon: '/upcoming/pingmo-weapon.png',
+      materials: [
+        { id: 114013, count: 5 }, // … de Guyun (Palais caché de la formule de Lianshan)
+        { id: 114014, count: 14 },
+        { id: 114015, count: 14 },
+        { id: 114016, count: 6 },
+        { name: 'Blood-Blighted Carapace', count: 23 }, // new 7.4 enemies
+        { name: 'Blood-Blighted Armored Tail', count: 27 },
+        { name: 'Blood-Blighted Void Core', count: 41 },
+        { id: 112035, count: 15 }, // Insignes des Pilleurs de trésors…
+        { id: 112036, count: 23 },
+        { id: 112037, count: 27 }
+      ]
+    }
   }
 ]
