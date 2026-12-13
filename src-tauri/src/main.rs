@@ -192,6 +192,15 @@ fn close_window(app: AppHandle) {
 fn main() {
     let alt_g = Shortcut::new(Some(Modifiers::ALT), Code::KeyG);
     let alt_m = Shortcut::new(Some(Modifiers::ALT), Code::KeyM);
+    // Route control from inside the game, without taking the mouse back:
+    // Alt+→ next group, Alt+← previous, Alt+↓ whole group picked.
+    // (Not Alt+Enter: games use it to toggle full screen.)
+    let route_keys = [
+        (Shortcut::new(Some(Modifiers::ALT), Code::ArrowRight), "next"),
+        (Shortcut::new(Some(Modifiers::ALT), Code::ArrowLeft), "prev"),
+        (Shortcut::new(Some(Modifiers::ALT), Code::ArrowDown), "done"),
+    ];
+    let route_handler_keys = route_keys;
 
     tauri::Builder::default()
         .plugin(
@@ -204,6 +213,8 @@ fn main() {
                         toggle_interactive(app);
                     } else if shortcut == &alt_m {
                         request_minimap_toggle(app);
+                    } else if let Some((_, action)) = route_handler_keys.iter().find(|(s, _)| s == shortcut) {
+                        let _ = app.emit("route-shortcut", *action);
                     }
                 })
                 .build(),
@@ -215,6 +226,10 @@ fn main() {
             app.manage(hoyolab::PointInfoCache::load(app.handle()));
             app.global_shortcut().register(alt_g)?;
             app.global_shortcut().register(alt_m)?;
+            // Optional: another app may hold one of these, the overlay still starts.
+            for (shortcut, _) in route_keys {
+                let _ = app.global_shortcut().register(shortcut);
+            }
             // Remember where the user drags the mini-map, so it reopens there.
             if let Some(win) = app.get_webview_window("main") {
                 overlay::set_no_activate(&win, true);
