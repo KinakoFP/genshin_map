@@ -55,14 +55,14 @@ export function prefarmMaterials(character: UpcomingCharacter): PrefarmMaterial[
 
 /** Its signature weapon's materials, with the counts given in the file. */
 export function prefarmWeaponMaterials(character: UpcomingCharacter): PrefarmMaterial[] {
-  return resolveMaterials(character.weapon?.materials ?? [])
+  return resolveMaterials(character.weapon?.materials ?? [], 100)
 }
 
-function resolveMaterials(list: UpcomingCharacter['materials']): PrefarmMaterial[] {
+function resolveMaterials(list: UpcomingCharacter['materials'], idOffset = 0): PrefarmMaterial[] {
   const known = knownMaterials()
   const out = list.map((m, index): PrefarmMaterial => {
     // Not in the game yet without a known id: a stable negative stand-in.
-    const id = typeof m === 'number' ? m : 'id' in m ? m.id : -(index + 1)
+    const id = typeof m === 'number' ? m : 'id' in m ? m.id : -(idOffset + index + 1)
     const override = typeof m === 'number' ? undefined : m.count
     const given = typeof m === 'number' ? undefined : m.name
     const base = known.get(id)
