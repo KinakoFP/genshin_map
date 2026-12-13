@@ -216,6 +216,19 @@ export default function App() {
     [routeTour.activeLabelIds, routeTour.currentGroupPoints, routeTour.upcomingGroups]
   )
 
+  // Mini-map: keep the current group and the next one in frame, so you see
+  // where to head without touching anything.
+  const groupKey = currentTourGroup?.points[0]?.id
+  useEffect(() => {
+    if (!minimap || !mapInstance || !data || !currentTourGroup) return
+    const ahead = currentTourGroup.upcoming?.[0] ?? []
+    const bounds = pointsToBounds([...currentTourGroup.points, ...ahead], getEffectiveOrigin(data.mapInfo))
+    if (!bounds) return
+    const t = setTimeout(() => mapInstance.flyToBounds(bounds, { padding: [30, 30], maxZoom: 2, duration: 0.6 }), 900)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minimap, mapInstance, groupKey])
+
   // After the window resizes, re-measure Leaflet and frame the current patch.
   const tourGroupRef = useRef(currentTourGroup)
   tourGroupRef.current = currentTourGroup

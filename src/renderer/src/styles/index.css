@@ -1969,6 +1969,13 @@ select option {
   width: 30px;
   height: 30px;
 }
+.app--mini .route__auto {
+  display: none;
+}
+.app--mini .route__done {
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
 /* Top bar of the mini-map: drag handle (native window move) + back to full size. */
 .mini-bar {
   position: absolute;
