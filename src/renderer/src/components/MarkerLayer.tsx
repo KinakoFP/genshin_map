@@ -198,8 +198,13 @@ export function MarkerLayer({
       }
     }
 
+    // Points no longer in the data (region mode narrows it to one region):
+    // their markers go too, even if the category stays on.
+    const present = new Set<number>()
+    for (const labelId of visibleLabelIds) for (const p of pointsByLabel.get(labelId) ?? []) present.add(p.id)
+
     for (const [pointId, entry] of tracked) {
-      const stillVisible = visibleLabelIds.has(entry.labelId)
+      const stillVisible = visibleLabelIds.has(entry.labelId) && present.has(pointId)
       const restriction = restrictToPointIds?.labelIds.has(entry.labelId) ? restrictToPointIds.pointIds : null
       const stillInRestriction = !restriction || restriction.has(pointId)
       const stillFloorMatches =
