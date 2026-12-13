@@ -98,11 +98,10 @@ export function prefarmTotal(characters: UpcomingCharacter[]): { available: Cost
   const missing = new Map<string, CostEntry>()
   for (const character of characters) {
     for (const { entry, available: ok } of [...prefarmMaterials(character), ...prefarmWeaponMaterials(character)]) {
-      const bucket = ok ? available : missing
-      const key = (ok ? entry.id : entry.name) as never
-      const prev = (bucket as Map<unknown, CostEntry>).get(key)
+      const prev = ok ? available.get(entry.id) : missing.get(entry.name)
       if (prev) prev.count += entry.count
-      else (bucket as Map<unknown, CostEntry>).set(key, { ...entry })
+      else if (ok) available.set(entry.id, { ...entry })
+      else missing.set(entry.name, { ...entry })
     }
   }
   return { available: [...available.values()], missing: [...missing.values()] }
