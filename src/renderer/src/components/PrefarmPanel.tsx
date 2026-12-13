@@ -75,7 +75,7 @@ function usePrefarm(character: UpcomingCharacter) {
 
 /** One upcoming character in the list: opens its page. */
 function PrefarmRow({ character, onOpen }: { character: UpcomingCharacter; onOpen: () => void }) {
-  const { available } = usePrefarm(character)
+  const { available, missing } = usePrefarm(character)
   const release = releaseLabel(character.release)
   return (
     <li>
@@ -94,6 +94,7 @@ function PrefarmRow({ character, onOpen }: { character: UpcomingCharacter; onOpe
           <span className="prefarm-row__meta">
             {release && <span className="prefarm-row__release">{release}</span>}
             {available.length} matériau{available.length > 1 ? 'x' : ''}
+            {missing.length > 0 && <span className="prefarm-row__missing">{missing.length} infarmable{missing.length > 1 ? 's' : ''}</span>}
           </span>
         </span>
         <SignatureIcon character={character} size="sm" />
@@ -127,15 +128,21 @@ function MaterialGroups({ materials, farm }: { materials: PrefarmMaterial[]; far
   )
 }
 
+/** Materials not in the game yet: set apart so they aren't missed. */
 function MissingList({ items }: { items: CostEntry[] }) {
   return (
-    <div className="calc-group">
-      <span className="calc-group__label">Pas encore en jeu</span>
-      <ul className="calc-list prefarm-missing">
+    <div className="prefarm-missing" role="note">
+      <span className="prefarm-missing__title">Infarmable pour l’instant</span>
+      <span className="prefarm-missing__hint">Ces matériaux arriveront avec la mise à jour du personnage.</span>
+      <ul className="calc-list">
         {items.map((item) => (
           <li key={item.id} className="calc-list__row">
             <ItemIcon id={item.id} name={item.name} rarity={item.rarity} />
-            <span className="calc-list__name">{item.name}</span>
+            <span className="calc-list__name">
+              {item.name}
+              <span className="prefarm-missing__badge">Infarmable pour l’instant</span>
+            </span>
+            {item.count > 0 && <span className="calc-list__count">{item.count.toLocaleString('fr-FR')}</span>}
           </li>
         ))}
       </ul>
