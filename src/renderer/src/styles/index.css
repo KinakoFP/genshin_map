@@ -3522,3 +3522,8 @@ select option {
   font-size: 13px;
   text-align: right;
 }
+.route__done {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}

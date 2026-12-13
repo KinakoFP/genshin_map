@@ -54,7 +54,7 @@ export default function App() {
   }, [])
   const [currentMapId, setCurrentMapId] = usePersistentState('mapId', TEYVAT_MAP_ID)
   const { data, loading, error, refresh } = useMapData(currentMapId)
-  const { collected, toggle, resetLabels } = useCollectedState()
+  const { collected, toggle, collectMany, resetLabels } = useCollectedState()
   const [visibleLabelIds, setVisibleLabelIds] = usePersistentState<Set<number>>('visibleLabels', new Set(), numberSetCodec)
   const [opacity, setOpacity] = usePersistentState('opacity', 1)
   const [contrast, setContrast] = usePersistentState('contrast', 50)
@@ -868,6 +868,7 @@ export default function App() {
           onPrev={routeTour.prev}
           onNext={routeTour.next}
           onStop={routeTour.stop}
+          onDone={() => routeTour.currentGroupPoints && collectMany(routeTour.currentGroupPoints.map((p) => p.id))}
         />
       )}
     </div>

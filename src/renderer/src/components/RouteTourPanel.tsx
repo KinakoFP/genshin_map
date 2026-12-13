@@ -30,7 +30,8 @@ export function RouteTourPanel({
   groupCount,
   onPrev,
   onNext,
-  onStop
+  onStop,
+  onDone
 }: {
   labelTree: MapLabelNode[]
   labelIds: number[]
@@ -42,6 +43,8 @@ export function RouteTourPanel({
   onPrev: () => void
   onNext: () => void
   onStop: () => void
+  /** Marks the whole group collected; the tour then moves on by itself. */
+  onDone: () => void
 }) {
   const nodes = labelIds.map((id) => findNodeById(labelTree, id)).filter((n): n is MapLabelNode => n !== null)
   const node = nodes[0]
@@ -90,6 +93,13 @@ export function RouteTourPanel({
         <span className="route__count-total"> / {pad(groupCount)}</span>
       </span>
       <span className="route__controls">
+        <button
+          className="outline-btn route__done"
+          onClick={onDone}
+          title="Tout cocher dans ce groupe et passer au suivant (Alt+Entrée)"
+        >
+          Groupe fait
+        </button>
         <button
           className="ghost-btn"
           onClick={onPrev}
