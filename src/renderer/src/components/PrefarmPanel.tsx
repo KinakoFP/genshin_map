@@ -6,7 +6,7 @@ import { useCharacterDataVersion } from '../data/characterStore'
 import { UPCOMING_CHARACTERS, type UpcomingCharacter } from '../data/upcoming'
 import { elementColor } from '../lib/elements'
 import { farmRouteFor } from '../lib/farmRoute'
-import { daysUntil, prefarmMaterials, prefarmWeaponMaterials, type PrefarmMaterial } from '../lib/prefarm'
+import { daysUntil, prefarmMaterials, prefarmTotal, prefarmWeaponMaterials, type PrefarmMaterial } from '../lib/prefarm'
 import { weaponTypeShort } from '../lib/weaponTypes'
 import { usePersistentState } from '../hooks/usePersistentState'
 import {
@@ -258,11 +258,166 @@ function PrefarmDetail({
   )
 }
 
+/** One material of the total: what you have already, and what's left. */
+function OwnedRow({
+  item,
+  owned,
+  onOwned,
+  farm
+}: {
+  item: CostEntry
+  owned: number
+  onOwned: (n: number) => void
+  farm: FarmContext
+}) {
+  const [editing, setEditing] = useState(false)
+  const left = Math.max(0, item.count - owned)
+  const link = farm.links.get(item.name)
+  return (
+    <li className={`calc-list__row owned-row${left === 0 ? ' is-done' : ''}`}>
+      <ItemIcon id={item.id} name={item.name} rarity={item.rarity} />
+      <button className="owned-row__main" onClick={() => setEditing(true)} title="Indiquer combien vous en avez">
+        <span className="calc-list__name">{item.name}</span>
+        <span className="owned-row__sub">
+          {left === 0 ? 'Complet' : owned > 0 ? `J’en ai ${owned.toLocaleString('fr-FR')}` : 'Cliquer pour indiquer ce que vous avez'}
+        </span>
+      </button>
+      {editing ? (
+        <input
+          className="owned-row__input"
+          type="number"
+          min={0}
+          autoFocus
+          defaultValue={owned || ''}
+          aria-label={`Quantité possédée de ${item.name}`}
+          onFocus={(e) => e.currentTarget.select()}
+          onBlur={(e) => {
+            onOwned(Math.max(0, Math.floor(Number(e.currentTarget.value) || 0)))
+            setEditing(false)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'Escape') setEditing(false)
+          }}
+        />
+      ) : (
+        <span className="owned-row__count" title={`${owned} sur ${item.count}`}>
+          {left === 0 ? '✓' : left.toLocaleString('fr-FR')}
+          <span className="owned-row__of">/ {item.count.toLocaleString('fr-FR')}</span>
+        </span>
+      )}
+      {link && left > 0 ? (
+        <button
+          className="ghost-btn ghost-btn--sm calc-list__route"
+          onClick={() => farm.onStart([link.node.id], link.capped ? { [link.node.id]: left } : {})}
+          title={`Itinéraire : ${link.node.name}`}
+          aria-label={`Itinéraire pour ${item.name}`}
+        >
+          ›
+        </button>
+      ) : (
+        <span className="calc-list__route-gap" />
+      )}
+    </li>
+  )
+}
+
+/** The ticked characters' materials summed, minus what you already have. */
+function PrefarmTotal({
+  characters,
+  farm,
+  onBack
+}: {
+  characters: UpcomingCharacter[]
+  farm: FarmProps
+  onBack: () => void
+}) {
+  const dataVersion = useCharacterDataVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const total = useMemo(() => prefarmTotal(characters), [characters, dataVersion])
+  // Owned amounts, per material id (or name for those not in the game yet).
+  const [owned, setOwned] = usePersistentState<Record<string, number>>('prefarmOwned', {})
+  const ownedOf = (item: CostEntry): number => owned[String(item.id)] ?? 0
+  const setOwnedOf = (item: CostEntry, n: number): void =>
+    setOwned((prev) => ({ ...prev, [String(item.id)]: n }))
+
+  // What is still needed: the route stops at these amounts.
+  const remaining = useMemo(
+    () =>
+      total.available
+        .map((item) => ({ ...item, count: Math.max(0, item.count - (owned[String(item.id)] ?? 0)) }))
+        .filter((item) => item.count > 0),
+    [total, owned]
+  )
+  const links = useFarmLinks(total.available, farm.labelTree, farm.globalPointsByLabel, farm.collected)
+  const context: FarmContext = { links, routeLabelIds: farm.routeLabelIds, onStart: farm.onStartFarmRoute }
+  const route = useMemo(() => farmRouteFor(remaining, farm.labelTree), [remaining, farm.labelTree])
+  const { groups } = useMemo(() => groupByCategory(total.available), [total])
+  const done = total.available.length - remaining.length
+
+  return (
+    <div className="prefarm-detail prefarm-total">
+      <button className="link-btn prefarm-detail__back" onClick={onBack}>
+        ‹ Tous les personnages à venir
+      </button>
+      <div className="prefarm-total__head">
+        <span className="prefarm-detail__name">Total de {characters.length} personnage{characters.length > 1 ? 's' : ''}</span>
+        <span className="prefarm-total__faces">
+          {characters.map((c) => (
+            <Portrait key={c.name} character={c} size="sm" />
+          ))}
+        </span>
+        <span className="prefarm-row__meta">
+          {done} matériau{done > 1 ? 'x' : ''} complet{done > 1 ? 's' : ''} sur {total.available.length}
+        </span>
+      </div>
+
+      <div className="prefarm-detail__actions">
+        {route.labelIds.length > 0 && (
+          <button className="outline-btn" onClick={() => farm.onStartFarmRoute(route.labelIds, route.targets)}>
+            Itinéraire de farm
+          </button>
+        )}
+        {links.size > 0 && (
+          <button
+            className="ghost-btn"
+            onClick={() => farm.onShowLabels([...new Set([...links.values()].map((l) => l.node.id))])}
+          >
+            Voir sur la carte
+          </button>
+        )}
+      </div>
+
+      {groups.map(([cat, entries]) => (
+        <div className="calc-group" key={cat}>
+          <span className="calc-group__label">{CATEGORY_LABEL[cat]}</span>
+          <ul className="calc-list">
+            {entries.map((item) => (
+              <OwnedRow
+                key={item.id}
+                item={item}
+                owned={ownedOf(item)}
+                onOwned={(n) => setOwnedOf(item, n)}
+                farm={context}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {total.missing.length > 0 && <MissingList items={total.missing} />}
+    </div>
+  )
+}
+
 /**
  * "Préfarm" tab: characters still to come (data/upcoming.ts, filled in by
  * hand). A list of characters; one opens its page with the materials that
  * can already be farmed, laid out like a released character's.
  */
+/** openName value for the combined view. */
+const TOTAL = '\u0000total'
+
 export function PrefarmPanel(farm: FarmProps) {
   const [openName, setOpenName] = useState<string | null>(null)
   // Characters ticked for the combined total.
@@ -272,6 +427,9 @@ export function PrefarmPanel(farm: FarmProps) {
   const byDate = UPCOMING_CHARACTERS.slice().sort(
     (a, b) => (daysUntil(a.release) ?? 9999) - (daysUntil(b.release) ?? 9999)
   )
+  const checked = byDate.filter((c) => checkedNames.includes(c.name))
+  if (openName === TOTAL && checked.length > 0)
+    return <PrefarmTotal characters={checked} farm={farm} onBack={() => setOpenName(null)} />
   const open = byDate.find((c) => c.name === openName)
   if (open) return <PrefarmDetail character={open} farm={farm} onBack={() => setOpenName(null)} />
 
@@ -284,6 +442,16 @@ export function PrefarmPanel(farm: FarmProps) {
   }
   return (
     <>
+      {checked.length > 0 && (
+        <div className="prefarm-totalbar">
+          <span>
+            {checked.length} coché{checked.length > 1 ? 's' : ''}
+          </span>
+          <button className="outline-btn" onClick={() => setOpenName(TOTAL)}>
+            Voir le total à farmer
+          </button>
+        </div>
+      )}
       <ul className="prefarm-list">
         {upcoming.map((c) => (
           <PrefarmRow
