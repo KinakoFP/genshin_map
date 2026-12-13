@@ -871,6 +871,8 @@ export default function App() {
           onPrev={routeTour.prev}
           onNext={routeTour.next}
           onStop={routeTour.stop}
+          autoAdvance={routeAutoAdvance}
+          onToggleAutoAdvance={() => setRouteAutoAdvance((v) => !v)}
           onDone={() => routeTour.currentGroupPoints && collectMany(routeTour.currentGroupPoints.map((p) => p.id))}
         />
       )}

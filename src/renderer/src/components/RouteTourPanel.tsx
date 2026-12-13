@@ -31,7 +31,9 @@ export function RouteTourPanel({
   onPrev,
   onNext,
   onStop,
-  onDone
+  onDone,
+  autoAdvance,
+  onToggleAutoAdvance
 }: {
   labelTree: MapLabelNode[]
   labelIds: number[]
@@ -45,6 +47,8 @@ export function RouteTourPanel({
   onStop: () => void
   /** Marks the whole group collected; the tour then moves on by itself. */
   onDone: () => void
+  autoAdvance: boolean
+  onToggleAutoAdvance: () => void
 }) {
   const nodes = labelIds.map((id) => findNodeById(labelTree, id)).filter((n): n is MapLabelNode => n !== null)
   const node = nodes[0]
@@ -92,6 +96,18 @@ export function RouteTourPanel({
         <span className="route__count-num">{pad(groupIndex + 1)}</span>
         <span className="route__count-total"> / {pad(groupCount)}</span>
       </span>
+      <button
+        className={`route__auto${autoAdvance ? ' is-on' : ''}`}
+        onClick={onToggleAutoAdvance}
+        aria-pressed={autoAdvance}
+        title={
+          autoAdvance
+            ? 'Passage automatique activé : le groupe suivant arrive dès que celui-ci est ramassé'
+            : 'Passage automatique désactivé'
+        }
+      >
+        Auto
+      </button>
       <span className="route__controls">
         <button
           className="outline-btn route__done"
