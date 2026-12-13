@@ -33,6 +33,8 @@ export interface RouteTourState {
   /** Uncollected points of each targeted label across the whole route. */
   routeAvailable: Record<number, number>
   currentGroupPoints: MapPoint[] | null
+  /** The next groups still to pick (up to 2), to preview where to go next. */
+  upcomingGroups: MapPoint[][]
   groupIndex: number
   groupCount: number
   start: (labelIds: number | number[], options?: RouteTourOptions) => void
@@ -162,6 +164,14 @@ export function useRouteTour({
   }, [groups, flyToGroup])
 
   const currentGroupPoints = tourActive ? (groups[groupIndex] ?? null) : null
+  const upcomingGroups = useMemo(() => {
+    if (!tourActive) return []
+    const out: MapPoint[][] = []
+    for (let i = groupIndex + 1; i < groups.length && out.length < 2; i++) {
+      if (!groups[i].every((p) => collected.has(p.id))) out.push(groups[i])
+    }
+    return out
+  }, [tourActive, groups, groupIndex, collected])
 
   const routeAvailable = useMemo(() => {
     const counts: Record<number, number> = {}
@@ -193,6 +203,7 @@ export function useRouteTour({
       targets,
       routeAvailable,
       currentGroupPoints,
+      upcomingGroups,
       groupIndex,
       groupCount: groups.length,
       start,
@@ -200,6 +211,6 @@ export function useRouteTour({
       next,
       prev
     }),
-    [activeLabelId, activeLabelIds, targets, routeAvailable, currentGroupPoints, groupIndex, groups.length, start, stop, next, prev]
+    [activeLabelId, activeLabelIds, targets, routeAvailable, currentGroupPoints, upcomingGroups, groupIndex, groups.length, start, stop, next, prev]
   )
 }
