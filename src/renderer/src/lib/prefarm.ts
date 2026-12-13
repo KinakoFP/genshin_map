@@ -87,3 +87,23 @@ export function daysUntil(release: string | undefined, now = new Date()): number
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   return Math.round((date.getTime() - today.getTime()) / 86400000)
 }
+
+/**
+ * Everything the given upcoming characters need (their own materials and
+ * their signature weapons'), summed per material: what can be farmed now and
+ * what can't yet (matched by name, as those may have no id).
+ */
+export function prefarmTotal(characters: UpcomingCharacter[]): { available: CostEntry[]; missing: CostEntry[] } {
+  const available = new Map<number, CostEntry>()
+  const missing = new Map<string, CostEntry>()
+  for (const character of characters) {
+    for (const { entry, available: ok } of [...prefarmMaterials(character), ...prefarmWeaponMaterials(character)]) {
+      const bucket = ok ? available : missing
+      const key = (ok ? entry.id : entry.name) as never
+      const prev = (bucket as Map<unknown, CostEntry>).get(key)
+      if (prev) prev.count += entry.count
+      else (bucket as Map<unknown, CostEntry>).set(key, { ...entry })
+    }
+  }
+  return { available: [...available.values()], missing: [...missing.values()] }
+}
