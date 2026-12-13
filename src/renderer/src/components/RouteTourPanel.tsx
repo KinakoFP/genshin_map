@@ -112,7 +112,7 @@ export function RouteTourPanel({
         <button
           className="outline-btn route__done"
           onClick={onDone}
-          title="Tout cocher dans ce groupe et passer au suivant (Alt+Entrée)"
+          title="Tout cocher dans ce groupe et passer au suivant (Alt+↓)"
         >
           Groupe fait
         </button>
@@ -120,7 +120,7 @@ export function RouteTourPanel({
           className="ghost-btn"
           onClick={onPrev}
           disabled={groupIndex === 0}
-          title="Groupe précédent"
+          title="Groupe précédent (Alt+←)"
           aria-label="Groupe précédent"
         >
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -138,7 +138,7 @@ export function RouteTourPanel({
           className="ghost-btn ghost-btn--accent"
           onClick={onNext}
           disabled={groupIndex >= groupCount - 1}
-          title="Groupe suivant"
+          title="Groupe suivant (Alt+→)"
           aria-label="Groupe suivant"
         >
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">

@@ -180,6 +180,7 @@ export default function App() {
   }, [selectedFloor, visibleFloors])
 
   // Route: move to the next group by itself once this one is picked.
+  // (Alt+arrow shortcuts are wired below, once routeTour exists.)
   const [routeAutoAdvance, setRouteAutoAdvance] = usePersistentState<boolean>('routeAutoAdvance', true)
   const routeTour = useRouteTour({
     points: routePoints,
@@ -189,6 +190,20 @@ export default function App() {
     floorOrdinals,
     autoAdvance: routeAutoAdvance
   })
+  // Alt+→ / Alt+← / Alt+↓ from the game (main.rs): drive the route hands-free.
+  const routeKeysRef = useRef({ routeTour, collectMany })
+  routeKeysRef.current = { routeTour, collectMany }
+  useEffect(
+    () =>
+      window.api.onRouteShortcut((action) => {
+        const { routeTour: tour, collectMany: collect } = routeKeysRef.current
+        if (tour.activeLabelIds.length === 0) return
+        if (action === 'next') tour.next()
+        else if (action === 'prev') tour.prev()
+        else if (tour.currentGroupPoints) collect(tour.currentGroupPoints.map((p) => p.id))
+      }),
+    []
+  )
   const currentTourGroup = useMemo(
     () =>
       routeTour.activeLabelIds.length > 0 && routeTour.currentGroupPoints
