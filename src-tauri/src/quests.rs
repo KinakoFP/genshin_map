@@ -21,7 +21,7 @@ const LIST_TTL_MS: u64 = 24 * 60 * 60 * 1000;
 const DETAIL_TTL_MS: u64 = 30 * 24 * 60 * 60 * 1000;
 const LIST_SCHEMA: u64 = 2;
 /// Bump when a quest's cached shape changes: older entries are refetched.
-const DETAIL_SCHEMA: u64 = 2;
+const DETAIL_SCHEMA: u64 = 3;
 const DETAIL_CONCURRENCY: usize = 4;
 const POINT_CONCURRENCY: usize = 4;
 
@@ -85,13 +85,16 @@ pub async fn load_list(app: &AppHandle, force: bool) -> Result<Value, String> {
 }
 
 /// One quest, trimmed to what the guide shows: its sub-quests (steps) with
-/// their description and rewards as `[itemId, count, icon, rarity]`.
+/// their description, rewards as `[itemId, count, icon, rarity]`, and what
+/// they ask (objective verbs, dialogue size) for the time estimate.
 async fn fetch_detail(id: i64) -> Result<Value, String> {
     let body: Value = get_json(&format!("{AMBER}/quest/{id}")).await?;
-    let steps: Vec<Value> = body["data"]["storyList"]
-        .as_object()
+    // Steps come keyed "0", "1"… "10": serde_json sorts keys as text, so
+    // put them back in number order.
+    let mut entries: Vec<(&String, &Value)> = body["data"]["storyList"].as_object().into_iter().flatten().collect();
+    entries.sort_by_key(|(k, _)| k.parse::<i64>().unwrap_or(i64::MAX));
+    let steps: Vec<Value> = entries
         .into_iter()
-        .flatten()
         .map(|(_, s)| {
             let rewards: Vec<Value> = s["reward"]
                 .as_object()
@@ -107,12 +110,37 @@ async fn fetch_detail(id: i64) -> Result<Value, String> {
                 .flatten()
                 .filter_map(|(_, n)| n["name"].as_str().filter(|s| !s.is_empty()).map(|s| json!(s)))
                 .collect();
+            // What the step asks, for the time estimate: each objective's
+            // verb ("parlez", "éliminez"…) counted, and the dialogue size
+            // (lines and characters, every branch included).
+            let mut acts = Map::new();
+            let (mut lines, mut chars) = (0u64, 0u64);
+            for objective in s["story"].as_object().into_iter().flatten().map(|(_, o)| o) {
+                let verb = objective["title"]
+                    .as_str()
+                    .and_then(|t| t.split_whitespace().next())
+                    .map(|w| w.to_lowercase())
+                    .unwrap_or_default();
+                let n = acts.get(&verb).and_then(Value::as_u64).unwrap_or(0);
+                acts.insert(verb, json!(n + 1));
+                for task in objective["taskData"].as_array().into_iter().flatten() {
+                    for item in task["items"].as_object().into_iter().flatten().map(|(_, i)| i) {
+                        for text in item["text"].as_array().into_iter().flatten() {
+                            lines += 1;
+                            chars += text["text"].as_str().map_or(0, |t| t.chars().count() as u64);
+                        }
+                    }
+                }
+            }
             json!({
                 "id": s["id"],
                 "title": s["info"]["title"],
                 "description": s["info"]["description"],
                 "rewards": rewards,
                 "npcs": npcs,
+                "acts": acts,
+                "lines": lines,
+                "chars": chars,
             })
         })
         .collect();

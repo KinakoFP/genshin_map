@@ -4141,3 +4141,221 @@ select option {
 .leaflet-tooltip.quest-pin-tip::before {
   display: none;
 }
+
+/* Quêtes: time estimates, grouping, series. */
+.quest-summary__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.quest-summary__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.quest-summary__stat strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.quest-clock {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.quest-tools__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+.quest-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.quest-field > span {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.quest-field .quest-select {
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.quest-tools__hint {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+}
+.quest-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.quest-meta__primos {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.quest-row__time {
+  white-space: nowrap;
+}
+.quest-more {
+  align-self: center;
+  padding: 6px 0;
+}
+
+.quest-series {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0;
+  padding: 2px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.quest-series:has(.quest-dot--aq) { --q: var(--q-aq); }
+.quest-series:has(.quest-dot--lq) { --q: var(--q-lq); }
+.quest-series:has(.quest-dot--wq) { --q: var(--q-wq); }
+.quest-series:has(.quest-dot--iq) { --q: var(--q-iq); }
+.quest-series:has(.quest-dot--eq) { --q: var(--q-eq); }
+.quest-series .quest-bar > span {
+  background: var(--q);
+}
+.quest-series__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 6px 2px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+}
+.quest-series__head:hover {
+  background: var(--hover);
+}
+.quest-series__head .quest-dot {
+  background: var(--q);
+}
+.quest-series__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+.quest-series__name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quest-series__end {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.quest-series__yield {
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.quest-series.is-done .quest-series__name {
+  color: var(--text-tertiary);
+}
+.quest-series__parts {
+  margin-left: 12px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line-strong);
+}
+
+.quest-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--hover);
+}
+.quest-time .quest-clock {
+  width: 18px;
+  height: 18px;
+}
+.quest-time__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.quest-time__main {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.quest-time__main strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.quest-time__sub {
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+}
+.quest-time__btn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.quest-time__btn:hover {
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+}
+.quest-time__btn.is-on {
+  border-color: rgba(229, 154, 134, 0.6);
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+.quest-seriesnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.quest-seriesnav .link-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.quest-seriesnav__label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.quest-seriesnav__done {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.quest-field .quest-select {
+  flex: none;
+  height: 30px;
+}

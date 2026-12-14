@@ -65,6 +65,10 @@ export interface Quest extends QuestListItem {
   regionGuessed: boolean
   /** Section it is listed under (act, character, region…). */
   section: string
+  /** Series it belongs to ("Aranyaka", "Devoir de la sorcière"), or its own name. */
+  series: string
+  /** Its part number in the series (1, 2…), null when alone. */
+  part: number | null
 }
 
 /**
@@ -157,7 +161,17 @@ export function buildQuests(
     let region = first ? (areaName.get(first.area_id) ?? null) : null
     if (!region && q.type === 'aq' && regionNames.has(cleanText(q.group))) region = cleanText(q.group)
     if (!region && q.icon) region = ICON_REGIONS[q.icon.replace('UI_ChapterIcon_', '')] ?? null
-    out.push({ ...q, type: q.type, name: cleanText(q.title), pointIds, region, regionGuessed: false, section: '' })
+    out.push({
+      ...q,
+      type: q.type,
+      name: cleanText(q.title),
+      pointIds,
+      region,
+      regionGuessed: false,
+      section: '',
+      series: '',
+      part: null
+    })
   }
 
   // World and other quests with no region yet: nearest numbered neighbour.
@@ -192,8 +206,39 @@ export function buildQuests(
             : 'Divers'
         : sectionOf(q, q.region)
   }
+  assignSeries(out)
   return out
 }
+
+/**
+ * Series: "Aranyaka - 2" (chapter) or "Devoir de la sorcière : …" (title).
+ * Parts are numbered from the chapter ("Acte 2" → 2), else in game order.
+ */
+function assignSeries(quests: Quest[]): void {
+  for (const q of quests) {
+    const chapter = cleanText(q.chapter)
+    const dash = chapter.lastIndexOf(' - ')
+    if (dash > 0) {
+      q.series = chapter.slice(0, dash)
+      const n = chapter.slice(dash + 3).match(/\d+/)
+      q.part = n ? Number(n[0]) : null
+    } else q.series = seriesOf(q.name) ?? q.name
+  }
+  const bySeries = new Map<string, Quest[]>()
+  for (const q of quests) {
+    const key = seriesKey(q)
+    bySeries.set(key, [...(bySeries.get(key) ?? []), q])
+  }
+  for (const list of bySeries.values()) {
+    if (list.length < 2) {
+      list[0].part = null
+      continue
+    }
+    if (list.some((q) => q.part === null)) list.sort((a, b) => a.id - b.id).forEach((q, i) => (q.part = i + 1))
+  }
+}
+
+export const seriesKey = (q: Quest): string => `${q.type}:${q.series}`
 
 /** Total of each reward item over these quests (steps not done only). */
 export function sumRewards(

@@ -32,6 +32,11 @@ export interface QuestStep {
   /** [itemId, count, icon, rarity] (icon and rarity may be missing on old caches). */
   rewards: [number, number, string?, number?][]
   npcs: string[]
+  /** Objective verbs ("parlez", "éliminez"…) and how many times each (time estimate). */
+  acts?: Record<string, number>
+  /** Dialogue size, every branch included. */
+  lines?: number
+  chars?: number
 }
 
 export type QuestDetails = Record<string, { steps: QuestStep[] }>
