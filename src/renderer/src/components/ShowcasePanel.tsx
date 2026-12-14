@@ -10,6 +10,7 @@ import {
   STAT_LABEL,
   critGrade,
   critValue,
+  setCritBonus,
   formatStat,
   iconUrl,
   mainStatsOf,
@@ -275,15 +276,18 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
   const cv = critValue(avatar.artifacts)
   const grade = critGrade(cv)
   const critWanted = wanted.has('CRITICAL') || wanted.has('CRITICAL_HURT')
-  const ratio = cr > 0 ? cd / cr : 0
+  // A 4-piece set's crit rate only shows in combat (e.g. Obsidian Codex +40 %).
+  const setCrit = setCritBonus(avatar.artifacts, idx?.names ?? null)
+  const crFight = Math.min(100, cr + (setCrit?.value ?? 0))
+  const ratio = crFight > 0 ? cd / crFight : 0
   const weapon = avatar.weapon
   const weaponInfo = weapon ? idx?.names.weapons[String(weapon.id)] : undefined
 
   const advice: string[] = []
   if (critWanted && cr > 0) {
-    if (cr < 50) advice.push(`Taux CRIT bas (${formatStat('CRITICAL', cr)}) : vise au moins 60 %.`)
+    if (crFight < 50) advice.push(`Taux CRIT bas (${formatStat('CRITICAL', crFight)}) : vise au moins 60 %.`)
     else if (ratio > 2.6) advice.push('Ratio CRIT déséquilibré : monte le taux CRIT (idéal : environ 1 pour 2).')
-    else if (ratio < 1.5 && cr >= 60) advice.push('Beaucoup de taux CRIT : privilégie les DGT CRIT (idéal : environ 1 pour 2).')
+    else if (ratio < 1.5 && crFight >= 60) advice.push('Beaucoup de taux CRIT : privilégie les DGT CRIT (idéal : environ 1 pour 2).')
   }
   const erRank = build?.substats.findIndex((l) => statKeys(l.text).includes('CHARGE_EFFICIENCY')) ?? -1
   if (erRank === 0 && (avatar.props['23'] ?? 0) * 100 < 140)
@@ -356,6 +360,12 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
           <p className={`showcase-cv is-${grade.tone}`}>
             Valeur CRIT des artéfacts : <strong>{Math.round(cv)}</strong> ({grade.label})
             {cr > 0 && ` · ratio 1 pour ${ratio.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}`}
+            {setCrit && (
+              <span className="showcase-cv__set">
+                Avec {setCrit.set} : +{formatStat('CRITICAL', setCrit.value)} de taux CRIT en combat, soit{' '}
+                {formatStat('CRITICAL', crFight)} (compté dans le ratio).
+              </span>
+            )}
           </p>
         )}
         {advice.length > 0 && (

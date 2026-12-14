@@ -3,7 +3,7 @@ export interface BuildNames {
   avatars: Record<string, { name: string; en: string; icon: string; element: string; rank: number; weaponType: string }>
   weapons: Record<string, { name: string; en: string; icon: string; rank: number; type: string }>
   /** `two`: the 2-piece bonus, in French. */
-  sets: Record<string, { name: string; en: string; icon: string; two: string | null }>
+  sets: Record<string, { name: string; en: string; icon: string; two: string | null; four?: string | null }>
 }
 
 /** `prop` as Enka writes it, e.g. FIGHT_PROP_CRITICAL. */
@@ -69,4 +69,6 @@ export interface WeaponSim {
   sub: { prop: string; value: number } | null
   /** Passive text at R1…R5, with <color=…> tags around the values. */
   passive: { name: string | null; ranks: string[] }
+  /** Flavour text, as on the weapon's page in game. */
+  description?: string | null
 }

@@ -57,7 +57,8 @@ export function MapView({
   onMapReady,
   questPins = [],
   onOpenQuest,
-  chainLinks = []
+  chainLinks = [],
+  minimap = false
 }: {
   mapData: MapData
   visibleLabelIds: Set<number>
@@ -75,6 +76,8 @@ export function MapView({
   onOpenQuest?: (questId: number) => void
   /** Puzzle pieces tied to their lock, in game coordinates (Explo tab). */
   chainLinks?: { from: MapPoint; to: MapPoint; done: boolean }[]
+  /** Mini-map: the point sheet fills the small window instead of a popup. */
+  minimap?: boolean
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
   const usePyramid = !!detail_v2?.map_version
@@ -241,6 +244,7 @@ export function MapView({
           collected={collected.has(selectedPoint.id)}
           onToggleCollected={onToggleCollected}
           onClose={() => setSelectedPoint(null)}
+          docked={minimap}
         />
       )}
     </MapContainer>

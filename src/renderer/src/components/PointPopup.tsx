@@ -35,7 +35,8 @@ export function PointPopup({
   origin,
   collected,
   onToggleCollected,
-  onClose
+  onClose,
+  docked = false
 }: {
   mapId: number
   point: MapPoint
@@ -44,6 +45,8 @@ export function PointPopup({
   collected: boolean
   onToggleCollected: (pointId: number) => void
   onClose: () => void
+  /** Mini-map: too small for a popup beside the marker, so the sheet fills the window. */
+  docked?: boolean
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [imageIndex, setImageIndex] = useState(0)
@@ -85,19 +88,8 @@ export function PointPopup({
   const images = info?.images ?? []
   const image = images[imageIndex]
 
-  return (
-    <Popup
-      ref={popupRef}
-      position={pixelToLatLng(px, py)}
-      className="point-popup"
-      maxWidth={340}
-      minWidth={260}
-      // Keep clear of the floating chrome: sidebar on the left, status bar and
-      // floor tabs on top, tool rail on the right.
-      autoPanPaddingTopLeft={[380, 120]}
-      autoPanPaddingBottomRight={[90, 40]}
-      eventHandlers={{ remove: onClose }}
-    >
+  const body = (
+    <>
       <div className="pp">
         <header className="pp__head">
           {label?.icon && <img className="pp__icon" src={label.icon} alt="" />}
@@ -165,6 +157,34 @@ export function PointPopup({
           </div>,
           document.body
         )}
+    </>
+  )
+
+  if (docked)
+    return createPortal(
+      <div className="pp-docked" role="dialog" aria-label={label?.name ?? 'Point'}>
+        <button className="pp-docked__close" onClick={onClose} aria-label="Fermer">
+          ×
+        </button>
+        {body}
+      </div>,
+      document.body
+    )
+
+  return (
+    <Popup
+      ref={popupRef}
+      position={pixelToLatLng(px, py)}
+      className="point-popup"
+      maxWidth={340}
+      minWidth={260}
+      // Keep clear of the floating chrome: sidebar on the left, status bar and
+      // floor tabs on top, tool rail on the right.
+      autoPanPaddingTopLeft={[380, 120]}
+      autoPanPaddingBottomRight={[90, 40]}
+      eventHandlers={{ remove: onClose }}
+    >
+      {body}
     </Popup>
   )
 }

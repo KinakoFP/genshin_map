@@ -15,6 +15,7 @@ import {
   statOf,
   substatTotals,
   talentLevels,
+  setForBonus,
   weaponPick,
   type MainSlot,
   type StatKey
@@ -175,6 +176,13 @@ export function BuildGuide({
                     <span key={j} className="build-set">
                       {o.id && idx ? (
                         <img className="build-icon" src={iconUrl(idx.names.sets[o.id].icon)} alt="" />
+                      ) : o.bonus && idx && setForBonus(o.bonus, idx.names, worn) ? (
+                        <img
+                          className="build-icon build-icon--generic"
+                          src={iconUrl(idx.names.sets[setForBonus(o.bonus, idx.names, worn)!].icon)}
+                          alt=""
+                          title="N'importe quel set avec ce bonus 2 pièces"
+                        />
                       ) : (
                         <span className="build-icon build-icon--empty" />
                       )}

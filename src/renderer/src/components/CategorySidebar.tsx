@@ -233,6 +233,25 @@ function CategoryGroup({
   )
 }
 
+/** Modes with their own panel (not a filter of the map's categories). */
+const SIDE_MODES = new Set<FilterMode>(['prefarm', 'quests', 'explore'])
+const SIDEBAR_MODES: { id: 'map' | 'prefarm' | 'quests' | 'explore'; label: string; title: string; icon: string }[] = [
+  { id: 'map', label: 'Carte', title: 'Catégories de la carte', icon: 'M1.5 4 6 2l4 2 4.5-2v10L10 14l-4-2-4.5 2zM6 2v10M10 4v10' },
+  {
+    id: 'prefarm',
+    label: 'Préfarm',
+    title: 'Préparer les matériaux des prochains persos',
+    icon: 'M3 13.5h10M5 13.5V8l3-5.5L11 8v5.5M8 2.5v11'
+  },
+  { id: 'quests', label: 'Quêtes', title: 'Guide des quêtes', icon: 'M4 1.5h6l2.5 2.5v10.5H4zM6.5 6h4M6.5 8.5h4M6.5 11h2.5' },
+  {
+    id: 'explore',
+    label: 'Explo',
+    title: 'Énigmes en plusieurs étapes, fées, primogemmes faciles, oculus',
+    icon: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM10.5 5.5 9 9l-3.5 1.5L7 7z'
+  }
+]
+
 export function CategorySidebar({
   labelTree,
   globalPointsByLabel,
@@ -561,6 +580,29 @@ export function CategorySidebar({
             </button>
           </div>
 
+          {/* Modes as a compact segmented bar (icon + name of the active one),
+              then the map filters only while on the map. */}
+          <div className="mode-bar" role="tablist" aria-label="Mode">
+            {SIDEBAR_MODES.map((m) => {
+              const active = m.id === 'map' ? !SIDE_MODES.has(mode) : mode === m.id
+              return (
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={active}
+                  className={`mode-bar__btn${active ? ' is-active' : ''}`}
+                  onClick={() => setMode(m.id === 'map' ? (SIDE_MODES.has(mode) ? 'all' : mode) : m.id)}
+                  title={m.title}
+                >
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d={m.icon} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="mode-bar__label">{m.label}</span>
+                </button>
+              )
+            })}
+          </div>
+          {!SIDE_MODES.has(mode) && (
           <div className="text-tabs text-tabs--dense" role="tablist" aria-label="Filtrer les catégories">
             <button
               role="tab"
@@ -595,31 +637,6 @@ export function CategorySidebar({
             >
               Région
             </button>
-            <button
-              role="tab"
-              aria-selected={mode === 'prefarm'}
-              className={`text-tab${mode === 'prefarm' ? ' is-active' : ''}`}
-              onClick={() => setMode('prefarm')}
-            >
-              Préfarm
-            </button>
-            <button
-              role="tab"
-              aria-selected={mode === 'quests'}
-              className={`text-tab${mode === 'quests' ? ' is-active' : ''}`}
-              onClick={() => setMode('quests')}
-            >
-              Quêtes
-            </button>
-            <button
-              role="tab"
-              aria-selected={mode === 'explore'}
-              className={`text-tab${mode === 'explore' ? ' is-active' : ''}`}
-              onClick={() => setMode('explore')}
-              title="Énigmes en plusieurs étapes, fées, primogemmes faciles, oculus"
-            >
-              Explo
-            </button>
             {mode === 'region' && (
               <button
                 className="link-btn text-tabs__end"
@@ -639,6 +656,7 @@ export function CategorySidebar({
               </button>
             )}
           </div>
+          )}
 
           <div className="sidebar__scroll">
             {mode === 'region' ? (

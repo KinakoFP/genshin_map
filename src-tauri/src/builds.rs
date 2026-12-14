@@ -18,7 +18,7 @@ use tauri::AppHandle;
 
 const AMBER: &str = "https://gi.yatta.moe/api/v2/fr";
 const NAMES_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
-const NAMES_SCHEMA: u64 = 1;
+const NAMES_SCHEMA: u64 = 2;
 
 async fn fetch_names() -> Result<Value, String> {
     let avatars: Value = get_json(&format!("{AMBER}/avatar")).await?;
@@ -44,7 +44,8 @@ async fn fetch_names() -> Result<Value, String> {
         let mut affixes: Vec<(String, Value)> = x["affixList"].as_object().cloned().unwrap_or_default().into_iter().collect();
         affixes.sort_by(|a, b| a.0.cmp(&b.0));
         let two = affixes.first().map(|(_, t)| t.clone()).unwrap_or(Value::Null);
-        s.insert(id, json!({ "name": x["name"], "en": x["route"], "icon": x["icon"], "two": two }));
+        let four = affixes.get(1).map(|(_, t)| t.clone()).unwrap_or(Value::Null);
+        s.insert(id, json!({ "name": x["name"], "en": x["route"], "icon": x["icon"], "two": two, "four": four }));
     }
     if a.is_empty() || w.is_empty() || s.is_empty() {
         return Err("Project Amber : listes illisibles".into());
@@ -239,7 +240,8 @@ pub async fn load_weapon(app: &AppHandle, id: i64) -> Result<Value, String> {
     let path = data_dir(app).join("weapon-sim.json");
     let mut cache = read_json::<Map<String, Value>>(&path).unwrap_or_default();
     let key = id.to_string();
-    if let Some(hit) = cache.get(&key) {
+    // Entries cached before the description was kept are fetched again.
+    if let Some(hit) = cache.get(&key).filter(|h| h.get("description").is_some()) {
         return Ok(hit.clone());
     }
     let curve_key = "_curve90".to_string();
@@ -285,7 +287,7 @@ pub async fn load_weapon(app: &AppHandle, id: i64) -> Result<Value, String> {
         .unwrap_or((Value::Null, vec![]));
     let entry = json!({
         "id": id, "name": w["name"], "icon": w["icon"], "rank": w["rank"], "type": w["type"],
-        "baseAtk": base, "sub": sub, "passive": { "name": passive_name, "ranks": ranks },
+        "baseAtk": base, "sub": sub, "description": w["description"], "passive": { "name": passive_name, "ranks": ranks },
     });
     cache.insert(key, entry.clone());
     let _ = write_json(&path, &cache);

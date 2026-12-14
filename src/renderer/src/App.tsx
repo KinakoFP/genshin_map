@@ -869,6 +869,7 @@ export default function App() {
         {data && (
           <MapView
             key={data.mapInfo.id}
+            minimap={minimap}
             mapData={mapViewData ?? data}
             visibleLabelIds={visibleLabelIds}
             collected={collected}

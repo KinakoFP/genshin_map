@@ -250,11 +250,12 @@ const BONUS_LABEL: Record<string, string> = {
 
 /** "+18% ATK set" → "atk18"; "+15% Hydro DMG set" → "dmg-hydro". */
 function bonusOfSheet(text: string): string | null {
-  const t = text.toLowerCase().replace(/\s+/g, ' ')
-  if (!/set$/.test(t)) return null
+  const t = text.toLowerCase().replace(/\s+/g, ' ').trim()
+  // "+18% ATK set", but also a bare "+20% HP" or "80 EM" (no set name at all).
+  if (!/set$/.test(t) && !/^\+?\s*\d/.test(t)) return null
   if (/18 ?%? ?atk|atk ?%? ?18/.test(t) || /18%? atk/.test(t)) return 'atk18'
   if (/80 em/.test(t)) return 'em80'
-  if (/20% hp/.test(t)) return 'hp20'
+  if (/20 ?% hp/.test(t)) return 'hp20'
   if (/20% (energy recharge|er)/.test(t)) return 'er20'
   if (/healing/.test(t)) return 'heal15'
   if (/physical/.test(t)) return 'phys25'
@@ -280,8 +281,54 @@ export function bonusOfSet(two: string | null): string | null {
   return `dmg-${word}`
 }
 
+/** Edit distance, for sheet typos ("Desert Pavillion Chronicle"). */
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = cur
+    }
+  }
+  return row[b.length]
+}
+
+/** A set by its English name: exact, then shortened ("Crimson Witch"), then a typo away. */
+function findSet(en: string, idx: NameIndex): string | null {
+  const key = nameKey(en)
+  if (!key) return null
+  const exact = idx.setByEn.get(key)
+  if (exact) return exact
+  let best: { id: string; d: number } | null = null
+  for (const [k, id] of idx.setByEn) {
+    if (key.length >= 6 && (k.startsWith(key) || k.replace(/s/g, '') === key.replace(/s/g, ''))) return id
+    const d = distance(key, k)
+    if (d <= 2 && (!best || d < best.d)) best = { id, d }
+  }
+  return best?.id ?? null
+}
+
+/** A set to picture a generic bonus ("Set PV +20 %"): one worn if any, else the newest. */
+export function setForBonus(bonus: string, names: BuildNames, worn?: Map<string, number> | null): string | null {
+  let pick: string | null = null
+  for (const [id, s] of Object.entries(names.sets)) {
+    if (bonusOfSet(s.two) !== bonus) continue
+    if (worn && (worn.get(id) ?? 0) >= 2) return id
+    if (!pick || Number(id) > Number(pick)) pick = id
+  }
+  return pick
+}
+
 export function setPick(line: RankedLine, idx: NameIndex | null): SetPick {
   const options: SetOption[] = []
+  // A bare set name with no "(n)": the full set.
+  if (!/\(\d\)/.test(line.text) && idx) {
+    const id = findSet(line.text.replace(/\[.*?\]/g, ''), idx)
+    if (id) return { line, options: [{ pieces: 4, id, bonus: null, name: idx.names.sets[id].name }], chooseTwo: false }
+  }
   const re = /([^()/\]]+?)\s*\((\d)\)/g
   let m: RegExpExecArray | null
   while ((m = re.exec(line.text))) {
@@ -291,12 +338,14 @@ export function setPick(line: RankedLine, idx: NameIndex | null): SetPick {
       .trim()
     const pieces = Number(m[2])
     const bonus = bonusOfSheet(en)
-    const id = bonus ? null : (idx?.setByEn.get(nameKey(en)) ?? null)
+    const id = bonus || !idx ? null : findSet(en, idx)
     const label = bonus
       ? `Set ${BONUS_LABEL[bonus] ?? `DGT ${bonus.charAt(4).toUpperCase()}${bonus.slice(5)} +15 %`}`
       : id && idx
         ? idx.names.sets[id].name
-        : en
+        : /^any$/i.test(en)
+          ? "N'importe quel set"
+          : en
     options.push({ pieces, id, bonus, name: label })
   }
   return { line, options, chooseTwo: /choose two/i.test(line.text) }
@@ -387,4 +436,33 @@ export function talentLevels(a: ShowcaseAvatar): Partial<Record<TalentKey, numbe
     if (lvl !== undefined) out[keys[i]] = lvl
   })
   return out
+}
+
+/**
+ * Crit rate a worn 4-piece set adds in combat (taken at its best: all stacks,
+ * the higher tier). Enka's final stats leave it out, since it is conditional.
+ */
+export function setCritBonus(artifacts: ShowcaseArtifact[], names: BuildNames | null): { set: string; value: number } | null {
+  if (!names) return null
+  for (const [id, n] of setCounts(artifacts)) {
+    const four = n >= 4 ? names.sets[id]?.four : null
+    if (!four) continue
+    const text = four.replace(/<[^>]+>/g, '').replace(/\{NON_BREAK_SPACE\}/g, ' ')
+    let total = 0
+    for (const sentence of text.split(/(?<=\.)\s+/)) {
+      const t = sentence.toLowerCase()
+      if (!t.includes('taux crit') || /taux crit (des attaques|de cette attaque)/.test(t)) continue
+      const num = (v: string): number => Number(v.replace(',', '.'))
+      let v = 0
+      const a = /taux crit[^.]*?\bde ([\d,]+) %(?: ou de ([\d,]+) %)?/.exec(t)
+      if (a) v = Math.max(num(a[1]), a[2] ? num(a[2]) : 0)
+      const b = /de ([\d,]+) % de taux crit/.exec(t)
+      if (b) v += num(b[1])
+      const stacks = /cumulé (\d+) fois/.exec(text.toLowerCase())
+      if (v && stacks && !b) v *= Number(stacks[1])
+      total += v
+    }
+    if (total > 0) return { set: names.sets[id].name, value: total }
+  }
+  return null
 }
