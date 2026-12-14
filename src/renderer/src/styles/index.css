@@ -4359,3 +4359,128 @@ select option {
   flex: none;
   height: 30px;
 }
+
+/* Explo tab: puzzles in several pieces and exploration routes. */
+.explore {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.explore-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.explore-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.explore-section__note {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.explore-bar {
+  display: block;
+  width: 100%;
+}
+.explore-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--hover);
+}
+.explore-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+}
+.explore-card__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.explore-card__head:hover .explore-card__title {
+  color: var(--accent-ink);
+}
+.explore-card__count {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.explore-card__sub {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.explore-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.explore-chains {
+  display: flex;
+  max-height: 260px;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.explore-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.explore-chain .cat-name {
+  flex: 1;
+  min-width: 0;
+}
+.explore-chain__keys {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.explore-chain__state {
+  min-width: 52px;
+  color: var(--accent-ink);
+  font-size: 11px;
+  text-align: right;
+}
+.explore-chain.is-done .cat-name,
+.explore-chain.is-done .explore-chain__keys {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+.explore-chain.is-done .explore-chain__state {
+  color: #8fd0a4;
+}
+.text-tabs--dense {
+  gap: 6px 7px;
+  padding-inline: 14px;
+}
+.text-tabs--dense .text-tab {
+  font-size: 11.5px;
+}
+.explore-card__actions .outline-btn {
+  width: auto;
+  flex: 1;
+}
+.explore-card__actions .ghost-btn {
+  width: auto;
+}

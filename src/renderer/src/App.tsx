@@ -39,6 +39,8 @@ import {
 import { splitWorldBosses } from './lib/labelTreeTransform'
 import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
 import { DEFAULT_REGION_ROOTS } from './lib/regionZones'
+import { CHAIN_KINDS, buildChains } from './lib/explore'
+import { ExplorePanel } from './components/ExplorePanel'
 import type { CharacterEntry } from './data/charactersData'
 import type { WeaponEntry } from '../../shared/characterTypes'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../shared/mapTypes'
@@ -248,10 +250,11 @@ export default function App() {
         ? {
             labelIds: new Set(routeTour.activeLabelIds),
             points: routeTour.currentGroupPoints,
-            upcoming: routeTour.upcomingGroups
+            upcoming: routeTour.upcomingGroups,
+            lockLast: routeTour.lockLast
           }
         : null,
-    [routeTour.activeLabelIds, routeTour.currentGroupPoints, routeTour.upcomingGroups]
+    [routeTour.activeLabelIds, routeTour.currentGroupPoints, routeTour.upcomingGroups, routeTour.lockLast]
   )
 
   // Mini-map: keep the current group and the next one in frame, so you see
@@ -429,18 +432,41 @@ export default function App() {
     [currentMapId, routeTour.start, routeTour.stop, setVisibleLabelIds, bestMapFor]
   )
 
-  /** From the region farm: one tour through the zones not done yet. */
+  /** From the region farm (zones not done yet) or the Explo tab (ready-made stops). */
   const handleStartRegionRoute = useCallback(
-    (labelIds: number[], pointIds: Set<number>) => {
+    (labelIds: number[], pointIds: Set<number>, groups?: number[][]) => {
       if (labelIds.length === 0) return
       setVisibleLabelIds((prev) => {
         const next = new Set(prev)
         labelIds.forEach((id) => next.add(id))
         return next
       })
-      routeTour.start(labelIds, { pointIds })
+      routeTour.start(labelIds, { pointIds, groups })
     },
     [routeTour.start, setVisibleLabelIds]
+  )
+
+  // ---- Explo tab: puzzles in several pieces, tied to their lock ----
+  const chains = useMemo(() => CHAIN_KINDS.flatMap((kind) => buildChains(routePoints, kind)), [routePoints])
+  // Lines on the map for the puzzles whose pieces or lock are shown.
+  const chainLinks = useMemo(
+    () =>
+      chains
+        .filter((c) => [...c.kind.keyLabels, ...c.kind.lockLabels].some((id) => visibleLabelIds.has(id)))
+        .flatMap((c) => c.keys.map((k) => ({ from: k, to: c.lock, done: collected.has(k.id) }))),
+    [chains, visibleLabelIds, collected]
+  )
+  const handleLocatePoints = useCallback(
+    (ids: number[]) => {
+      if (!data) return
+      const wanted = new Set(ids)
+      const bounds = pointsToBounds(
+        data.points.filter((p) => wanted.has(p.id)),
+        getEffectiveOrigin(data.mapInfo)
+      )
+      if (bounds) setFlyTarget({ bounds, maxZoom: QUEST_ZOOM })
+    },
+    [data]
   )
 
   // ---- Region mode (sidebar "Région" tab) ----
@@ -837,6 +863,7 @@ export default function App() {
             onMapReady={handleMapReady}
             questPins={questPins}
             onOpenQuest={setOpenQuestId}
+            chainLinks={chainLinks}
           />
         )}
       </div>
@@ -906,6 +933,20 @@ export default function App() {
               onToggleShowOnMap={() => setQuestsOnMap((v) => !v)}
               onLocate={handleLocateQuest}
               onVisibleChange={setVisibleQuests}
+            />
+          }
+          explorePanel={
+            <ExplorePanel
+              points={routePoints}
+              chains={chains}
+              labelsById={labelsById}
+              areas={allAreas}
+              collected={collected}
+              onTeyvat={currentMapId === TEYVAT_MAP_ID}
+              onReturnToTeyvat={handleReturnToTeyvat}
+              onStartRoute={handleStartRegionRoute}
+              onShowLabels={(ids) => showLabels(ids, false)}
+              onLocatePoints={handleLocatePoints}
             />
           }
           onQuestTabChange={setQuestTabOpen}

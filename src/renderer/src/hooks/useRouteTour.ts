@@ -22,6 +22,9 @@ export interface RouteTourOptions {
   targets?: Record<number, number>
   /** Only these points (the region farm's zones still to do). */
   pointIds?: Set<number>
+  /** Ready-made stops (point ids, in visiting order): a puzzle's pieces then
+   *  its lock stay one stop instead of being split by distance. */
+  groups?: number[][]
 }
 
 export interface RouteTourState {
@@ -37,6 +40,8 @@ export interface RouteTourState {
   upcomingGroups: MapPoint[][]
   groupIndex: number
   groupCount: number
+  /** Each group ends with its lock (ready-made groups): draw the path to it last. */
+  lockLast: boolean
   start: (labelIds: number | number[], options?: RouteTourOptions) => void
   stop: () => void
   next: () => void
@@ -68,6 +73,7 @@ export function useRouteTour({
   const tourActive = activeLabelIds.length > 0
   const [groups, setGroups] = useState<MapPoint[][]>([])
   const [groupIndex, setGroupIndex] = useState(0)
+  const [lockLast, setLockLast] = useState(false)
   const mapInstanceRef = useRef(mapInstance)
   mapInstanceRef.current = mapInstance
   // Read at start() time only: a tour's patch list shouldn't reshuffle as you pick.
@@ -95,7 +101,13 @@ export function useRouteTour({
 
       // Several materials in one tour are grouped together, so a patch where
       // the specialty grows next to the enemy camp becomes a single stop.
-      let rawGroups = groupPointsByProximity(labelPoints, GROUP_RADIUS, floorOrdinals)
+      const byId = new Map(labelPoints.map((p) => [p.id, p]))
+      let rawGroups = options.groups
+        ? options.groups
+            .map((ids) => ids.map((id) => byId.get(id)).filter((p): p is MapPoint => !!p))
+            .filter((g) => g.length > 0)
+        : groupPointsByProximity(labelPoints, GROUP_RADIUS, floorOrdinals)
+      if (rawGroups.length === 0) return
       // A tour with a quantity goal skips patches already fully picked.
       if (capped) {
         const open = rawGroups.filter((g) => g.some((p) => !collectedRef.current.has(p.id)))
@@ -130,6 +142,7 @@ export function useRouteTour({
       }
 
       setActiveLabelIds(labelIds)
+      setLockLast(!!options.groups)
       setTargets(caps)
       setGroups(ordered)
       setGroupIndex(0)
@@ -206,11 +219,12 @@ export function useRouteTour({
       upcomingGroups,
       groupIndex,
       groupCount: groups.length,
+      lockLast,
       start,
       stop,
       next,
       prev
     }),
-    [activeLabelId, activeLabelIds, targets, routeAvailable, currentGroupPoints, upcomingGroups, groupIndex, groups.length, start, stop, next, prev]
+    [activeLabelId, activeLabelIds, targets, routeAvailable, currentGroupPoints, upcomingGroups, groupIndex, groups.length, lockLast, start, stop, next, prev]
   )
 }

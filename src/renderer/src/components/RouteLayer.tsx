@@ -12,13 +12,16 @@ import { optimizedRoute, type RoutablePoint } from '../lib/routeOptimizer'
 export function RouteLayer({
   stops,
   anchor,
-  upcoming = []
+  upcoming = [],
+  keepLast = false
 }: {
   stops: RoutablePoint[] | null
   /** Nearest teleport waypoint / Statue of the Seven to the group, if close enough. */
   anchor: { lat: number; lng: number; name: string } | null
   /** The next groups (their centre and size), drawn faintly after this one. */
   upcoming?: { lat: number; lng: number; count: number }[]
+  /** The last stop is a lock: visit every other stop first. */
+  keepLast?: boolean
 }): null {
   const map = useMap()
   const layerRef = useRef<L.LayerGroup | null>(null)
@@ -40,7 +43,10 @@ export function RouteLayer({
     if (!stops || stops.length === 0) return
 
     const start = anchor ?? map.getCenter()
-    const ordered = optimizedRoute(stops, start)
+    const ordered =
+      keepLast && stops.length > 1
+        ? [...optimizedRoute(stops.slice(0, -1), start), stops[stops.length - 1]]
+        : optimizedRoute(stops, start)
     const line = (anchor ? [[anchor.lat, anchor.lng]] : []).concat(ordered.map((p) => [p.lat, p.lng])) as L.LatLngTuple[]
     if (line.length < 2) return
 
@@ -76,7 +82,7 @@ export function RouteLayer({
         .addTo(group)
         .openTooltip()
     }
-  }, [map, stops, anchor, upcoming])
+  }, [map, stops, anchor, upcoming, keepLast])
 
   return null
 }

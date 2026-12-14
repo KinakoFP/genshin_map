@@ -18,7 +18,7 @@ interface Progress {
   total: number
 }
 
-type FilterMode = 'all' | 'shown' | 'todo' | 'region' | 'prefarm' | 'quests'
+type FilterMode = 'all' | 'shown' | 'todo' | 'region' | 'prefarm' | 'quests' | 'explore'
 
 function getLeafIds(node: MapLabelNode): number[] {
   if (node.children.length === 0) return [node.id]
@@ -262,6 +262,7 @@ export function CategorySidebar({
   onReturnToTeyvat,
   regionPanel,
   questPanel,
+  explorePanel,
   onQuestTabChange,
   onEnterRegionMode,
   onExitRegionMode,
@@ -305,6 +306,8 @@ export function CategorySidebar({
   regionPanel: ReactNode
   /** The quest guide (QuestPanel), on its own tab. */
   questPanel: ReactNode
+  /** Puzzles and exploration routes (ExplorePanel), on its own tab. */
+  explorePanel: ReactNode
   /** Tells App the "Quêtes" tab is open (loads quests, shows their pins). */
   onQuestTabChange: (open: boolean) => void
   /** The "Région" tab is a mode: see App.tsx (region mode). */
@@ -588,6 +591,15 @@ export function CategorySidebar({
             >
               Quêtes
             </button>
+            <button
+              role="tab"
+              aria-selected={mode === 'explore'}
+              className={`text-tab${mode === 'explore' ? ' is-active' : ''}`}
+              onClick={() => setMode('explore')}
+              title="Énigmes en plusieurs étapes, fées, primogemmes faciles, oculus"
+            >
+              Explo
+            </button>
             {mode === 'region' && (
               <button
                 className="link-btn text-tabs__end"
@@ -597,7 +609,7 @@ export function CategorySidebar({
                 Quitter
               </button>
             )}
-            {shownCount > 0 && mode !== 'region' && mode !== 'prefarm' && mode !== 'quests' && (
+            {shownCount > 0 && mode !== 'region' && mode !== 'prefarm' && mode !== 'quests' && mode !== 'explore' && (
               <button
                 className="link-btn text-tabs__end"
                 onClick={() => onChangeVisible(new Set())}
@@ -613,6 +625,8 @@ export function CategorySidebar({
               regionPanel
             ) : mode === 'quests' ? (
               questPanel
+            ) : mode === 'explore' ? (
+              explorePanel
             ) : mode === 'prefarm' ? (
               <PrefarmPanel
                 labelTree={labelTree}

@@ -21,6 +21,7 @@ const TELEPORT_LABEL_IDS = [2, 3]
 const MAX_TELEPORT_DISTANCE = 1500
 import { RouteLayer } from './RouteLayer'
 import { QuestLayer, type QuestMarker } from './QuestLayer'
+import { ChainLayer } from './ChainLayer'
 import { FlyToController, type FlyTarget } from './FlyToController'
 import type { MapData } from '../hooks/useMapData'
 import type { MapLabelNode, MapPoint } from '../../../shared/mapTypes'
@@ -55,7 +56,8 @@ export function MapView({
   selectedFloor,
   onMapReady,
   questPins = [],
-  onOpenQuest
+  onOpenQuest,
+  chainLinks = []
 }: {
   mapData: MapData
   visibleLabelIds: Set<number>
@@ -63,7 +65,7 @@ export function MapView({
   onToggleCollected: (pointId: number) => void
   flyTarget: FlyTarget
   /** The active farming tour's current group, if any — see useRouteTour. */
-  currentTourGroup: { labelIds: Set<number>; points: MapPoint[]; upcoming?: MapPoint[][] } | null
+  currentTourGroup: { labelIds: Set<number>; points: MapPoint[]; upcoming?: MapPoint[][]; lockLast?: boolean } | null
   floorOrdinals: Map<number, number[]>
   /** See FloorSelector.tsx — null shows every floor at once. */
   selectedFloor: number | null
@@ -71,6 +73,8 @@ export function MapView({
   /** Quest starts to show (Quêtes tab), in game coordinates. */
   questPins?: { questId: number; point: MapPoint; name: string; type: QuestMarker['type']; selected: boolean }[]
   onOpenQuest?: (questId: number) => void
+  /** Puzzle pieces tied to their lock, in game coordinates (Explo tab). */
+  chainLinks?: { from: MapPoint; to: MapPoint; done: boolean }[]
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
   const usePyramid = !!detail_v2?.map_version
@@ -128,6 +132,14 @@ export function MapView({
       }),
     [questPins, origin]
   )
+
+  const chainLines = useMemo(() => {
+    const at = (p: MapPoint): [number, number] => {
+      const [px, py] = gameToPixel(p.x_pos, p.y_pos, origin)
+      return pixelToLatLng(px, py)
+    }
+    return chainLinks.map((l) => ({ from: at(l.from), to: at(l.to), done: l.done }))
+  }, [chainLinks, origin])
 
   // Teleport waypoints + Statues of the Seven (label ids are the same on every map).
   const teleports = useMemo(
@@ -200,6 +212,7 @@ export function MapView({
       ) : (
         detail && <SliceTileLayer detail={detail} overrides={tileOverrides} />
       )}
+      {chainLines.length > 0 && <ChainLayer links={chainLines} />}
       <MarkerLayer
         points={mapData.points}
         labelTree={mapData.labelTree}
@@ -212,7 +225,12 @@ export function MapView({
         floorOrdinals={floorOrdinals}
         selectedFloor={selectedFloor}
       />
-      <RouteLayer stops={routeStops} anchor={routeAnchor} upcoming={routeUpcoming} />
+      <RouteLayer
+        stops={routeStops}
+        anchor={routeAnchor}
+        upcoming={routeUpcoming}
+        keepLast={!!currentTourGroup?.lockLast}
+      />
       {questPins.length > 0 && onOpenQuest && <QuestLayer markers={questMarkers} onOpen={onOpenQuest} />}
       {selectedPoint && (
         <PointPopup
