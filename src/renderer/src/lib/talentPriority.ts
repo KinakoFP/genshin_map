@@ -29,6 +29,18 @@ export interface TalentRank {
   rank: number
 }
 
+/** One line of a ranked list ("1. X", "≈ X" = tied with the line above). */
+export interface RankedLine {
+  rank: number
+  /** ≈ in the sheet: as good as the line above. */
+  tied: boolean
+  text: string
+  /** Ends with *: the sheet explains it in its notes. */
+  footnote: boolean
+  /** A plain line between the ranked ones, e.g. "Conditional (See Notes):". */
+  heading?: boolean
+}
+
 export interface TalentBuild {
   role: string
   /** ✩ in the sheet: the build it recommends. */
@@ -36,6 +48,14 @@ export interface TalentBuild {
   order: TalentRank[]
   /** Footnotes under the priority, e.g. "*Talent levels are only needed for comfort". */
   note: string | null
+  weapons: RankedLine[]
+  artifacts: RankedLine[]
+  /** "Sands - ATK% / Elemental Mastery" lines, as written. */
+  mainStats: string[]
+  substats: RankedLine[]
+  /** Extra advice under the role (e.g. once Energy Recharge is met…). */
+  extra: string | null
+  tips: string | null
 }
 
 export interface TalentGuide {
@@ -44,6 +64,8 @@ export interface TalentGuide {
   /** Game version of the last update, e.g. "6.3". */
   version: string | null
   builds: TalentBuild[]
+  /** The sheet's NOTES row: why a weapon or set is ranked where it is. */
+  notes: string | null
 }
 
 /** CSV (RFC 4180: quoted fields, "" escapes, newlines inside quotes) to rows. */
@@ -108,6 +130,28 @@ export function parsePriority(text: string): { order: TalentRank[]; note: string
 
 const HEADER = 'TALENT PRIORITY'
 
+/** "1. X" / "≈ X" / ">= X" lines; other lines are kept as headings. */
+export function parseRanked(text: string): RankedLine[] {
+  const out: RankedLine[] = []
+  let rank = 0
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    const numbered = /^(\d+)\.\s*(.+)$/.exec(line)
+    const tied = /^(?:≈|>=|=)\s*(.+)$/.exec(line)
+    const body = (numbered?.[2] ?? tied?.[1] ?? line).trim()
+    if (numbered) rank = Number(numbered[1])
+    out.push({
+      rank: Math.max(rank, 1),
+      tied: !numbered && !!tied,
+      text: body.replace(/\*+\s*$/, '').trim(),
+      footnote: /\*\s*$/.test(body) || /\*\s*\(/.test(body),
+      heading: !numbered && !tied ? true : undefined
+    })
+  }
+  return out
+}
+
 /** Every character block of one element tab. */
 export function parseSheet(csv: string): TalentGuide[] {
   const rows = parseCsv(csv)
@@ -123,7 +167,7 @@ export function parseSheet(csv: string): TalentGuide[] {
       first !== 'NOTES' &&
       rows.slice(i + 1, i + 5).some((n) => (n[7] ?? '').trim() === HEADER)
     if (isName) {
-      current = { sheetName: first, version: null, builds: [] }
+      current = { sheetName: first, version: null, builds: [], notes: null }
       guides.push(current)
       continue
     }
@@ -133,16 +177,45 @@ export function parseSheet(csv: string): TalentGuide[] {
       current.version = version[1]
       continue
     }
+    if (first === 'NOTES') {
+      current.notes = (r[2] ?? '').trim() || null
+      continue
+    }
     const role = (r[2] ?? '').trim()
     const priority = (r[7] ?? '').trim()
-    if (!role || !priority || role === 'ROLE' || priority === HEADER) continue
-    const { order, note } = parsePriority(priority)
+    if (role === 'ROLE' || priority === HEADER || (r[3] ?? '').trim() === 'WEAPON') continue
+    const prev = current.builds[current.builds.length - 1]
+    // A row with no role under a build: extra advice for it.
+    if (!role) {
+      const extra = [3, 4, 5, 6, 8].map((c) => (r[c] ?? '').trim()).filter(Boolean).join('\n')
+      if (prev && extra) prev.extra = prev.extra ? `${prev.extra}\n${extra}` : extra
+      continue
+    }
+    const weapons = (r[3] ?? '').trim()
+    if (!priority && !weapons) continue
+    // Merged cells come out empty on the next roles: same as the build above.
+    const parsed = priority ? parsePriority(priority) : null
+    const order = parsed && parsed.order.length > 0 ? parsed.order : (prev?.order ?? [])
     if (order.length === 0) continue
+    const sets = (r[4] ?? '').trim()
+    const main = (r[5] ?? '').trim()
+    const subs = (r[6] ?? '').trim()
     current.builds.push({
-      role: role.split('\n')[0].trim(),
+      role: role.split('\n')[0].replace('✩', '').trim(),
       recommended: role.includes('✩'),
       order,
-      note
+      note: parsed ? parsed.note : (prev?.note ?? null),
+      weapons: parseRanked(weapons),
+      artifacts: sets ? parseRanked(sets) : (prev?.artifacts ?? []),
+      mainStats: main
+        ? main
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean)
+        : (prev?.mainStats ?? []),
+      substats: subs ? parseRanked(subs) : (prev?.substats ?? []),
+      extra: null,
+      tips: (r[8] ?? '').trim() || null
     })
   }
   return guides.filter((g) => g.builds.length > 0)

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { CharacterEntry } from '../../../shared/characterTypes'
-import { buildGuideIndex, guideFor, pickBuild, type TalentBuild, type TalentGuide } from '../lib/talentPriority'
+import { buildGuideIndex, guideFor, nameKey, pickBuild, type TalentBuild, type TalentGuide } from '../lib/talentPriority'
 
 // Talent priorities from the community build sheet, loaded once in the
 // background (see lib/talentPriority.ts). Empty until then, or when offline
@@ -32,6 +32,11 @@ export function useTalentGuidesVersion(): number {
 
 export function talentGuideFor(character: CharacterEntry): TalentGuide | null {
   return guideFor(index, character)
+}
+
+/** By English name (a showcase character, see BuildGuide). */
+export function talentGuideByName(name: string): TalentGuide | null {
+  return index.get(nameKey(name)) ?? null
 }
 
 export type TalentMode = 'priority' | 'all'

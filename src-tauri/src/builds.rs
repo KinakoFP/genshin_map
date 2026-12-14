@@ -1,0 +1,227 @@
+//! Builds: names to read the community build sheet in French, and the
+//! player's in-game showcase.
+//!
+//! - `load_names`: every character, weapon and artifact set from Project Amber
+//!   (French name, English name as `route`, icon), cached 7 days. The sheet is
+//!   in English; this turns it into game names and icons.
+//! - `load_showcase`: the characters a player shows in their in-game profile,
+//!   from Enka.Network (public data: only the UID is sent). Cached as long as
+//!   Enka says (`ttl`), so refreshing doesn't hammer it.
+use crate::{
+    characters::get_json,
+    hoyolab::client,
+    store::{data_dir, now_ms, read_json, write_json},
+};
+use futures::{stream, StreamExt};
+use serde_json::{json, Map, Value};
+use tauri::AppHandle;
+
+const AMBER: &str = "https://gi.yatta.moe/api/v2/fr";
+const NAMES_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
+const NAMES_SCHEMA: u64 = 1;
+
+async fn fetch_names() -> Result<Value, String> {
+    let avatars: Value = get_json(&format!("{AMBER}/avatar")).await?;
+    let weapons: Value = get_json(&format!("{AMBER}/weapon")).await?;
+    let sets: Value = get_json(&format!("{AMBER}/reliquary")).await?;
+    let items = |v: &Value| v["data"]["items"].as_object().cloned().unwrap_or_default();
+
+    let mut a = Map::new();
+    for (id, x) in items(&avatars) {
+        a.insert(
+            id,
+            json!({ "name": x["name"], "en": x["route"], "icon": x["icon"], "element": x["element"],
+                    "rank": x["rank"], "weaponType": x["weaponType"] }),
+        );
+    }
+    let mut w = Map::new();
+    for (id, x) in items(&weapons) {
+        w.insert(id, json!({ "name": x["name"], "en": x["route"], "icon": x["icon"], "rank": x["rank"], "type": x["type"] }));
+    }
+    let mut s = Map::new();
+    for (id, x) in items(&sets) {
+        // The first bonus is the 2-piece one (1-piece for the Prayers sets).
+        let mut affixes: Vec<(String, Value)> = x["affixList"].as_object().cloned().unwrap_or_default().into_iter().collect();
+        affixes.sort_by(|a, b| a.0.cmp(&b.0));
+        let two = affixes.first().map(|(_, t)| t.clone()).unwrap_or(Value::Null);
+        s.insert(id, json!({ "name": x["name"], "en": x["route"], "icon": x["icon"], "two": two }));
+    }
+    if a.is_empty() || w.is_empty() || s.is_empty() {
+        return Err("Project Amber : listes illisibles".into());
+    }
+    Ok(json!({ "fetchedAt": now_ms(), "v": NAMES_SCHEMA, "avatars": a, "weapons": w, "sets": s }))
+}
+
+pub async fn load_names(app: &AppHandle) -> Result<Value, String> {
+    let path = data_dir(app).join("build-names.json");
+    let cached = read_json::<Value>(&path);
+    if let Some(c) = &cached {
+        if c["v"].as_u64() == Some(NAMES_SCHEMA)
+            && now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < NAMES_TTL_MS
+        {
+            return Ok(c.clone());
+        }
+    }
+    match fetch_names().await {
+        Ok(v) => {
+            let _ = write_json(&path, &v);
+            Ok(v)
+        }
+        Err(e) => cached.ok_or(e),
+    }
+}
+
+/// Normal attack, skill and burst ids of a character, in that order (Project
+/// Amber), so the showcase's `skillLevelMap` can be read. Cached for good.
+async fn talent_order(app: &AppHandle, avatar_id: i64) -> Vec<i64> {
+    let path = data_dir(app).join("avatar-talents.json");
+    let mut cache = read_json::<Map<String, Value>>(&path).unwrap_or_default();
+    let key = avatar_id.to_string();
+    if let Some(ids) = cache.get(&key).and_then(|v| v.as_array()) {
+        return ids.iter().filter_map(|v| v.as_i64()).collect();
+    }
+    let Ok(d) = get_json::<Value>(&format!("{AMBER}/avatar/{avatar_id}")).await else { return vec![] };
+    let mut talents: Vec<(i64, &Value)> = d["data"]["talent"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, t)| k.parse::<i64>().ok().map(|n| (n, t)))
+        .collect();
+    talents.sort_by_key(|(n, _)| *n);
+    let ids: Vec<i64> = talents
+        .iter()
+        .filter(|(_, t)| matches!(t["type"].as_i64(), Some(0) | Some(1)))
+        .filter_map(|(_, t)| t["skillId"].as_i64())
+        .take(3)
+        .collect();
+    if ids.len() == 3 {
+        cache.insert(key, json!(ids));
+        let _ = write_json(&path, &cache);
+    }
+    ids
+}
+
+/// Only the stats the build check reads (see lib/showcase.ts for the ids).
+const KEPT_PROPS: [&str; 19] = [
+    "1", "4", "7", "20", "22", "23", "26", "28", "30", "40", "41", "42", "43", "44", "45", "46", "2000", "2001", "2002",
+];
+
+fn trim_avatar(a: &Value, order: Vec<i64>) -> Value {
+    let mut props = Map::new();
+    for k in KEPT_PROPS {
+        if let Some(v) = a["fightPropMap"].get(k) {
+            props.insert(k.to_string(), v.clone());
+        }
+    }
+    let mut weapon = Value::Null;
+    let mut artifacts = Vec::new();
+    for e in a["equipList"].as_array().into_iter().flatten() {
+        let flat = &e["flat"];
+        if let Some(w) = e.get("weapon") {
+            let refine = w["affixMap"].as_object().and_then(|m| m.values().next()).and_then(|v| v.as_i64()).unwrap_or(0) + 1;
+            let stats: Vec<Value> = flat["weaponStats"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|s| json!({ "prop": s["appendPropId"], "value": s["statValue"] }))
+                .collect();
+            weapon = json!({ "id": e["itemId"], "level": w["level"], "refine": refine, "icon": flat["icon"],
+                             "rank": flat["rankLevel"], "stats": stats });
+        } else if e.get("reliquary").is_some() {
+            let subs: Vec<Value> = flat["reliquarySubstats"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|s| json!({ "prop": s["appendPropId"], "value": s["statValue"] }))
+                .collect();
+            artifacts.push(json!({
+                "slot": flat["equipType"], "setId": flat["setId"], "icon": flat["icon"], "rank": flat["rankLevel"],
+                "level": e["reliquary"]["level"].as_i64().map(|l| l - 1),
+                "main": { "prop": flat["reliquaryMainstat"]["mainPropId"], "value": flat["reliquaryMainstat"]["statValue"] },
+                "subs": subs,
+            }));
+        }
+    }
+    let level = a["propMap"]["4001"]["val"].as_str().and_then(|s| s.parse::<i64>().ok());
+    let ascension = a["propMap"]["1002"]["val"].as_str().and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
+    json!({
+        "id": a["avatarId"],
+        "level": level,
+        "ascension": ascension,
+        "constellation": a["talentIdList"].as_array().map(|l| l.len()).unwrap_or(0),
+        "friendship": a["fetterInfo"]["expLevel"],
+        "skills": a["skillLevelMap"],
+        "talentOrder": order,
+        "props": props,
+        "weapon": weapon,
+        "artifacts": artifacts,
+    })
+}
+
+async fn fetch_showcase(app: &AppHandle, uid: &str) -> Result<Value, String> {
+    let res = client()
+        .get(format!("https://enka.network/api/uid/{uid}/"))
+        .header("User-Agent", "Astrolabe")
+        .send()
+        .await
+        .map_err(|e| format!("Enka.Network injoignable ({e})"))?;
+    let status = res.status().as_u16();
+    if status != 200 {
+        return Err(match status {
+            400 => "UID invalide.".into(),
+            404 => "Aucun joueur avec cet UID.".into(),
+            424 => "Le jeu est en maintenance : réessaie plus tard.".into(),
+            429 => "Trop de demandes à Enka.Network : réessaie dans une minute.".into(),
+            _ => format!("Enka.Network ne répond pas ({status})."),
+        });
+    }
+    let d: Value = res.json().await.map_err(|e| e.to_string())?;
+    let p = &d["playerInfo"];
+    let raw: Vec<Value> = d["avatarInfoList"].as_array().cloned().unwrap_or_default();
+    let avatars: Vec<Value> = stream::iter(raw)
+        .map(|a| async move {
+            let order = talent_order(app, a["avatarId"].as_i64().unwrap_or(0)).await;
+            trim_avatar(&a, order)
+        })
+        .buffered(4)
+        .collect()
+        .await;
+    Ok(json!({
+        "uid": uid,
+        "fetchedAt": now_ms(),
+        "ttl": d["ttl"].as_u64().unwrap_or(60),
+        "player": {
+            "nickname": p["nickname"], "level": p["level"], "worldLevel": p["worldLevel"],
+            "signature": p["signature"], "achievements": p["finishAchievementNum"],
+            "abyss": if p["towerFloorIndex"].is_null() { Value::Null } else { json!(format!("{}-{}", p["towerFloorIndex"], p["towerLevelIndex"])) },
+            "avatarId": p["profilePicture"]["avatarId"],
+            "shown": p["showAvatarInfoList"].as_array().map(|l| l.iter().map(|x| json!({ "id": x["avatarId"], "level": x["level"] })).collect::<Vec<_>>()).unwrap_or_default(),
+        },
+        // Empty when the player hides character details in their profile.
+        "avatars": avatars,
+    }))
+}
+
+pub async fn load_showcase(app: &AppHandle, uid: &str, force: bool) -> Result<Value, String> {
+    if uid.len() < 9 || uid.len() > 10 || !uid.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Un UID fait 9 ou 10 chiffres.".into());
+    }
+    let path = data_dir(app).join("showcase.json");
+    let cached = read_json::<Value>(&path).filter(|c| c["uid"].as_str() == Some(uid));
+    if let Some(c) = &cached {
+        // Enka refreshes a profile only once its ttl is over.
+        let fresh = now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < c["ttl"].as_u64().unwrap_or(60) * 1000;
+        if fresh || !force {
+            if fresh || now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < 6 * 60 * 60 * 1000 {
+                return Ok(c.clone());
+            }
+        }
+    }
+    match fetch_showcase(app, uid).await {
+        Ok(v) => {
+            let _ = write_json(&path, &v);
+            Ok(v)
+        }
+        Err(e) => cached.ok_or(e),
+    }
+}

@@ -2,6 +2,7 @@ import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
+import type { BuildNames, Showcase } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 export interface Api {
@@ -9,6 +10,10 @@ export interface Api {
   getCharacterData: (forceRefresh?: boolean) => Promise<CharacterDataPayload>
   /** Community build sheet (talent priorities), raw CSV per element: see lib/talentPriority.ts. */
   getTalentSheets: (forceRefresh?: boolean) => Promise<TalentSheetsPayload>
+  /** Character, weapon and set names (French + English), see src-tauri/src/builds.rs. */
+  getBuildNames: () => Promise<BuildNames>
+  /** A player's in-game showcase, from Enka.Network. */
+  getShowcase: (uid: string, forceRefresh?: boolean) => Promise<Showcase>
   getPointInfo: (pointId: number, lang: string, mapId?: number) => Promise<PointInfo>
   /** The official map's announcements, newest first. */
   /** Quest guide (Project Amber), cached 24h. */

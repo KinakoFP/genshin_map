@@ -23,7 +23,9 @@ import { usePersistentState } from '../hooks/usePersistentState'
 import { farmRouteFor, teamFullCost } from '../lib/farmRoute'
 import { standaloneWeaponsCost, teamWeaponCost, useWeaponPlansVersion } from '../lib/weaponCost'
 import { talentGuideFor, talentMultiplier, useTalentGuidesVersion, type TalentMode } from '../data/talentPriorityStore'
-import { TALENT_LABEL, pickBuild, type TalentGuide } from '../lib/talentPriority'
+import { TALENT_LABEL, nameKey, pickBuild, type TalentGuide } from '../lib/talentPriority'
+import { BuildGuide } from './BuildGuide'
+import { useBuildNames } from '../data/buildNamesStore'
 
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -298,7 +300,7 @@ function LevelRange({
   )
 }
 
-type CalcView = 'total' | 'ascension' | 'talent' | 'books'
+type CalcView = 'total' | 'ascension' | 'talent' | 'books' | 'build'
 
 interface CalcLevelsState {
   ascendFrom: number
@@ -750,6 +752,11 @@ export function AscensionCalculator({
   const guidesVersion = useTalentGuidesVersion()
   const guide = useMemo(() => talentGuideFor(character), [character, guidesVersion])
   const { count: talentCount } = talentMultiplier(character, levels)
+  const names = useBuildNames()
+  const buildElement = useMemo(() => {
+    const id = names && character.nameEn ? names.avatarByEn.get(nameKey(character.nameEn)) : undefined
+    return id ? names?.names.avatars[id]?.element : undefined
+  }, [names, character.nameEn])
   const setAscendFrom = setLevel('ascendFrom')
   const setAscendTo = setLevel('ascendTo')
   const setTalentFrom = setLevel('talentFrom')
@@ -921,15 +928,34 @@ export function AscensionCalculator({
             Livres
           </button>
         )}
+        {guide && (
+          <button
+            role="tab"
+            aria-selected={view === 'build'}
+            className={`text-tab${view === 'build' ? ' is-active' : ''}`}
+            onClick={() => setView('build')}
+          >
+            Build
+          </button>
+        )}
         <CompactToggle compact={compact} onToggle={onToggleCompact} />
       </div>
 
-      {view === 'books' ? (
+      {view === 'build' && guide ? (
+        <div className="calc__scroll">
+          <BuildGuide
+            guide={guide}
+            element={buildElement}
+            buildIndex={levels.talentBuild}
+            onBuildChange={(talentBuild) => setLevels((cur) => ({ ...cur, talentBuild }))}
+          />
+        </div>
+      ) : view === 'books' ? (
         <BookSchedule steps={books} expSteps={expSteps} talentCount={talentCount} />
       ) : (
         <GroupedCostList items={shown} farm={farm} compact={compact} />
       )}
-      {view !== 'books' && (
+      {view !== 'books' && view !== 'build' && (
         <RouteAllButton items={shown} labelTree={labelTree} routeLabelIds={routeLabelIds} onStart={onStartFarmRoute} />
       )}
     </div>

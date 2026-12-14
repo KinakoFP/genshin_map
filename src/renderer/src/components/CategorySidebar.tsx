@@ -266,7 +266,9 @@ export function CategorySidebar({
   onQuestTabChange,
   onEnterRegionMode,
   onExitRegionMode,
-  onShowLabels
+  onShowLabels,
+  showcaseOpen,
+  onToggleShowcase
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -315,6 +317,9 @@ export function CategorySidebar({
   onExitRegionMode: () => void
   /** Adds categories to the map (prefarm). */
   onShowLabels: (labelIds: number[]) => void
+  /** « Ma vitrine » panel (ShowcasePanel), opened from under the farm triggers. */
+  showcaseOpen: boolean
+  onToggleShowcase: () => void
 }) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<FilterMode>('all')
@@ -539,6 +544,21 @@ export function CategorySidebar({
               <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
               <WeaponPicker variant="row" selectedNames={weapons} onToggle={onToggleWeapon} />
             </div>
+            <button
+              className={`showcase-trigger${showcaseOpen ? ' is-open' : ''}`}
+              onClick={onToggleShowcase}
+              aria-expanded={showcaseOpen}
+              title="Les persos de ta vitrine en jeu, comparés au build conseillé"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M3 13.5c.8-2.6 2.7-3.8 5-3.8s4.2 1.2 5 3.8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              <span>Ma vitrine et mes builds</span>
+              <svg viewBox="0 0 12 12" width="12" height="12" className="char-row__caret" aria-hidden="true">
+                <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            </button>
           </div>
 
           <div className="text-tabs text-tabs--dense" role="tablist" aria-label="Filtrer les catégories">

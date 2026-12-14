@@ -4,6 +4,7 @@ mod characters;
 mod hoyolab;
 mod overlay;
 mod quests;
+mod builds;
 mod store;
 mod talents;
 mod tiles;
@@ -102,6 +103,16 @@ async fn get_character_data(app: AppHandle, force_refresh: Option<bool>) -> Resu
 #[tauri::command]
 async fn get_talent_sheets(app: AppHandle, force_refresh: Option<bool>) -> Result<Value, String> {
     talents::load_talent_sheets(&app, force_refresh.unwrap_or(false)).await
+}
+
+#[tauri::command]
+async fn get_build_names(app: AppHandle) -> Result<Value, String> {
+    builds::load_names(&app).await
+}
+
+#[tauri::command]
+async fn get_showcase(app: AppHandle, uid: String, force_refresh: Option<bool>) -> Result<Value, String> {
+    builds::load_showcase(&app, uid.trim(), force_refresh.unwrap_or(false)).await
 }
 
 #[tauri::command]
@@ -279,6 +290,8 @@ fn main() {
             get_map_data,
             get_character_data,
             get_talent_sheets,
+            get_build_names,
+            get_showcase,
             get_collected,
             toggle_collected,
             reset_labels,

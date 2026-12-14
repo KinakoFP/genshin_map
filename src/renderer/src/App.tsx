@@ -41,6 +41,7 @@ import { buildFloorOrdinals, getFloorInfo } from './lib/floors'
 import { DEFAULT_REGION_ROOTS } from './lib/regionZones'
 import { CHAIN_KINDS, buildChains } from './lib/explore'
 import { ExplorePanel } from './components/ExplorePanel'
+import { ShowcasePanel } from './components/ShowcasePanel'
 import type { CharacterEntry } from './data/charactersData'
 import type { WeaponEntry } from '../../shared/characterTypes'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../shared/mapTypes'
@@ -445,6 +446,8 @@ export default function App() {
     },
     [routeTour.start, setVisibleLabelIds]
   )
+
+  const [showcaseOpen, setShowcaseOpen] = useState(false)
 
   // ---- Explo tab: puzzles in several pieces, tied to their lock ----
   const chains = useMemo(() => CHAIN_KINDS.flatMap((kind) => buildChains(routePoints, kind)), [routePoints])
@@ -953,8 +956,11 @@ export default function App() {
           onEnterRegionMode={enterRegionMode}
           onExitRegionMode={exitRegionMode}
           onShowLabels={(ids) => showLabels(ids, false)}
+          showcaseOpen={showcaseOpen}
+          onToggleShowcase={() => setShowcaseOpen((v) => !v)}
         />
       )}
+      {showcaseOpen && !sidebarCollapsed && <ShowcasePanel onClose={() => setShowcaseOpen(false)} />}
 
       {data && farming && !sidebarCollapsed && (
         <WeaponPanel
