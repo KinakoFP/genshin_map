@@ -18,7 +18,7 @@ interface Progress {
   total: number
 }
 
-type FilterMode = 'all' | 'shown' | 'todo' | 'region' | 'prefarm'
+type FilterMode = 'all' | 'shown' | 'todo' | 'region' | 'prefarm' | 'quests'
 
 function getLeafIds(node: MapLabelNode): number[] {
   if (node.children.length === 0) return [node.id]
@@ -261,6 +261,8 @@ export function CategorySidebar({
   isOnSubmap,
   onReturnToTeyvat,
   regionPanel,
+  questPanel,
+  onQuestTabChange,
   onEnterRegionMode,
   onExitRegionMode,
   onShowLabels
@@ -301,6 +303,10 @@ export function CategorySidebar({
   onReturnToTeyvat: () => void
   /** The region farm (RegionFarmPanel), shown in place of the tree on its tab. */
   regionPanel: ReactNode
+  /** The quest guide (QuestPanel), on its own tab. */
+  questPanel: ReactNode
+  /** Tells App the "Quêtes" tab is open (loads quests, shows their pins). */
+  onQuestTabChange: (open: boolean) => void
   /** The "Région" tab is a mode: see App.tsx (region mode). */
   onEnterRegionMode: () => void
   onExitRegionMode: () => void
@@ -316,6 +322,10 @@ export function CategorySidebar({
   const inRegionTab = mode === 'region' && team.length === 0 && weapons.length === 0
   const regionModeRef = useRef({ onEnterRegionMode, onExitRegionMode })
   regionModeRef.current = { onEnterRegionMode, onExitRegionMode }
+  const questTabRef = useRef(onQuestTabChange)
+  questTabRef.current = onQuestTabChange
+  const inQuestTab = mode === 'quests' && team.length === 0 && weapons.length === 0
+  useEffect(() => questTabRef.current(inQuestTab), [inQuestTab])
   useEffect(() => {
     if (inRegionTab) regionModeRef.current.onEnterRegionMode()
     else regionModeRef.current.onExitRegionMode()
@@ -570,6 +580,14 @@ export function CategorySidebar({
             >
               Préfarm
             </button>
+            <button
+              role="tab"
+              aria-selected={mode === 'quests'}
+              className={`text-tab${mode === 'quests' ? ' is-active' : ''}`}
+              onClick={() => setMode('quests')}
+            >
+              Quêtes
+            </button>
             {mode === 'region' && (
               <button
                 className="link-btn text-tabs__end"
@@ -579,7 +597,7 @@ export function CategorySidebar({
                 Quitter
               </button>
             )}
-            {shownCount > 0 && mode !== 'region' && mode !== 'prefarm' && (
+            {shownCount > 0 && mode !== 'region' && mode !== 'prefarm' && mode !== 'quests' && (
               <button
                 className="link-btn text-tabs__end"
                 onClick={() => onChangeVisible(new Set())}
@@ -593,6 +611,8 @@ export function CategorySidebar({
           <div className="sidebar__scroll">
             {mode === 'region' ? (
               regionPanel
+            ) : mode === 'quests' ? (
+              questPanel
             ) : mode === 'prefarm' ? (
               <PrefarmPanel
                 labelTree={labelTree}

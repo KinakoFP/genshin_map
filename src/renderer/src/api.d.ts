@@ -1,6 +1,7 @@
 import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes'
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
+import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 export interface Api {
@@ -10,6 +11,17 @@ export interface Api {
   getTalentSheets: (forceRefresh?: boolean) => Promise<TalentSheetsPayload>
   getPointInfo: (pointId: number, lang: string, mapId?: number) => Promise<PointInfo>
   /** The official map's announcements, newest first. */
+  /** Quest guide (Project Amber), cached 24h. */
+  getQuestList: (forceRefresh?: boolean) => Promise<QuestListPayload>
+  /** Steps and rewards synced so far. */
+  getQuestDetails: () => Promise<QuestDetails>
+  /** Fetches the missing ones (progress on onQuestSync), returns them all. */
+  syncQuestDetails: (ids: number[]) => Promise<QuestDetails>
+  /** Notes of the map's quest points, to place quests: { pointId: text }. */
+  getQuestPointNotes: (pointIds: number[], lang: string, mapId?: number) => Promise<Record<string, string>>
+  onQuestSync: (callback: (p: QuestSyncProgress) => void) => () => void
+  /** Opens a genshin-impact.fandom.com page in the browser. */
+  openWiki: (url: string) => Promise<void>
   getMapNotices: (lang: string) => Promise<MapNotice[]>
   setMinimapMode: (enabled: boolean) => void
   onMinimapChange: (callback: (enabled: boolean) => void) => () => void

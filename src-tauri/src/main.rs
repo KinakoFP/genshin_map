@@ -3,6 +3,7 @@
 mod characters;
 mod hoyolab;
 mod overlay;
+mod quests;
 mod store;
 mod talents;
 mod tiles;
@@ -154,6 +155,37 @@ async fn get_map_notices(lang: String) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn get_quest_list(app: AppHandle, force_refresh: Option<bool>) -> Result<Value, String> {
+    quests::load_list(&app, force_refresh.unwrap_or(false)).await
+}
+
+#[tauri::command]
+fn get_quest_details(app: AppHandle) -> Value {
+    quests::load_details(&app)
+}
+
+#[tauri::command]
+async fn sync_quest_details(app: AppHandle, ids: Vec<i64>) -> Result<Value, String> {
+    quests::sync_details(&app, ids).await
+}
+
+#[tauri::command]
+async fn get_quest_point_notes(
+    app: AppHandle,
+    cache: State<'_, hoyolab::PointInfoCache>,
+    point_ids: Vec<i64>,
+    lang: String,
+    map_id: Option<i64>,
+) -> Result<Value, String> {
+    Ok(quests::point_notes(&app, &cache, map_id.unwrap_or(hoyolab::TEYVAT_MAP_ID), point_ids, &lang).await)
+}
+
+#[tauri::command]
+fn open_wiki(url: String) -> Result<(), String> {
+    quests::open_wiki(&url)
+}
+
+#[tauri::command]
 async fn get_point_info(
     cache: State<'_, hoyolab::PointInfoCache>,
     point_id: i64,
@@ -255,6 +287,11 @@ fn main() {
             open_tile_overrides_dir,
             toggle_overlay_interactive,
             get_point_info,
+            get_quest_list,
+            get_quest_details,
+            sync_quest_details,
+            get_quest_point_notes,
+            open_wiki,
             get_map_notices,
             set_minimap_mode,
             set_keyboard_focus,

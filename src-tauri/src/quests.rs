@@ -1,0 +1,204 @@
+//! Quest guide data, fetched at runtime from Project Amber (nothing is
+//! hard-coded: a new game version shows up on its own).
+//!
+//! - The quest list (every Archon, Story, World, Event… quest) and the
+//!   material names used for rewards: one request each, cached 24h.
+//! - Each quest's steps and rewards: one request per quest, so they are
+//!   synced in the background (`sync_details`) and kept for good, only
+//!   quests not cached yet are fetched.
+use crate::{
+    characters::get_json,
+    hoyolab::{load_point_info, PointInfoCache},
+    store::{data_dir, now_ms, read_json, write_json},
+};
+use futures::{stream, StreamExt};
+use serde_json::{json, Map, Value};
+use tauri::{AppHandle, Emitter};
+
+const AMBER: &str = "https://gi.yatta.moe/api/v2/fr";
+const LIST_TTL_MS: u64 = 24 * 60 * 60 * 1000;
+/// Steps and rewards almost never change once a quest is out.
+const DETAIL_TTL_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+const LIST_SCHEMA: u64 = 2;
+/// Bump when a quest's cached shape changes: older entries are refetched.
+const DETAIL_SCHEMA: u64 = 2;
+const DETAIL_CONCURRENCY: usize = 4;
+const POINT_CONCURRENCY: usize = 4;
+
+async fn fetch_list() -> Result<Value, String> {
+    let quests: Value = get_json(&format!("{AMBER}/quest")).await?;
+    // Reward names: materials, plus weapons, furnishings and namecards that
+    // some quests give (best effort: a missing list only loses names).
+    let mut lists = vec![get_json::<Value>(&format!("{AMBER}/material")).await?];
+    for kind in ["weapon", "furniture", "namecard"] {
+        if let Ok(v) = get_json::<Value>(&format!("{AMBER}/{kind}")).await {
+            lists.push(v);
+        }
+    }
+    let list: Vec<Value> = quests["data"]["items"]
+        .as_object()
+        .ok_or("Project Amber : liste de quêtes illisible")?
+        .values()
+        .map(|q| {
+            json!({
+                "id": q["id"],
+                "type": q["type"],
+                "chapter": q["chapterNum"],
+                "title": q["chapterTitle"],
+                "icon": q["chapterIcon"],
+                "group": q["chapterImageTitle"],
+                "route": q["route"],
+                "count": q["chapterCount"],
+            })
+        })
+        .collect();
+    let mut names = Map::new();
+    for list in &lists {
+        for (id, m) in list["data"]["items"].as_object().into_iter().flatten() {
+            names.insert(id.clone(), json!({ "name": m["name"], "icon": m["icon"], "rank": m["rank"] }));
+        }
+    }
+    Ok(json!({ "schema": LIST_SCHEMA, "fetchedAt": now_ms(), "quests": list, "items": names }))
+}
+
+/// `{ quests: [{ id, type, chapter, title, icon, group, route, count }], items: { id: { name, icon, rank } } }`
+pub async fn load_list(app: &AppHandle, force: bool) -> Result<Value, String> {
+    static LOCK: tauri::async_runtime::Mutex<()> = tauri::async_runtime::Mutex::const_new(());
+    let _guard = LOCK.lock().await;
+    let path = data_dir(app).join("quest-list.json");
+    let cached = read_json::<Value>(&path);
+    if !force {
+        if let Some(c) = &cached {
+            let fresh = now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < LIST_TTL_MS;
+            if fresh && c["schema"].as_u64() == Some(LIST_SCHEMA) {
+                return Ok(c.clone());
+            }
+        }
+    }
+    match fetch_list().await {
+        Ok(data) => {
+            let _ = write_json(&path, &data);
+            Ok(data)
+        }
+        Err(e) => cached.ok_or(e),
+    }
+}
+
+/// One quest, trimmed to what the guide shows: its sub-quests (steps) with
+/// their description and rewards as `[itemId, count, icon, rarity]`.
+async fn fetch_detail(id: i64) -> Result<Value, String> {
+    let body: Value = get_json(&format!("{AMBER}/quest/{id}")).await?;
+    let steps: Vec<Value> = body["data"]["storyList"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(_, s)| {
+            let rewards: Vec<Value> = s["reward"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(rid, r)| {
+                    json!([rid.parse::<i64>().unwrap_or(0), r["count"].as_i64().unwrap_or(0), r["icon"], r["rank"]])
+                })
+                .collect();
+            let npcs: Vec<Value> = s["npcList"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(_, n)| n["name"].as_str().filter(|s| !s.is_empty()).map(|s| json!(s)))
+                .collect();
+            json!({
+                "id": s["id"],
+                "title": s["info"]["title"],
+                "description": s["info"]["description"],
+                "rewards": rewards,
+                "npcs": npcs,
+            })
+        })
+        .collect();
+    Ok(json!({ "fetchedAt": now_ms(), "v": DETAIL_SCHEMA, "steps": steps }))
+}
+
+fn details_path(app: &AppHandle) -> std::path::PathBuf {
+    data_dir(app).join("quest-details.json")
+}
+
+/// Everything synced so far: `{ questId: { steps: [...] } }`.
+pub fn load_details(app: &AppHandle) -> Value {
+    read_json::<Value>(&details_path(app)).unwrap_or_else(|| json!({}))
+}
+
+/// Fetches the quests among `ids` not cached yet (or older than 30 days),
+/// emitting `quest-sync` `{ phase: "details", done, total }` as it goes, and
+/// returns the whole cache.
+pub async fn sync_details(app: &AppHandle, ids: Vec<i64>) -> Result<Value, String> {
+    static LOCK: tauri::async_runtime::Mutex<()> = tauri::async_runtime::Mutex::const_new(());
+    let _guard = LOCK.lock().await;
+    let path = details_path(app);
+    let mut cache: Map<String, Value> = read_json(&path).unwrap_or_default();
+    let now = now_ms();
+    let todo: Vec<i64> = ids
+        .into_iter()
+        .filter(|id| {
+            cache
+                .get(&id.to_string())
+                .is_none_or(|c| {
+                    c["v"].as_u64() != Some(DETAIL_SCHEMA)
+                        || now.saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) > DETAIL_TTL_MS
+                })
+        })
+        .collect();
+    let total = todo.len();
+    let _ = app.emit("quest-sync", json!({ "phase": "details", "done": 0, "total": total }));
+    let mut results = stream::iter(todo).map(|id| async move { (id, fetch_detail(id).await) }).buffer_unordered(DETAIL_CONCURRENCY);
+    let mut done = 0;
+    while let Some((id, res)) = results.next().await {
+        done += 1;
+        if let Ok(detail) = res {
+            cache.insert(id.to_string(), detail);
+        }
+        if done % 25 == 0 || done == total {
+            let _ = write_json(&path, &cache);
+            let _ = app.emit("quest-sync", json!({ "phase": "details", "done": done, "total": total }));
+        }
+    }
+    Ok(Value::Object(cache))
+}
+
+/// The note written on each "Quête du monde" map point (it often names the
+/// quest), used to place quests on the map: `{ pointId: content }`.
+pub async fn point_notes(app: &AppHandle, cache: &PointInfoCache, map_id: i64, ids: Vec<i64>, lang: &str) -> Value {
+    let total = ids.len();
+    let mut results = stream::iter(ids)
+        .map(|id| async move { (id, load_point_info(cache, map_id, id, lang).await) })
+        .buffer_unordered(POINT_CONCURRENCY);
+    let mut out = Map::new();
+    let mut done = 0;
+    while let Some((id, res)) = results.next().await {
+        done += 1;
+        if let Ok(info) = res {
+            out.insert(id.to_string(), info["content"].clone());
+        }
+        if done % 25 == 0 || done == total {
+            let _ = app.emit("quest-sync", json!({ "phase": "points", "done": done, "total": total }));
+        }
+    }
+    Value::Object(out)
+}
+
+/// Opens a quest's wiki page in the browser. Only the Genshin wiki is allowed.
+pub fn open_wiki(url: &str) -> Result<(), String> {
+    if !url.starts_with("https://genshin-impact.fandom.com/wiki/") {
+        return Err("Lien non autorisé".into());
+    }
+    let mut cmd = if cfg!(windows) {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    } else if cfg!(target_os = "macos") {
+        std::process::Command::new("open")
+    } else {
+        std::process::Command::new("xdg-open")
+    };
+    cmd.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}

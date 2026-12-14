@@ -16,6 +16,12 @@ import { WeaponPanel } from './components/WeaponPanel'
 import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { RegionFarmPanel } from './components/RegionFarmPanel'
+import { QuestPanel } from './components/QuestPanel'
+import { useQuests } from './hooks/useQuests'
+import { QUEST_LABEL_ID, type Quest } from './lib/quests'
+
+/** Close enough to see where a quest starts, with its surroundings. */
+const QUEST_ZOOM = 1
 import { UpdateDialog } from './components/UpdateDialog'
 import { NoticeDialog } from './components/NoticeDialog'
 import { FloorSelector } from './components/FloorSelector'
@@ -86,7 +92,9 @@ export default function App() {
   // A label the user located that has no points on the current map — see
   // handleLocateLabel — resolved once the target map (chosen from
   // globalPointsByLabel) has actually loaded.
-  const [pendingLocate, setPendingLocate] = useState<{ mapId: number; labelId: number } | null>(null)
+  const [pendingLocate, setPendingLocate] = useState<{ mapId: number; labelId?: number; pointIds?: number[] } | null>(
+    null
+  )
   // A farm route whose points are on another map: started once that map has loaded.
   const [pendingRoute, setPendingRoute] = useState<{
     mapId: number
@@ -100,6 +108,12 @@ export default function App() {
   // lets the sidebar count and locate labels game-wide instead of only on
   // whichever map is currently open. See hooks/useAllMapsData.ts.
   const { pointsByLabel: globalPointsByLabel, maps } = useAllMapsData()
+
+  // Quest guide (Quêtes tab): loads once the tab is first opened.
+  const [questTabOpen, setQuestTabOpen] = useState(false)
+  const [openQuestId, setOpenQuestId] = useState<number | null>(null)
+  const [questsOnMap, setQuestsOnMap] = usePersistentState('questsOnMap', false)
+  const [visibleQuests, setVisibleQuests] = useState<Quest[]>([])
 
   useEffect(() => window.api.onFocusChange(setInteractive), [])
 
@@ -134,6 +148,30 @@ export default function App() {
   const allAreasRef = useRef<AreaLabel[]>([])
   if (availableAreas.length > allAreasRef.current.length) allAreasRef.current = availableAreas
   const allAreas = allAreasRef.current
+
+  const questState = useQuests({
+    active: questTabOpen,
+    questPoints: globalPointsByLabel.get(QUEST_LABEL_ID),
+    areas: allAreas
+  })
+  const questById = useMemo(() => new Map(questState.quests.map((q) => [q.id, q])), [questState.quests])
+  // Pins on the current map: the opened quest, plus (option) every quest
+  // still to do that the filters keep.
+  const questPins = useMemo(() => {
+    if (!questTabOpen || !data) return []
+    const shown = new Map<number, Quest>()
+    if (questsOnMap) for (const q of visibleQuests) if (!questState.isDone(q)) shown.set(q.id, q)
+    const open = openQuestId !== null ? questById.get(openQuestId) : undefined
+    if (open) shown.set(open.id, open)
+    const pins = []
+    for (const q of shown.values())
+      for (const id of q.pointIds) {
+        const g = questState.pointsById.get(id)
+        if (g && g.mapId === data.mapInfo.id)
+          pins.push({ questId: q.id, point: g.point, name: q.name, type: q.type, selected: q.id === openQuestId })
+      }
+    return pins
+  }, [questTabOpen, data, questsOnMap, visibleQuests, openQuestId, questById, questState])
   // HoYoLAB's own tree lumps world bosses in with common enemies under
   // "Ennemis" — this splits them into their own category client-side only.
   // Everything that reads the label tree (sidebar, character farm-list
@@ -303,9 +341,12 @@ export default function App() {
   // that map's own data has loaded.
   useEffect(() => {
     if (pendingLocate && currentMapId === pendingLocate.mapId && data && data.mapInfo.id === pendingLocate.mapId) {
-      const labelPoints = data.points.filter((p) => p.label_id === pendingLocate.labelId)
+      const wanted = new Set(pendingLocate.pointIds ?? [])
+      const labelPoints = data.points.filter((p) =>
+        pendingLocate.pointIds ? wanted.has(p.id) : p.label_id === pendingLocate.labelId
+      )
       const bounds = pointsToBounds(labelPoints, getEffectiveOrigin(data.mapInfo))
-      if (bounds) setFlyTarget({ bounds })
+      if (bounds) setFlyTarget({ bounds, maxZoom: pendingLocate.pointIds ? QUEST_ZOOM : undefined })
       setPendingLocate(null)
     }
   }, [pendingLocate, currentMapId, data])
@@ -620,6 +661,28 @@ export default function App() {
     [data, globalPointsByLabel]
   )
 
+  /** Flies to where a quest starts, switching map when it is elsewhere. */
+  const handleLocateQuest = useCallback(
+    (q: Quest) => {
+      const located = q.pointIds.map((id) => questState.pointsById.get(id)).filter((g) => !!g)
+      if (located.length === 0 || !data) return
+      setOpenQuestId(q.id)
+      const here = located.filter((g) => g.mapId === data.mapInfo.id)
+      if (here.length > 0) {
+        const bounds = pointsToBounds(
+          here.map((g) => g.point),
+          getEffectiveOrigin(data.mapInfo)
+        )
+        if (bounds) setFlyTarget({ bounds, maxZoom: QUEST_ZOOM })
+        return
+      }
+      const mapId = located[0].mapId
+      setPendingLocate({ mapId, pointIds: located.filter((g) => g.mapId === mapId).map((g) => g.point.id) })
+      setCurrentMapId(mapId)
+    },
+    [questState.pointsById, data, setCurrentMapId]
+  )
+
   /** Adds a character to the team (showing its farm spots), or removes it. */
   const handleToggleMember = useCallback(
     (character: CharacterEntry) => {
@@ -772,6 +835,8 @@ export default function App() {
             floorOrdinals={floorOrdinals}
             selectedFloor={selectedFloor}
             onMapReady={handleMapReady}
+            questPins={questPins}
+            onOpenQuest={setOpenQuestId}
           />
         )}
       </div>
@@ -832,6 +897,18 @@ export default function App() {
               onStartRoute={handleStartRegionRoute}
             />
           }
+          questPanel={
+            <QuestPanel
+              state={questState}
+              openId={openQuestId}
+              onOpen={setOpenQuestId}
+              showOnMap={questsOnMap}
+              onToggleShowOnMap={() => setQuestsOnMap((v) => !v)}
+              onLocate={handleLocateQuest}
+              onVisibleChange={setVisibleQuests}
+            />
+          }
+          onQuestTabChange={setQuestTabOpen}
           onEnterRegionMode={enterRegionMode}
           onExitRegionMode={exitRegionMode}
           onShowLabels={(ids) => showLabels(ids, false)}

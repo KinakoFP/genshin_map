@@ -20,6 +20,7 @@ const TELEPORT_LABEL_IDS = [2, 3]
 /** Beyond this (game units, ~a long glide) a waypoint isn't a useful start. */
 const MAX_TELEPORT_DISTANCE = 1500
 import { RouteLayer } from './RouteLayer'
+import { QuestLayer, type QuestMarker } from './QuestLayer'
 import { FlyToController, type FlyTarget } from './FlyToController'
 import type { MapData } from '../hooks/useMapData'
 import type { MapLabelNode, MapPoint } from '../../../shared/mapTypes'
@@ -52,7 +53,9 @@ export function MapView({
   currentTourGroup,
   floorOrdinals,
   selectedFloor,
-  onMapReady
+  onMapReady,
+  questPins = [],
+  onOpenQuest
 }: {
   mapData: MapData
   visibleLabelIds: Set<number>
@@ -65,6 +68,9 @@ export function MapView({
   /** See FloorSelector.tsx — null shows every floor at once. */
   selectedFloor: number | null
   onMapReady?: (map: L.Map, contentBounds: [LatLngPair, LatLngPair]) => void
+  /** Quest starts to show (Quêtes tab), in game coordinates. */
+  questPins?: { questId: number; point: MapPoint; name: string; type: QuestMarker['type']; selected: boolean }[]
+  onOpenQuest?: (questId: number) => void
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
   const usePyramid = !!detail_v2?.map_version
@@ -111,6 +117,16 @@ export function MapView({
         return { lat, lng, count: group.length }
       }) ?? [],
     [currentTourGroup, origin]
+  )
+
+  const questMarkers = useMemo<QuestMarker[]>(
+    () =>
+      questPins.map(({ questId, point, name, type, selected }) => {
+        const [px, py] = gameToPixel(point.x_pos, point.y_pos, origin)
+        const [lat, lng] = pixelToLatLng(px, py)
+        return { questId, pointId: point.id, lat, lng, name, type, selected }
+      }),
+    [questPins, origin]
   )
 
   // Teleport waypoints + Statues of the Seven (label ids are the same on every map).
@@ -197,6 +213,7 @@ export function MapView({
         selectedFloor={selectedFloor}
       />
       <RouteLayer stops={routeStops} anchor={routeAnchor} upcoming={routeUpcoming} />
+      {questPins.length > 0 && onOpenQuest && <QuestLayer markers={questMarkers} onOpen={onOpenQuest} />}
       {selectedPoint && (
         <PointPopup
           mapId={mapData.mapInfo.id}

@@ -1,4 +1,5 @@
 import type { UpdateProgress } from '../../../shared/updateTypes'
+import type { QuestSyncProgress } from '../../../shared/questTypes'
 
 // Installs `window.api` (see api.d.ts) on top of the Tauri commands and
 // events defined in src-tauri/src/main.rs.
@@ -25,6 +26,15 @@ export function installTauriApi(): void {
     getTalentSheets: (forceRefresh = false) => call('get_talent_sheets', { forceRefresh }),
     getPointInfo: (pointId, lang, mapId) => call('get_point_info', { pointId, lang, mapId }),
     getMapNotices: (lang) => call('get_map_notices', { lang }),
+    getQuestList: (forceRefresh = false) => call('get_quest_list', { forceRefresh }),
+    getQuestDetails: () => call('get_quest_details'),
+    syncQuestDetails: (ids) => call('sync_quest_details', { ids }),
+    getQuestPointNotes: (pointIds, lang, mapId) => call('get_quest_point_notes', { pointIds, lang, mapId }),
+    onQuestSync: (callback) => {
+      const unlisten = tauri.event.listen('quest-sync', (e) => callback(e.payload as QuestSyncProgress))
+      return () => void unlisten.then((fn) => fn())
+    },
+    openWiki: (url) => call('open_wiki', { url }),
     setMinimapMode: (enabled) => void call('set_minimap_mode', { enabled }),
     onMinimapChange: (callback) => {
       const unlisten = tauri.event.listen('minimap-change', (e) => callback(e.payload as boolean))
