@@ -42,6 +42,8 @@ export interface UpcomingCharacter {
   element: string
   rarity: 4 | 5
   weaponType?: string
+  /** Game version it arrives with (e.g. '7.3'): the Préfarm list groups by it. */
+  version?: string
   /** Release date, YYYY-MM-DD. */
   release?: string
   materials: UpcomingMaterial[]
@@ -66,6 +68,7 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
     element: 'Cryo',
     rarity: 5,
     weaponType: 'Arc',
+    version: '7.3',
     release: '2026-12-16',
     materials: [
       104161, // Éclat de jade shivada
@@ -107,6 +110,7 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
     element: 'Électro',
     rarity: 5,
     weaponType: 'Épée à deux mains',
+    version: '7.3',
     release: '2026-12-16',
     materials: [
       104141, // Éclat d'améthyste vajrada
@@ -147,6 +151,7 @@ export const UPCOMING_CHARACTERS: UpcomingCharacter[] = [
     element: 'Hydro',
     rarity: 5,
     weaponType: "Arme d'hast",
+    version: '7.4',
     release: '2027-01-27',
     materials: [
       104121, // Éclat de lazurite varunada…

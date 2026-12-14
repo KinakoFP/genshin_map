@@ -442,6 +442,23 @@ export function PrefarmPanel(farm: FarmProps) {
   const isOut = (c: UpcomingCharacter): boolean => (daysUntil(c.release) ?? 0) < 0
   const upcoming = byDate.filter((c) => !isOut(c))
   const released = byDate.filter(isOut)
+  // One block per game version, in release order.
+  const versions: { version: string; release?: string; characters: UpcomingCharacter[] }[] = []
+  for (const c of upcoming) {
+    const version = c.version ?? '?'
+    const block = versions.find((v) => v.version === version)
+    if (block) block.characters.push(c)
+    else versions.push({ version, release: c.release, characters: [c] })
+  }
+  const row = (c: UpcomingCharacter): JSX.Element => (
+    <PrefarmRow
+      key={c.name}
+      character={c}
+      onOpen={() => setOpenName(c.name)}
+      checked={checkedNames.includes(c.name)}
+      onToggle={() => toggleChecked(c.name)}
+    />
+  )
   if (byDate.length === 0) {
     return <p className="empty-note">Aucun personnage à venir pour l’instant.</p>
   }
@@ -457,30 +474,20 @@ export function PrefarmPanel(farm: FarmProps) {
           </button>
         </div>
       )}
-      <ul className="prefarm-list">
-        {upcoming.map((c) => (
-          <PrefarmRow
-            key={c.name}
-            character={c}
-            onOpen={() => setOpenName(c.name)}
-            checked={checkedNames.includes(c.name)}
-            onToggle={() => toggleChecked(c.name)}
-          />
-        ))}
-      </ul>
+      {versions.map(({ version, release, characters }) => (
+        <section key={version} className="prefarm-version">
+          <span className="prefarm-detail__section">
+            {version === '?' ? 'Version inconnue' : `Version ${version}`}
+            {release && <span className="prefarm-version__date">{formatDate(release)}</span>}
+          </span>
+          <ul className="prefarm-list">{characters.map(row)}</ul>
+        </section>
+      ))}
       {released.length > 0 && (
         <>
           <span className="prefarm-detail__section">Déjà sortis</span>
           <ul className="prefarm-list prefarm-list--out">
-            {released.map((c) => (
-              <PrefarmRow
-            key={c.name}
-            character={c}
-            onOpen={() => setOpenName(c.name)}
-            checked={checkedNames.includes(c.name)}
-            onToggle={() => toggleChecked(c.name)}
-          />
-            ))}
+            {released.map(row)}
           </ul>
         </>
       )}

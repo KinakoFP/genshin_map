@@ -3562,3 +3562,23 @@ select option {
   font-weight: 600;
   opacity: 0.8;
 }
+
+/* Préfarm list: one block per game version. */
+.prefarm-version + .prefarm-version {
+  margin-top: 10px;
+}
+.prefarm-version .prefarm-detail__section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.prefarm-version__date {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+.prefarm-version:first-of-type .prefarm-detail__section {
+  margin-top: 2px;
+  padding-top: 0;
+  border-top: 0;
+}
