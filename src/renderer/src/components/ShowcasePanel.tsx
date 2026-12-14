@@ -21,6 +21,7 @@ import {
 } from '../lib/builds'
 import { pickBuild } from '../lib/talentPriority'
 import { BuildGuide } from './BuildGuide'
+import { WeaponSimulator } from './WeaponSimulator'
 
 const ELEMENT_COLOR: Record<string, string> = {
   Fire: '#ef7a35',
@@ -43,13 +44,14 @@ function avatarInfo(idx: NameIndex | null, id: number) {
  * « Ma vitrine »: the characters a player shows in their in-game profile
  * (Enka.Network, from the UID), each checked against the community build.
  */
-export function ShowcasePanel({ onClose }: { onClose: () => void }) {
+export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () => void; sidebarHidden?: boolean }) {
   const [uid, setUid] = usePersistentState<string>('showcaseUid', '')
   const [draft, setDraft] = useState(uid)
   const [data, setData] = useState<Showcase | null>(null)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [error, setError] = useState('')
-  const [openId, setOpenId] = useState<number | null>(null)
+  // Remembered: Alt+B reopens the character looked at last.
+  const [openId, setOpenId] = usePersistentState<number | null>('showcaseLast', null)
   const idx = useBuildNames()
   useTalentGuidesVersion()
 
@@ -85,7 +87,7 @@ export function ShowcasePanel({ onClose }: { onClose: () => void }) {
   const open = data?.avatars.find((a) => a.id === openId) ?? null
 
   return (
-    <section className="showcase" aria-label="Ma vitrine">
+    <section className={`showcase${sidebarHidden ? ' showcase--alone' : ''}`} aria-label="Ma vitrine">
       <header className="showcase__head">
         {open ? (
           <button className="link-btn" onClick={() => setOpenId(null)}>
@@ -100,8 +102,29 @@ export function ShowcasePanel({ onClose }: { onClose: () => void }) {
       </header>
 
       <div className="showcase__scroll">
-        {open ? (
-          <AvatarDetail avatar={open} idx={idx} />
+        {open && data ? (
+          <>
+            {data.avatars.length > 1 && (
+              <div className="showcase-switch" role="group" aria-label="Changer de perso">
+                {data.avatars.map((a) => {
+                  const info = avatarInfo(idx, a.id)
+                  return (
+                    <button
+                      key={a.id}
+                      className={`showcase-switch__btn${a.id === open.id ? ' is-on' : ''}`}
+                      onClick={() => setOpenId(a.id)}
+                      title={info.name}
+                      aria-label={info.name}
+                      aria-pressed={a.id === open.id}
+                    >
+                      {info.icon && <img src={iconUrl(info.icon)} alt="" />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <AvatarDetail key={open.id} avatar={open} idx={idx} />
+          </>
         ) : (
           <>
             <form
@@ -343,6 +366,8 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
           </ul>
         )}
       </section>
+
+      <WeaponSimulator avatar={avatar} element={info.element} weaponType={info.weaponType} build={build} idx={idx} />
 
       {guide ? (
         <>

@@ -2,7 +2,7 @@ import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
-import type { BuildNames, Showcase } from '../../shared/buildTypes'
+import type { BuildNames, Showcase, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 export interface Api {
@@ -14,6 +14,10 @@ export interface Api {
   getBuildNames: () => Promise<BuildNames>
   /** A player's in-game showcase, from Enka.Network. */
   getShowcase: (uid: string, forceRefresh?: boolean) => Promise<Showcase>
+  /** A weapon's level-90 stats and passive, for the showcase simulator. */
+  getWeaponSim: (id: number) => Promise<WeaponSim>
+  /** Alt+B from the game: open (or close) « Ma vitrine ». */
+  onBuildShortcut: (callback: () => void) => () => void
   getPointInfo: (pointId: number, lang: string, mapId?: number) => Promise<PointInfo>
   /** The official map's announcements, newest first. */
   /** Quest guide (Project Amber), cached 24h. */

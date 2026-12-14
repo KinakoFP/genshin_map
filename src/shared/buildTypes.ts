@@ -56,3 +56,17 @@ export interface Showcase {
   /** Empty when the player hides character details in their profile. */
   avatars: ShowcaseAvatar[]
 }
+
+/** One weapon for the simulator (src-tauri/src/builds.rs load_weapon), at level 90. */
+export interface WeaponSim {
+  id: number
+  name: string
+  icon: string
+  rank: number
+  type: string
+  baseAtk: number
+  /** Percent stats as fractions (0.221 = 22,1 %), as Project Amber gives them. */
+  sub: { prop: string; value: number } | null
+  /** Passive text at R1…R5, with <color=…> tags around the values. */
+  passive: { name: string | null; ranks: string[] }
+}

@@ -101,10 +101,14 @@ async fn talent_order(app: &AppHandle, avatar_id: i64) -> Vec<i64> {
     ids
 }
 
-/// Only the stats the build check reads (see lib/showcase.ts for the ids).
-const KEPT_PROPS: [&str; 19] = [
-    "1", "4", "7", "20", "22", "23", "26", "28", "30", "40", "41", "42", "43", "44", "45", "46", "2000", "2001", "2002",
+/// Only the stats the build check and the weapon simulator read (ids: see
+/// PROP_ID in lib/builds.ts; 1-9 = base, flat and % of HP, ATK, DEF).
+const KEPT_PROPS: [&str; 25] = [
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "20", "22", "23", "26", "28", "30", "40", "41", "42", "43", "44", "45",
+    "46", "2000", "2001", "2002",
 ];
+/// Bump when the trimmed showcase changes shape: older caches are refetched.
+const SHOWCASE_SCHEMA: u64 = 2;
 
 fn trim_avatar(a: &Value, order: Vec<i64>) -> Value {
     let mut props = Map::new();
@@ -188,6 +192,7 @@ async fn fetch_showcase(app: &AppHandle, uid: &str) -> Result<Value, String> {
         .await;
     Ok(json!({
         "uid": uid,
+        "v": SHOWCASE_SCHEMA,
         "fetchedAt": now_ms(),
         "ttl": d["ttl"].as_u64().unwrap_or(60),
         "player": {
@@ -207,7 +212,8 @@ pub async fn load_showcase(app: &AppHandle, uid: &str, force: bool) -> Result<Va
         return Err("Un UID fait 9 ou 10 chiffres.".into());
     }
     let path = data_dir(app).join("showcase.json");
-    let cached = read_json::<Value>(&path).filter(|c| c["uid"].as_str() == Some(uid));
+    let cached = read_json::<Value>(&path)
+        .filter(|c| c["uid"].as_str() == Some(uid) && c["v"].as_u64() == Some(SHOWCASE_SCHEMA));
     if let Some(c) = &cached {
         // Enka refreshes a profile only once its ttl is over.
         let fresh = now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < c["ttl"].as_u64().unwrap_or(60) * 1000;
@@ -224,4 +230,64 @@ pub async fn load_showcase(app: &AppHandle, uid: &str, force: bool) -> Result<Va
         }
         Err(e) => cached.ok_or(e),
     }
+}
+
+/// One weapon for the showcase simulator: its stats at level 90 (Project
+/// Amber: base value × growth curve + ascension bonus) and its passive at
+/// each refinement. Weapon curves and details never change: cached for good.
+pub async fn load_weapon(app: &AppHandle, id: i64) -> Result<Value, String> {
+    let path = data_dir(app).join("weapon-sim.json");
+    let mut cache = read_json::<Map<String, Value>>(&path).unwrap_or_default();
+    let key = id.to_string();
+    if let Some(hit) = cache.get(&key) {
+        return Ok(hit.clone());
+    }
+    let curve_key = "_curve90".to_string();
+    let curve = match cache.get(&curve_key) {
+        Some(c) => c.clone(),
+        None => {
+            let c: Value = get_json("https://gi.yatta.moe/api/v2/static/weaponCurve").await?;
+            let at90 = c["data"]["90"]["curveInfos"].clone();
+            if at90.is_null() {
+                return Err("Project Amber : courbes d'armes illisibles".into());
+            }
+            cache.insert(curve_key, at90.clone());
+            at90
+        }
+    };
+    let d: Value = get_json(&format!("{AMBER}/weapon/{id}")).await?;
+    let w = &d["data"];
+    let promote_bonus = w["upgrade"]["promote"]
+        .as_array()
+        .and_then(|p| p.last())
+        .map(|p| p["addProps"].clone())
+        .unwrap_or(Value::Null);
+    let mut base = 0.0;
+    let mut sub = Value::Null;
+    for p in w["upgrade"]["prop"].as_array().into_iter().flatten() {
+        let prop = p["propType"].as_str().unwrap_or("");
+        let value = p["initValue"].as_f64().unwrap_or(0.0) * curve[p["type"].as_str().unwrap_or("")].as_f64().unwrap_or(1.0)
+            + promote_bonus[prop].as_f64().unwrap_or(0.0);
+        if prop == "FIGHT_PROP_BASE_ATTACK" {
+            base = value;
+        } else if !prop.is_empty() {
+            sub = json!({ "prop": prop, "value": value });
+        }
+    }
+    let (passive_name, ranks) = w["affix"]
+        .as_object()
+        .and_then(|m| m.values().next())
+        .map(|a| {
+            let mut r: Vec<(String, Value)> = a["upgrade"].as_object().cloned().unwrap_or_default().into_iter().collect();
+            r.sort_by(|x, y| x.0.cmp(&y.0));
+            (a["name"].clone(), r.into_iter().map(|(_, t)| t).collect::<Vec<_>>())
+        })
+        .unwrap_or((Value::Null, vec![]));
+    let entry = json!({
+        "id": id, "name": w["name"], "icon": w["icon"], "rank": w["rank"], "type": w["type"],
+        "baseAtk": base, "sub": sub, "passive": { "name": passive_name, "ranks": ranks },
+    });
+    cache.insert(key, entry.clone());
+    let _ = write_json(&path, &cache);
+    Ok(entry)
 }

@@ -26,6 +26,11 @@ export function installTauriApi(): void {
     getTalentSheets: (forceRefresh = false) => call('get_talent_sheets', { forceRefresh }),
     getBuildNames: () => call('get_build_names'),
     getShowcase: (uid: string, forceRefresh = false) => call('get_showcase', { uid, forceRefresh }),
+    getWeaponSim: (id: number) => call('get_weapon_sim', { id }),
+    onBuildShortcut: (callback: () => void) => {
+      const unlisten = tauri.event.listen('build-shortcut', () => callback())
+      return () => void unlisten.then((fn) => fn())
+    },
     getPointInfo: (pointId, lang, mapId) => call('get_point_info', { pointId, lang, mapId }),
     getMapNotices: (lang) => call('get_map_notices', { lang }),
     getQuestList: (forceRefresh = false) => call('get_quest_list', { forceRefresh }),

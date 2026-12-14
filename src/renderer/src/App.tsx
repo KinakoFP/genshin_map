@@ -448,6 +448,20 @@ export default function App() {
   )
 
   const [showcaseOpen, setShowcaseOpen] = useState(false)
+  // Alt+B from the game (main.rs open_build): opens « Ma vitrine » over the
+  // game, or closes it and hands the clicks back to the game.
+  const buildKeyRef = useRef({ showcaseOpen, interactive })
+  buildKeyRef.current = { showcaseOpen, interactive }
+  useEffect(
+    () =>
+      window.api.onBuildShortcut(() => {
+        if (buildKeyRef.current.showcaseOpen) {
+          setShowcaseOpen(false)
+          if (buildKeyRef.current.interactive) window.api.toggleOverlayInteractive()
+        } else setShowcaseOpen(true)
+      }),
+    []
+  )
 
   // ---- Explo tab: puzzles in several pieces, tied to their lock ----
   const chains = useMemo(() => CHAIN_KINDS.flatMap((kind) => buildChains(routePoints, kind)), [routePoints])
@@ -960,7 +974,9 @@ export default function App() {
           onToggleShowcase={() => setShowcaseOpen((v) => !v)}
         />
       )}
-      {showcaseOpen && !sidebarCollapsed && <ShowcasePanel onClose={() => setShowcaseOpen(false)} />}
+      {showcaseOpen && (
+        <ShowcasePanel onClose={() => setShowcaseOpen(false)} sidebarHidden={sidebarCollapsed || !data} />
+      )}
 
       {data && farming && !sidebarCollapsed && (
         <WeaponPanel

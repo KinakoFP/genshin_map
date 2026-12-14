@@ -82,6 +82,16 @@ fn set_keyboard(app: &AppHandle, enabled: bool) {
     }
 }
 
+/// Alt+B: full size and taking clicks, then the renderer opens « Ma vitrine »
+/// on the last character looked at (or closes it, handing clicks back).
+fn open_build(app: &AppHandle) {
+    if overlay::MINIMAP.load(Ordering::SeqCst) {
+        set_minimap(app, false);
+    }
+    set_interactive(app, true);
+    let _ = app.emit("build-shortcut", ());
+}
+
 /// Alt+G: flip between "interactive" (overlay takes clicks/focus) and
 /// "click-through" (clicks reach the game).
 fn toggle_interactive(app: &AppHandle) {
@@ -108,6 +118,11 @@ async fn get_talent_sheets(app: AppHandle, force_refresh: Option<bool>) -> Resul
 #[tauri::command]
 async fn get_build_names(app: AppHandle) -> Result<Value, String> {
     builds::load_names(&app).await
+}
+
+#[tauri::command]
+async fn get_weapon_sim(app: AppHandle, id: i64) -> Result<Value, String> {
+    builds::load_weapon(&app, id).await
 }
 
 #[tauri::command]
@@ -235,6 +250,8 @@ fn close_window(app: AppHandle) {
 fn main() {
     let alt_g = Shortcut::new(Some(Modifiers::ALT), Code::KeyG);
     let alt_m = Shortcut::new(Some(Modifiers::ALT), Code::KeyM);
+    // Alt+B: the build of a showcase character, over the game (see open_build).
+    let alt_b = Shortcut::new(Some(Modifiers::ALT), Code::KeyB);
     // Route control from inside the game, without taking the mouse back:
     // Alt+→ next group, Alt+← previous, Alt+↓ whole group picked.
     // (Not Alt+Enter: games use it to toggle full screen.)
@@ -256,6 +273,8 @@ fn main() {
                         toggle_interactive(app);
                     } else if shortcut == &alt_m {
                         request_minimap_toggle(app);
+                    } else if shortcut == &alt_b {
+                        open_build(app);
                     } else if let Some((_, action)) = route_handler_keys.iter().find(|(s, _)| s == shortcut) {
                         let _ = app.emit("route-shortcut", *action);
                     }
@@ -269,6 +288,7 @@ fn main() {
             app.manage(hoyolab::PointInfoCache::load(app.handle()));
             app.global_shortcut().register(alt_g)?;
             app.global_shortcut().register(alt_m)?;
+            let _ = app.global_shortcut().register(alt_b);
             // Optional: another app may hold one of these, the overlay still starts.
             for (shortcut, _) in route_keys {
                 let _ = app.global_shortcut().register(shortcut);
@@ -292,6 +312,7 @@ fn main() {
             get_talent_sheets,
             get_build_names,
             get_showcase,
+            get_weapon_sim,
             get_collected,
             toggle_collected,
             reset_labels,
