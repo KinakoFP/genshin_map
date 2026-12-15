@@ -5,6 +5,16 @@ import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../sh
 import type { BuildNames, Showcase, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
+/** PlayStation controller (src-tauri/src/gamepad.rs). */
+export interface GamepadStatus {
+  enabled: boolean
+  /** Controller name when one is connected. */
+  connected: string | null
+  /** PS button pressed: the controller drives the map. */
+  mapMode: boolean
+}
+export type GamepadAction = 'center' | 'collect' | 'zoom-in' | 'zoom-out'
+
 export interface Api {
   getMapData: (lang: string, forceRefresh?: boolean, mapId?: number) => Promise<MapDataPayload>
   getCharacterData: (forceRefresh?: boolean) => Promise<CharacterDataPayload>
@@ -16,6 +26,12 @@ export interface Api {
   getShowcase: (uid: string, forceRefresh?: boolean) => Promise<Showcase>
   /** A weapon's level-90 stats and passive, for the showcase simulator. */
   getWeaponSim: (id: number) => Promise<WeaponSim>
+  getGamepadStatus: () => Promise<GamepadStatus>
+  setGamepadEnabled: (enabled: boolean) => void
+  onGamepadStatus: (callback: (status: GamepadStatus) => void) => () => void
+  onGamepadAction: (callback: (action: GamepadAction) => void) => () => void
+  /** Right stick in map mode, about 30 times a second: -1…1 on each axis. */
+  onGamepadPan: (callback: (delta: { x: number; y: number }) => void) => () => void
   /** Alt+B from the game: open (or close) « Ma vitrine ». */
   onBuildShortcut: (callback: () => void) => () => void
   getPointInfo: (pointId: number, lang: string, mapId?: number) => Promise<PointInfo>

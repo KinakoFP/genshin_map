@@ -1,5 +1,6 @@
 import type { UpdateProgress } from '../../../shared/updateTypes'
 import type { QuestSyncProgress } from '../../../shared/questTypes'
+import type { GamepadAction, GamepadStatus } from '../api'
 
 // Installs `window.api` (see api.d.ts) on top of the Tauri commands and
 // events defined in src-tauri/src/main.rs.
@@ -27,6 +28,20 @@ export function installTauriApi(): void {
     getBuildNames: () => call('get_build_names'),
     getShowcase: (uid: string, forceRefresh = false) => call('get_showcase', { uid, forceRefresh }),
     getWeaponSim: (id: number) => call('get_weapon_sim', { id }),
+    getGamepadStatus: () => call('get_gamepad_status'),
+    setGamepadEnabled: (enabled: boolean) => void call('set_gamepad_enabled', { enabled }),
+    onGamepadStatus: (callback) => {
+      const unlisten = tauri.event.listen('gamepad-status', (e) => callback(e.payload as GamepadStatus))
+      return () => void unlisten.then((fn) => fn())
+    },
+    onGamepadAction: (callback) => {
+      const unlisten = tauri.event.listen('gamepad-action', (e) => callback(e.payload as GamepadAction))
+      return () => void unlisten.then((fn) => fn())
+    },
+    onGamepadPan: (callback) => {
+      const unlisten = tauri.event.listen('gamepad-pan', (e) => callback(e.payload as { x: number; y: number }))
+      return () => void unlisten.then((fn) => fn())
+    },
     onBuildShortcut: (callback: () => void) => {
       const unlisten = tauri.event.listen('build-shortcut', () => callback())
       return () => void unlisten.then((fn) => fn())

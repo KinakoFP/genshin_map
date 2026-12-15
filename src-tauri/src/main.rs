@@ -5,6 +5,7 @@ mod hoyolab;
 mod overlay;
 mod quests;
 mod builds;
+mod gamepad;
 mod store;
 mod talents;
 mod tiles;
@@ -84,7 +85,7 @@ fn set_keyboard(app: &AppHandle, enabled: bool) {
 
 /// Alt+B: full size and taking clicks, then the renderer opens « Ma vitrine »
 /// on the last character looked at (or closes it, handing clicks back).
-fn open_build(app: &AppHandle) {
+pub(crate) fn open_build(app: &AppHandle) {
     if overlay::MINIMAP.load(Ordering::SeqCst) {
         set_minimap(app, false);
     }
@@ -118,6 +119,16 @@ async fn get_talent_sheets(app: AppHandle, force_refresh: Option<bool>) -> Resul
 #[tauri::command]
 async fn get_build_names(app: AppHandle) -> Result<Value, String> {
     builds::load_names(&app).await
+}
+
+#[tauri::command]
+fn get_gamepad_status() -> gamepad::GamepadStatus {
+    gamepad::status()
+}
+
+#[tauri::command]
+fn set_gamepad_enabled(enabled: bool) {
+    gamepad::ENABLED.store(enabled, Ordering::SeqCst);
 }
 
 #[tauri::command]
@@ -289,6 +300,7 @@ fn main() {
             app.global_shortcut().register(alt_g)?;
             app.global_shortcut().register(alt_m)?;
             let _ = app.global_shortcut().register(alt_b);
+            gamepad::spawn(app.handle().clone());
             // Optional: another app may hold one of these, the overlay still starts.
             for (shortcut, _) in route_keys {
                 let _ = app.global_shortcut().register(shortcut);
@@ -313,6 +325,8 @@ fn main() {
             get_build_names,
             get_showcase,
             get_weapon_sim,
+            get_gamepad_status,
+            set_gamepad_enabled,
             get_collected,
             toggle_collected,
             reset_labels,

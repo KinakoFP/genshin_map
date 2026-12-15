@@ -29,7 +29,15 @@ import { MinimapDialog, type MinimapChoice } from './components/MinimapDialog'
 import { characterTotalCost, farmRouteFor, type FarmRoute } from './lib/farmRoute'
 import { mergeCosts } from './lib/characterCost'
 import type { FlyTarget } from './components/FlyToController'
-import { areaToBounds, getEffectiveOrigin, pointsToBounds, type LatLngPair } from './lib/coordTransform'
+import {
+  areaToBounds,
+  gameToPixel,
+  getEffectiveOrigin,
+  pixelToLatLng,
+  pointsToBounds,
+  type LatLngPair
+} from './lib/coordTransform'
+import type { GamepadStatus } from './api'
 import {
   getAncestorIds,
   getFarmTargetLabels,
@@ -245,6 +253,53 @@ export default function App() {
       }),
     []
   )
+  // PlayStation controller (src-tauri/src/gamepad.rs): in map mode (PS button)
+  // the d-pad drives the route (as Alt+arrows, through onRouteShortcut), ✕
+  // collects the point nearest the map's centre, the right stick pans, L2/R2 zoom.
+  const [gamepad, setGamepad] = useState<GamepadStatus | null>(null)
+  const [gamepadEnabled, setGamepadEnabled] = usePersistentState('gamepadEnabled', true)
+  useEffect(() => {
+    window.api.setGamepadEnabled(gamepadEnabled)
+  }, [gamepadEnabled])
+  useEffect(() => {
+    window.api.getGamepadStatus().then(setGamepad, () => {})
+    return window.api.onGamepadStatus(setGamepad)
+  }, [])
+  const padRef = useRef({ mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data })
+  padRef.current = { mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data }
+  useEffect(() => {
+    const offAction = window.api.onGamepadAction((action) => {
+      const { mapInstance: map, routeTour: tour, routePoints: pts, visibleLabelIds: shown, collected: done, toggle: flip, data: d } =
+        padRef.current
+      if (!map || !d) return
+      const origin = getEffectiveOrigin(d.mapInfo)
+      if (action === 'zoom-in') map.zoomIn()
+      else if (action === 'zoom-out') map.zoomOut()
+      else if (action === 'center') {
+        const bounds = tour.currentGroupPoints ? pointsToBounds(tour.currentGroupPoints, origin) : null
+        if (bounds) map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 2, duration: 0.5 })
+      } else if (action === 'collect') {
+        // The route's current group first, else any shown point not yet collected.
+        const pool = (tour.currentGroupPoints ?? pts.filter((p) => shown.has(p.label_id))).filter((p) => !done.has(p.id))
+        const centre = map.getSize().divideBy(2)
+        let best: { id: number; dist: number } | null = null
+        for (const p of pool) {
+          const [px, py] = gameToPixel(p.x_pos, p.y_pos, origin)
+          const dist = map.latLngToContainerPoint(pixelToLatLng(px, py)).distanceTo(centre)
+          if (!best || dist < best.dist) best = { id: p.id, dist }
+        }
+        if (best && best.dist < 140) flip(best.id)
+      }
+    })
+    const offPan = window.api.onGamepadPan(({ x, y }) => {
+      padRef.current.mapInstance?.panBy([x * 22, y * 22], { animate: false })
+    })
+    return () => {
+      offAction()
+      offPan()
+    }
+  }, [])
+
   const currentTourGroup = useMemo(
     () =>
       routeTour.activeLabelIds.length > 0 && routeTour.currentGroupPoints
@@ -1030,7 +1085,22 @@ export default function App() {
         loading={loading}
         minimap={minimap}
         onToggleMinimap={toggleMinimap}
+        gamepad={gamepad}
+        gamepadEnabled={gamepadEnabled}
+        onGamepadEnabledChange={setGamepadEnabled}
       />
+      {gamepad?.mapMode && (
+        <div className="pad-banner" role="status">
+          <span className="pad-banner__title">Manette → carte</span>
+          <span>◀ ▶ route</span>
+          <span>▼ groupe ramassé</span>
+          <span>▲ recentrer</span>
+          <span>✕ ramassé</span>
+          <span>△ build</span>
+          <span>L2/R2 zoom</span>
+          <span>○ ou PS : quitter</span>
+        </div>
+      )}
       <AttributionChip />
 
       {routeTour.activeLabelIds.length > 0 && (

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type L from 'leaflet'
+import type { GamepadStatus } from '../api'
 
-type Popover = 'contrast' | 'opacity' | null
+type Popover = 'contrast' | 'opacity' | 'gamepad' | null
 
 function RailButton({
   label,
@@ -55,7 +56,10 @@ export function ToolRail({
   onRefresh,
   loading,
   minimap,
-  onToggleMinimap
+  onToggleMinimap,
+  gamepad,
+  gamepadEnabled,
+  onGamepadEnabledChange
 }: {
   map: L.Map | null
   contrast: number
@@ -68,6 +72,9 @@ export function ToolRail({
   loading: boolean
   minimap: boolean
   onToggleMinimap: () => void
+  gamepad: GamepadStatus | null
+  gamepadEnabled: boolean
+  onGamepadEnabledChange: (enabled: boolean) => void
 }) {
   const [popover, setPopover] = useState<Popover>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -113,6 +120,19 @@ export function ToolRail({
           <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" {...stroke} />
           <rect x="8" y="3.8" width="4.2" height="4.2" rx="0.8" fill="currentColor" />
         </RailButton>
+        <RailButton
+          label={gamepad?.connected ? `Manette : ${gamepad.connected}` : 'Manette'}
+          onClick={() => toggle('gamepad')}
+          active={popover === 'gamepad' || !!gamepad?.mapMode}
+        >
+          <path
+            d="M5 5h6a3 3 0 0 1 2.9 2.3l.7 3a1.6 1.6 0 0 1-2.8 1.3L10.6 10H5.4l-1.2 1.6a1.6 1.6 0 0 1-2.8-1.3l.7-3A3 3 0 0 1 5 5zM5 7v2M4 8h2"
+            {...stroke}
+          />
+          <circle cx="10.5" cy="7.6" r="0.6" fill="currentColor" />
+          <circle cx="11.8" cy="8.8" r="0.6" fill="currentColor" />
+          {gamepad?.connected && gamepadEnabled && <circle cx="13.6" cy="3" r="1.6" fill="#8fd0a4" />}
+        </RailButton>
         <span className="rail__sep" />
         <RailButton label="Ouvrir le dossier de tuiles personnalisées" onClick={onOpenTileFolder}>
           <path d="M2 4.5h4l1.2 1.5H14v6.5H2z" {...stroke} />
@@ -126,7 +146,47 @@ export function ToolRail({
 
       {popover && (
         <div className={`rail__popover rail__popover--${popover}`}>
-          {popover === 'contrast' ? (
+          {popover === 'gamepad' ? (
+            <div className="pad-settings">
+              <span className="rail__popover-head">Manette PlayStation</span>
+              <label className="pad-settings__toggle">
+                <input
+                  type="checkbox"
+                  checked={gamepadEnabled}
+                  onChange={(e) => onGamepadEnabledChange(e.target.checked)}
+                />
+                Utiliser la manette
+              </label>
+              <span className={`pad-settings__state${gamepad?.connected && gamepadEnabled ? ' is-on' : ''}`}>
+                {!gamepadEnabled
+                  ? 'Désactivée : clavier et souris seulement.'
+                  : gamepad?.connected
+                    ? `${gamepad.connected} détectée`
+                    : 'Aucune manette détectée (branche-la en USB).'}
+              </span>
+              <p className="pad-settings__help">
+                Appuie sur <strong>PS</strong> pour piloter la carte, encore une fois pour rendre la main au jeu. Les
+                boutons arrivent aussi au jeu : utilise ce mode perso à l'arrêt ou dans un menu.
+              </p>
+              <ul className="pad-settings__keys">
+                <li>
+                  <kbd>◀</kbd> <kbd>▶</kbd> groupe précédent / suivant
+                </li>
+                <li>
+                  <kbd>▼</kbd> groupe ramassé · <kbd>▲</kbd> recentrer
+                </li>
+                <li>
+                  <kbd>✕</kbd> point au centre ramassé
+                </li>
+                <li>
+                  <kbd>△</kbd> ma vitrine · <kbd>L2</kbd> <kbd>R2</kbd> zoom
+                </li>
+                <li>
+                  Stick droit : déplacer · <kbd>○</kbd> quitter
+                </li>
+              </ul>
+            </div>
+          ) : popover === 'contrast' ? (
             <label>
               <span className="rail__popover-head">
                 Contraste <output>{contrast}</output>
