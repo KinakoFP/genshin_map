@@ -53,6 +53,7 @@ import { ExplorePanel } from './components/ExplorePanel'
 import { ShowcasePanel } from './components/ShowcasePanel'
 import { PadReticle } from './components/PadReticle'
 import { DailyPlan } from './components/DailyPlan'
+import { PrimoCalculator } from './components/PrimoCalculator'
 import { dayKey } from './lib/dailyPlan'
 import type { CharacterEntry } from './data/charactersData'
 import type { WeaponEntry } from '../../shared/characterTypes'
@@ -549,6 +550,7 @@ export default function App() {
   )
 
   const [showcaseOpen, setShowcaseOpen] = useState(false)
+  const [primoOpen, setPrimoOpen] = useState(false)
   // « Plan du jour »: opens by itself once a game day when something is being farmed.
   const [planSeen, setPlanSeen] = usePersistentState<string>('dailyPlanSeen', '')
   const [planOpen, setPlanOpen] = useState(
@@ -1084,15 +1086,24 @@ export default function App() {
           showcaseOpen={showcaseOpen}
           onToggleShowcase={() => {
             setPlanOpen(false)
+            setPrimoOpen(false)
             setShowcaseOpen((v) => !v)
           }}
           planOpen={planOpen}
           onTogglePlan={() => {
             setShowcaseOpen(false)
+            setPrimoOpen(false)
             setPlanOpen((v) => !v)
+          }}
+          primoOpen={primoOpen}
+          onTogglePrimo={() => {
+            setShowcaseOpen(false)
+            setPlanOpen(false)
+            setPrimoOpen((v) => !v)
           }}
         />
       )}
+      {primoOpen && !showcaseOpen && !planOpen && <PrimoCalculator onClose={() => setPrimoOpen(false)} />}
       {planOpen && !showcaseOpen && (
         <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={() => setPlanOpen(false)} />
       )}

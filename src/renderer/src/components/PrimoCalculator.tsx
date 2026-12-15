@@ -1,0 +1,171 @@
+import { useMemo } from 'react'
+import { UPCOMING_CHARACTERS } from '../data/upcoming'
+import { usePersistentState } from '../hooks/usePersistentState'
+import { DEFAULT_PRIMOS, forecast, type PrimoInputs } from '../lib/primos'
+
+const iso = (d: Date): string => d.toISOString().slice(0, 10)
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  step = 1
+}: {
+  label: string
+  value: number
+  onChange: (v: number) => void
+  step?: number
+}) {
+  return (
+    <label className="primo-field">
+      <span>{label}</span>
+      <input
+        type="number"
+        min={0}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+        onFocus={() => window.api.setKeyboardFocus(true)}
+        onBlur={() => window.api.setKeyboardFocus(false)}
+      />
+    </label>
+  )
+}
+
+/**
+ * « Primogemmes »: how many wishes by a date (an upcoming character's banner,
+ * or any day), from what the player has and earns, against the pity left to
+ * be sure of the banner character.
+ */
+export function PrimoCalculator({ onClose }: { onClose: () => void }) {
+  const [input, setInput] = usePersistentState<PrimoInputs>('primoInputs', DEFAULT_PRIMOS)
+  const value = { ...DEFAULT_PRIMOS, ...input }
+  const set = <K extends keyof PrimoInputs>(k: K, v: PrimoInputs[K]): void => setInput({ ...value, [k]: v })
+  const upcoming = UPCOMING_CHARACTERS.filter((c) => c.release && new Date(c.release) > new Date())
+  const [target, setTarget] = usePersistentState<string>(
+    'primoTarget',
+    upcoming[0]?.release ?? iso(new Date(Date.now() + 42 * 86400000))
+  )
+  const result = useMemo(() => forecast(value, new Date(`${target}T04:00:00`)), [value, target])
+  const enough = result.wishes >= result.worstCase
+
+  return (
+    <section className="showcase plan primo" aria-label="Primogemmes">
+      <header className="showcase__head">
+        <span className="showcase__title">Primogemmes</span>
+        <button className="ghost-btn ghost-btn--sm" onClick={onClose} aria-label="Fermer le calculateur">
+          ✕
+        </button>
+      </header>
+      <div className="showcase__scroll">
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Jusqu’au</span>
+            <span className="build-block__hint">{result.days} jours</span>
+          </header>
+          <input
+            type="date"
+            className="line-field primo-date"
+            value={target}
+            min={iso(new Date())}
+            onChange={(e) => e.target.value && setTarget(e.target.value)}
+          />
+          {upcoming.length > 0 && (
+            <div className="primo-chips">
+              {upcoming.map((c) => (
+                <button
+                  key={c.name}
+                  className={`primo-chip${target === c.release ? ' is-on' : ''}`}
+                  onClick={() => setTarget(c.release!)}
+                  title={`Bannière de ${c.name} : ${new Date(c.release!).toLocaleDateString('fr-FR')}`}
+                >
+                  <img src={c.icon} alt="" />
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Ce que tu as</span>
+          </header>
+          <div className="primo-grid">
+            <NumberField label="Primogemmes" value={value.primos} onChange={(v) => set('primos', v)} step={10} />
+            <NumberField label="Destins entrelacés" value={value.fates} onChange={(v) => set('fates', v)} />
+            <NumberField label="Poussière d’étoile" value={value.starglitter} onChange={(v) => set('starglitter', v)} />
+            <NumberField label="Pity actuelle" value={value.pity} onChange={(v) => set('pity', Math.min(89, v))} />
+          </div>
+          <label className="pad-settings__toggle">
+            <input type="checkbox" checked={value.guaranteed} onChange={(e) => set('guaranteed', e.target.checked)} />
+            Prochain 5★ garanti (50/50 perdu la dernière fois)
+          </label>
+        </section>
+
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Ce que tu gagnes</span>
+          </header>
+          <label className="pad-settings__toggle">
+            <input type="checkbox" checked={value.welkin} onChange={(e) => set('welkin', e.target.checked)} />
+            Bénédiction de la lune
+          </label>
+          <label className="pad-settings__toggle">
+            <input type="checkbox" checked={value.battlePass} onChange={(e) => set('battlePass', e.target.checked)} />
+            Passe de combat payant
+          </label>
+          <label className="pad-settings__toggle">
+            <input type="checkbox" checked={value.shopFates} onChange={(e) => set('shopFates', e.target.checked)} />
+            5 destins par mois à la boutique de Paimon
+          </label>
+          <div className="primo-grid">
+            <NumberField label="Abîme, par cycle" value={value.abyss} onChange={(v) => set('abyss', v)} step={50} />
+            <NumberField label="Théâtre, par cycle" value={value.theater} onChange={(v) => set('theater', v)} step={50} />
+            <NumberField
+              label="Événements, par version"
+              value={value.eventsPerVersion}
+              onChange={(v) => set('eventsPerVersion', v)}
+              step={100}
+            />
+          </div>
+        </section>
+
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Résultat</span>
+          </header>
+          <ul className="primo-lines">
+            {result.lines
+              .filter((l) => l.primos || l.fates)
+              .map((l) => (
+                <li key={l.label}>
+                  <span>{l.label}</span>
+                  <span>
+                    {l.primos > 0 && `${l.primos.toLocaleString('fr-FR')} primos`}
+                    {l.primos > 0 && l.fates > 0 && ' + '}
+                    {l.fates > 0 && `${l.fates} destin${l.fates > 1 ? 's' : ''}`}
+                  </span>
+                </li>
+              ))}
+          </ul>
+          <p className="primo-total">
+            <strong>{result.wishes}</strong> vœux
+            <span>
+              {' '}
+              ({result.totalPrimos.toLocaleString('fr-FR')} primogemmes + {result.totalFates} destins)
+            </span>
+          </p>
+          <p className={`primo-verdict${enough ? ' is-ok' : ''}`}>
+            {enough
+              ? `Assez pour être sûr d’avoir le perso de la bannière : il en faut ${result.worstCase} au pire.`
+              : `Il te faut ${result.worstCase} vœux pour être sûr d’avoir le perso de la bannière : il en manque ${result.worstCase - result.wishes}. En moyenne, un 5★ arrive vers 75 vœux.`}
+          </p>
+          <p className="build-note">
+            Estimation : les événements varient d’une version à l’autre. Abîme le 16 et Théâtre le 1er de chaque mois.
+          </p>
+        </section>
+      </div>
+    </section>
+  )
+}

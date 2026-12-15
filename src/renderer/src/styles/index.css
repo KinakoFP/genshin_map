@@ -6008,6 +6008,110 @@ select option {
 .rt-el--anemo { color: #7fe0cb; }
 .rt-el--geo { color: #ecc96a; }
 .rt-el--cryo { color: #aee3f2; }
+.side-triggers__wide {
+  grid-column: 1 / -1;
+}
+
+/* « Primogemmes » (PrimoCalculator). */
+.primo-date {
+  width: 100%;
+  margin-top: 6px;
+  color-scheme: dark;
+}
+.primo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.primo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.primo-chip img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.primo-chip:hover,
+.primo-chip.is-on {
+  border-color: var(--accent-line, rgba(216, 199, 160, 0.5));
+  color: var(--text-primary);
+}
+.primo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.primo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.primo-field input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+.primo-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.primo-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+.primo-lines li span:last-child {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.primo-total {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.primo-total strong {
+  color: var(--text-primary);
+  font-size: 22px;
+}
+.primo-verdict {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(232, 115, 90, 0.12);
+  color: #f2b3a3;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.primo-verdict.is-ok {
+  background: rgba(143, 207, 90, 0.12);
+  color: #bfe3a0;
+}
 .teams__more {
   align-self: center;
 }
