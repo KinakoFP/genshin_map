@@ -4,6 +4,7 @@ import type { ShowcaseAvatar, WeaponSim } from '../../../shared/buildTypes'
 import { STAT_LABEL, iconUrl, statOf, weaponPick, type NameIndex } from '../lib/builds'
 import type { TalentBuild } from '../lib/talentPriority'
 import { TEAM, permanentBonuses, plainPassive, simulate } from '../lib/weaponSim'
+import { EFFECT_LABEL, damageProfile, formatGain, gainOf, hasFlatDamage, isSupport, weaponDamage, type Effect } from '../lib/damage'
 
 // Weapon details already fetched this session (they never change).
 const simCache = new Map<number, Promise<WeaponSim>>()
@@ -15,6 +16,30 @@ const loadSim = (id: number): Promise<WeaponSim> => {
     simCache.set(id, p)
   }
   return p
+}
+
+/** Several weapons' details, as they arrive. */
+function useWeaponSims(ids: number[]): Map<number, WeaponSim> {
+  const [sims, setSims] = useState<Map<number, WeaponSim>>(new Map())
+  const key = ids.join(',')
+  useEffect(() => {
+    let live = true
+    for (const id of ids)
+      loadSim(id)
+        .then((s) => live && setSims((m) => (m.has(id) ? m : new Map(m).set(id, s))))
+        .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [key])
+  return sims
+}
+
+const effectText = (e: Effect): string => {
+  const pct = e.key !== 'ELEMENT_MASTERY'
+  const v = pct ? `${(e.value * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : `${Math.round(e.value)}`
+  const label = EFFECT_LABEL[e.key] ?? STAT_LABEL[e.key as keyof typeof STAT_LABEL] ?? e.key
+  return `${label} +${v}${e.partial ? ` (${e.partial})` : ''}`
 }
 
 function useWeaponSim(id: number | null): WeaponSim | null {
@@ -148,7 +173,8 @@ function WeaponGrid({
   advised,
   others,
   picked,
-  onPick
+  onPick,
+  gains
 }: {
   idx: NameIndex
   ownId: number | null
@@ -157,6 +183,8 @@ function WeaponGrid({
   others: { id: number; badge: string }[]
   picked: number | null
   onPick: (id: number) => void
+  /** Estimated damage change against the worn weapon (R1, yours at its refinement). */
+  gains: Map<number, number>
 }) {
   const [hover, setHover] = useState<{ id: number; rect: DOMRect } | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -181,6 +209,11 @@ function WeaponGrid({
         <img src={iconUrl(w.icon)} alt="" loading="lazy" />
         {badge && <span className="wsim-tile__badge">{badge}</span>}
         {own && <span className="wsim-tile__badge wsim-tile__badge--own">Toi</span>}
+        {!own && gains.has(id) && (
+          <span className={`wsim-tile__gain${gains.get(id)! >= 0.005 ? ' is-up' : gains.get(id)! <= -0.005 ? ' is-down' : ''}`}>
+            {formatGain(gains.get(id)!)}
+          </span>
+        )}
       </button>
     )
   }
@@ -251,6 +284,28 @@ export function WeaponSimulator({
     () => (next ? simulate(avatar, element, current, next, refine) : []),
     [avatar, element, current, next, refine]
   )
+
+  // Estimated damage of each weapon against the worn one (lib/damage.ts).
+  const profile = useMemo(() => damageProfile(build, element), [build, element])
+  const tileIds = useMemo(() => options.advised.map((o) => o.id), [options])
+  const tileSims = useWeaponSims(tileIds)
+  const baseline = useMemo(
+    () =>
+      current && avatar.weapon ? weaponDamage(avatar, element, profile, current, current, avatar.weapon.refine, build).index : 0,
+    [avatar, element, profile, current, build]
+  )
+  const gains = useMemo(() => {
+    const m = new Map<number, number>()
+    if (!baseline) return m
+    for (const [id, sim] of tileSims) m.set(id, gainOf(baseline, weaponDamage(avatar, element, profile, current, sim, 1, build).index))
+    return m
+  }, [tileSims, baseline, avatar, element, profile, current, build])
+  const pickedDamage = useMemo(
+    () => (next && baseline ? weaponDamage(avatar, element, profile, current, next, refine, build) : null),
+    [next, baseline, avatar, element, profile, current, refine, build]
+  )
+  const pickedGain = pickedDamage ? gainOf(baseline, pickedDamage.index) : null
+  const SCALING_LABEL = { ATK: 'ATQ', HP: 'PV', DEF: 'DÉF', EM: 'maîtrise élémentaire' }
   const same = pickedId === ownId && refine === (avatar.weapon?.refine ?? 1)
   const passiveText = next?.passive.ranks[Math.min(refine, next.passive.ranks.length) - 1] ?? ''
   const applied = next ? permanentBonuses(passiveText, element) : []
@@ -272,6 +327,7 @@ export function WeaponSimulator({
           advised={options.advised}
           others={options.others}
           picked={pickedId}
+          gains={gains}
           onPick={(id) => {
             setPickedId(id)
             setRefine(id === ownId ? (avatar.weapon?.refine ?? 1) : 1)
@@ -308,6 +364,33 @@ export function WeaponSimulator({
               </span>
             </span>
           </div>
+
+          {pickedDamage && (
+            <div className={`wsim-dps${!same && pickedGain !== null ? (pickedGain >= 0.005 ? ' is-up' : pickedGain <= -0.005 ? ' is-down' : '') : ''}`}>
+              <span className="wsim-dps__label">Dégâts estimés</span>
+              <strong className="wsim-dps__value">{same ? 'ton arme' : formatGain(pickedGain ?? 0)}</strong>
+              <span className="wsim-dps__hint">
+                {same ? 'base de comparaison' : 'par rapport à ton arme'} · selon {SCALING_LABEL[profile.scaling]}
+                {profile.crit ? ', CRIT' : ''}
+                {profile.amplify ? ', réaction amplifiée' : ''}
+              </span>
+              {isSupport(build) && (
+                <span className="wsim-dps__effects is-warn">
+                  Rôle de soutien : le chiffre compte ses propres dégâts, pas ses buffs ni ses soins pour l’équipe.
+                </span>
+              )}
+              {hasFlatDamage(passiveText) && (
+                <span className="wsim-dps__effects is-warn">
+                  Une partie de l’effet (DGT ajoutés selon une stat) n’est pas chiffrée : l’arme vaut plus que ce chiffre.
+                </span>
+              )}
+              {pickedDamage.effects.length > 0 && (
+                <span className="wsim-dps__effects">
+                  En combat, compté au maximum : {pickedDamage.effects.map(effectText).join(' · ')}
+                </span>
+              )}
+            </div>
+          )}
 
           {!same && (
             <ul className="wsim-stats">
@@ -348,8 +431,9 @@ export function WeaponSimulator({
             </div>
           )}
           <p className="build-note">
-            Les stats comptent l'arme et ses effets permanents. Les effets sous condition (en combat, après une
-            compétence…) et les bonus d'équipe ne sont pas ajoutés : ils sont surlignés dans le texte.
+            Les stats comptent l'arme et ses effets permanents. Les dégâts estimés ajoutent ses effets en combat au
+            maximum (cumuls, ennemi touché…) ; c'est un indice pour comparer, pas un vrai DPS : la rotation et les
+            buffs de l'équipe ne sont pas simulés. Les pourcentages sur les tuiles comparent en R1.
           </p>
         </>
       )}

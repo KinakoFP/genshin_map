@@ -9,7 +9,7 @@ import { ELEMENT_DMG, STAT_LABEL, statOf, type StatKey } from './builds'
  */
 
 /** Enka fight prop that holds each stat (percent stats as fractions). */
-const PROP_OF: Partial<Record<StatKey, string>> = {
+export const PROP_OF: Partial<Record<StatKey, string>> = {
   HP: '2',
   HP_PERCENT: '3',
   ATTACK: '5',
@@ -61,7 +61,7 @@ export function permanentBonuses(text: string, element?: string): { key: StatKey
       if (m) out.push({ key, value: num(m[1]) / 100 })
     }
     pct(/augmente l'atq de ([\d,]+)\s*%/, 'ATTACK_PERCENT')
-    pct(/(?:augmente les pv(?: max)?|les pv max sont augmentés) de ([\d,]+)\s*%/, 'HP_PERCENT')
+    pct(/(?:augmente les pv(?: max)?|les pv(?: max)? sont augmentés) de ([\d,]+)\s*%/, 'HP_PERCENT')
     pct(/augmente la déf de ([\d,]+)\s*%/, 'DEFENSE_PERCENT')
     pct(/augmente le taux crit de ([\d,]+)\s*%/, 'CRITICAL')
     pct(/augmente les dgt crit de ([\d,]+)\s*%/, 'CRITICAL_HURT')
@@ -104,13 +104,13 @@ export interface SimStat {
  * Final stats with `next` at `refine` instead of the current weapon.
  * `current` is the current weapon's sim data (for its passive), if loaded.
  */
-export function simulate(
+function swap(
   a: ShowcaseAvatar,
   element: string,
   current: WeaponSim | null,
   next: WeaponSim,
   refine: number
-): SimStat[] {
+): { p: Record<string, number>; t0: { hp: number; atk: number; def: number }; t1: { hp: number; atk: number; def: number } } {
   const p = { ...a.props }
   const get = (id: string): number => p[id] ?? 0
   const add = (key: StatKey, value: number): void => {
@@ -122,7 +122,6 @@ export function simulate(
     atk: get('4') * (1 + get('6')) + get('5'),
     def: get('7') * (1 + get('9')) + get('8')
   })
-  const before = { ...a.props }
   const t0 = totals()
 
   // Take the current weapon out…
@@ -142,6 +141,39 @@ export function simulate(
   const text = next.passive.ranks[Math.min(refine, next.passive.ranks.length) - 1] ?? ''
   for (const b of permanentBonuses(text, element)) add(b.key, b.value)
   const t1 = totals()
+  return { p, t0, t1 }
+}
+
+/**
+ * Final stats (Enka prop ids) with `next` at `refine` instead of the current
+ * weapon: totals 2000-2002 moved by the change, like the character screen.
+ */
+export function simulatedProps(
+  a: ShowcaseAvatar,
+  element: string,
+  current: WeaponSim | null,
+  next: WeaponSim,
+  refine: number
+): Record<string, number> {
+  const { p, t0, t1 } = swap(a, element, current, next, refine)
+  return {
+    ...p,
+    '2000': (a.props['2000'] ?? 0) + t1.hp - t0.hp,
+    '2001': (a.props['2001'] ?? 0) + t1.atk - t0.atk,
+    '2002': (a.props['2002'] ?? 0) + t1.def - t0.def
+  }
+}
+
+export function simulate(
+  a: ShowcaseAvatar,
+  element: string,
+  current: WeaponSim | null,
+  next: WeaponSim,
+  refine: number
+): SimStat[] {
+  const before = { ...a.props }
+  const { p, t0, t1 } = swap(a, element, current, next, refine)
+  const get = (id: string): number => p[id] ?? 0
 
   const total = (id: string, delta: number): number => (a.props[id] ?? 0) + delta
   const rows: SimStat[] = [

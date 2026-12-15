@@ -118,3 +118,20 @@ export interface PromoCode {
   code: string
   rewards: { name: string; count: number | null; icon: string | null }[]
 }
+
+/** A character's constellations and talent scaling (Project Amber, src-tauri/src/builds.rs). */
+export interface ConstellationData {
+  constellations: {
+    name: string
+    description: string
+    icon: string
+    /** C3/C5: the talent raised and by how many levels. */
+    boost: { talent: 'normal' | 'skill' | 'burst' | null; levels: number } | null
+  }[]
+  talents: Partial<
+    Record<
+      'normal' | 'skill' | 'burst',
+      { name: string; lines: { label: string; format: string; params: number[] }[]; levels: number[][] }
+    >
+  >
+}

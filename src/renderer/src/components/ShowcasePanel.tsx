@@ -26,6 +26,7 @@ import { BuildGuide } from './BuildGuide'
 import { buildScore } from '../lib/buildScore'
 import { WeaponSimulator } from './WeaponSimulator'
 import { TeamsGuide } from './TeamsGuide'
+import { ConstellationsPanel } from './ConstellationsPanel'
 
 const ELEMENT_COLOR: Record<string, string> = {
   Fire: '#ef7a35',
@@ -463,6 +464,14 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
       </section>
 
       <WeaponSimulator avatar={avatar} element={info.element} weaponType={info.weaponType} build={build} idx={idx} />
+
+      <section className="build-block">
+        <header className="build-block__head">
+          <span className="eyebrow">Constellations</span>
+          <span className="build-block__hint">gain de dégâts estimé de chacune</span>
+        </header>
+        <ConstellationsPanel avatar={avatar} build={build} element={info.element} />
+      </section>
 
       {guide ? (
         <>

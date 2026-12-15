@@ -326,3 +326,128 @@ pub async fn load_weapon(app: &AppHandle, id: i64) -> Result<Value, String> {
     let _ = write_json(&path, &cache);
     Ok(entry)
 }
+
+const CONSTELLATIONS_SCHEMA: u64 = 1;
+
+/// "Rituel du sang" text from Amber: <color=…> tags and escaped newlines out.
+fn plain_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut in_tag = false;
+    for c in s.replace("\\n", "\n").chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            _ if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    out.replace("{NON_BREAK_SPACE}", "\u{a0}")
+}
+
+/// A character's six constellations and the scaling of its three talents
+/// (Project Amber), to show what each constellation does and estimate its
+/// gain. Talents: label and param indexes of each line, params per level
+/// (1-15). Cached 30 days per character.
+pub async fn load_constellations(app: &AppHandle, avatar_id: i64) -> Result<Value, String> {
+    let path = data_dir(app).join("avatar-constellations.json");
+    let mut cache = read_json::<Map<String, Value>>(&path).unwrap_or_default();
+    let key = avatar_id.to_string();
+    if let Some(hit) = cache.get(&key) {
+        let fresh = now_ms().saturating_sub(hit["fetchedAt"].as_u64().unwrap_or(0)) < 30 * 24 * 60 * 60 * 1000;
+        if fresh && hit["v"].as_u64() == Some(CONSTELLATIONS_SCHEMA) {
+            return Ok(hit.clone());
+        }
+    }
+    let d = match get_json::<Value>(&format!("{AMBER}/avatar/{avatar_id}")).await {
+        Ok(d) => d,
+        Err(e) => return cache.get(&key).cloned().ok_or(format!("Project Amber injoignable ({e})")),
+    };
+    let mut out = shape_constellations(&d["data"]);
+    out["v"] = json!(CONSTELLATIONS_SCHEMA);
+    out["fetchedAt"] = json!(now_ms());
+    cache.insert(key, out.clone());
+    let _ = write_json(&path, &cache);
+    Ok(out)
+}
+
+fn shape_constellations(data: &Value) -> Value {
+    // Normal attack, skill, burst: the first three active talents, in Amber's order.
+    let mut talents: Vec<(i64, &Value)> = data["talent"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, t)| k.parse::<i64>().ok().map(|n| (n, t)))
+        .filter(|(_, t)| matches!(t["type"].as_i64(), Some(0) | Some(1)))
+        .collect();
+    talents.sort_by_key(|(n, _)| *n);
+    let mut out_talents = Map::new();
+    for ((_, t), slot) in talents.iter().take(3).zip(["normal", "skill", "burst"]) {
+        let promote = t["promote"].as_object();
+        let first = promote.and_then(|p| p.get("1"));
+        let lines: Vec<Value> = first
+            .and_then(|f| f["description"].as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|l| l.as_str())
+            .filter(|l| !l.is_empty())
+            .filter_map(|l| {
+                let (label, fmt) = l.split_once('|')?;
+                let params: Vec<u64> = fmt
+                    .match_indices("{param")
+                    .filter_map(|(i, _)| {
+                        let rest = &fmt[i + 6..];
+                        rest[..rest.find(':')?].parse::<u64>().ok()
+                    })
+                    .collect();
+                Some(json!({ "label": label, "format": fmt, "params": params }))
+            })
+            .collect();
+        let mut levels: Vec<Value> = Vec::new();
+        for lv in 1..=15 {
+            match promote.and_then(|p| p.get(&lv.to_string())) {
+                Some(p) => levels.push(p["params"].clone()),
+                None => break,
+            }
+        }
+        out_talents.insert(slot.to_string(), json!({ "name": t["name"], "lines": lines, "levels": levels }));
+    }
+
+    let mut cons: Vec<(i64, &Value)> = data["constellation"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, c)| k.parse::<i64>().ok().map(|n| (n, c)))
+        .collect();
+    cons.sort_by_key(|(n, _)| *n);
+    let index_slot = |i: i64| match i {
+        1 => Some("normal"),
+        2 => Some("skill"),
+        9 => Some("burst"),
+        _ => None,
+    };
+    let constellations: Vec<Value> = cons
+        .iter()
+        .map(|(_, c)| {
+            let description = plain_text(c["description"].as_str().unwrap_or(""));
+            let extra = &c["extraData"]["addTalentExtraLevel"];
+            // Some entries lack Amber's flag: « Niveau d'aptitude X +3 » in the text says it too.
+            let by_text = description
+                .split_once("Niveau d'aptitude")
+                .and_then(|(_, rest)| rest.split_once('+'))
+                .and_then(|(_, n)| n.chars().next()?.to_digit(10));
+            let boost = (extra.is_object() || by_text.is_some()).then(|| {
+                let by_name = out_talents
+                    .iter()
+                    .find(|(_, t)| t["name"].as_str().is_some_and(|n| !n.is_empty() && description.contains(n)))
+                    .map(|(k, _)| k.clone());
+                json!({
+                    "talent": by_name.or(extra["talentIndex"].as_i64().and_then(index_slot).map(String::from)),
+                    "levels": extra["extraLevel"].as_u64().or(by_text.map(u64::from)).unwrap_or(3),
+                })
+            });
+            json!({ "name": c["name"], "description": description, "icon": c["icon"], "boost": boost })
+        })
+        .collect();
+
+    json!({ "constellations": constellations, "talents": out_talents })
+}

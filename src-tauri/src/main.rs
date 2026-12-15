@@ -124,6 +124,11 @@ async fn get_build_names(app: AppHandle) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn get_constellations(app: AppHandle, avatar_id: i64) -> Result<Value, String> {
+    builds::load_constellations(&app, avatar_id).await
+}
+
+#[tauri::command]
 async fn get_codes(app: AppHandle, force: bool) -> Result<Value, String> {
     codes::load_codes(&app, force).await
 }
@@ -345,6 +350,7 @@ fn main() {
             get_gamepad_status,
             get_teams,
             get_codes,
+            get_constellations,
             redeem_code,
             set_gamepad_enabled,
             get_collected,
