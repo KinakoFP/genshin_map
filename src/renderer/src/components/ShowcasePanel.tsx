@@ -24,6 +24,7 @@ import {
 import { pickBuild } from '../lib/talentPriority'
 import { BuildGuide } from './BuildGuide'
 import { WeaponSimulator } from './WeaponSimulator'
+import { TeamsGuide } from './TeamsGuide'
 
 const ELEMENT_COLOR: Record<string, string> = {
   Fire: '#ef7a35',
@@ -397,6 +398,14 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="build-block">
+        <header className="build-block__head">
+          <span className="eyebrow">Meilleures équipes</span>
+          <span className="build-block__hint">clique pour le build et la rotation</span>
+        </header>
+        <TeamsGuide nameEn={idx?.names.avatars[String(avatar.id)]?.en} limit={3} />
       </section>
 
       <WeaponSimulator avatar={avatar} element={info.element} weaponType={info.weaponType} build={build} idx={idx} />

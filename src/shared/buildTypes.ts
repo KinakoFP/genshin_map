@@ -72,3 +72,40 @@ export interface WeaponSim {
   /** Flavour text, as on the weapon's page in game. */
   description?: string | null
 }
+
+/** One member of a team (genshin-builds.com, src-tauri/src/teams.rs). Ids are the site's slugs. */
+export interface TeamMember {
+  id: string
+  role: string
+  element: string
+  /** Minimum constellation the team assumes. */
+  c_min: number
+  /** In English on the site. */
+  description: string
+  weapons: string[]
+  artifacts: string[]
+  /** Keys as on the site: sand, globet (sic), circlet. English stat names. */
+  main_stats: Record<string, string[]>
+  sub_stats: string[]
+}
+
+export interface Team {
+  name: string
+  tier: string
+  description: string
+  core_idea?: string
+  /** Steps with <b>, <skill>, <element>… tags; often empty. */
+  rotation: string[]
+  is_f2p: boolean
+  characters: TeamMember[]
+}
+
+export interface TeamsPayload {
+  teams: Team[]
+  characters: Record<string, { id: string; name: string; rarity: number; element: { id: string; name: string } }>
+  weapons: Record<string, { id: string; name: string; rarity: number; stats?: { primary: string; secondary: string } }>
+  artifacts: Record<string, { id: string; name: string; two_pc?: string; four_pc?: string }>
+  roles: Record<string, string>
+  slug: string
+  fetchedAt: number
+}

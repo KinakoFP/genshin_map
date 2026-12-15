@@ -29,6 +29,7 @@ export function installTauriApi(): void {
     getShowcase: (uid: string, forceRefresh = false) => call('get_showcase', { uid, forceRefresh }),
     getWeaponSim: (id: number) => call('get_weapon_sim', { id }),
     getGamepadStatus: () => call('get_gamepad_status'),
+    getTeams: (nameEn: string) => call('get_teams', { nameEn }),
     setGamepadEnabled: (enabled: boolean) => void call('set_gamepad_enabled', { enabled }),
     onGamepadStatus: (callback) => {
       const unlisten = tauri.event.listen('gamepad-status', (e) => callback(e.payload as GamepadStatus))

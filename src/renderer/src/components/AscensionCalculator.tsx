@@ -25,6 +25,7 @@ import { standaloneWeaponsCost, teamWeaponCost, useWeaponPlansVersion } from '..
 import { talentGuideFor, talentMultiplier, useTalentGuidesVersion, type TalentMode } from '../data/talentPriorityStore'
 import { TALENT_LABEL, nameKey, pickBuild, type TalentGuide } from '../lib/talentPriority'
 import { BuildGuide } from './BuildGuide'
+import { TeamsGuide } from './TeamsGuide'
 import { useBuildNames } from '../data/buildNamesStore'
 
 const TALENT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -300,7 +301,7 @@ function LevelRange({
   )
 }
 
-type CalcView = 'total' | 'ascension' | 'talent' | 'books' | 'build'
+type CalcView = 'total' | 'ascension' | 'talent' | 'books' | 'build' | 'teams'
 
 interface CalcLevelsState {
   ascendFrom: number
@@ -893,7 +894,7 @@ export function AscensionCalculator({
       </div>
       )}
 
-      <div className="text-tabs" role="tablist" aria-label="Coûts affichés">
+      <div className="text-tabs text-tabs--dense" role="tablist" aria-label="Coûts affichés">
         <button
           role="tab"
           aria-selected={view === 'total'}
@@ -938,10 +939,24 @@ export function AscensionCalculator({
             Build
           </button>
         )}
+        {character.nameEn && (
+          <button
+            role="tab"
+            aria-selected={view === 'teams'}
+            className={`text-tab${view === 'teams' ? ' is-active' : ''}`}
+            onClick={() => setView('teams')}
+          >
+            Équipes
+          </button>
+        )}
         <CompactToggle compact={compact} onToggle={onToggleCompact} />
       </div>
 
-      {view === 'build' && guide ? (
+      {view === 'teams' ? (
+        <div className="calc__scroll">
+          <TeamsGuide nameEn={character.nameEn} />
+        </div>
+      ) : view === 'build' && guide ? (
         <div className="calc__scroll">
           <BuildGuide
             guide={guide}
@@ -955,7 +970,7 @@ export function AscensionCalculator({
       ) : (
         <GroupedCostList items={shown} farm={farm} compact={compact} />
       )}
-      {view !== 'books' && view !== 'build' && (
+      {view !== 'books' && view !== 'build' && view !== 'teams' && (
         <RouteAllButton items={shown} labelTree={labelTree} routeLabelIds={routeLabelIds} onStart={onStartFarmRoute} />
       )}
     </div>

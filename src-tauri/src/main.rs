@@ -6,6 +6,7 @@ mod overlay;
 mod quests;
 mod builds;
 mod gamepad;
+mod teams;
 mod store;
 mod talents;
 mod tiles;
@@ -119,6 +120,11 @@ async fn get_talent_sheets(app: AppHandle, force_refresh: Option<bool>) -> Resul
 #[tauri::command]
 async fn get_build_names(app: AppHandle) -> Result<Value, String> {
     builds::load_names(&app).await
+}
+
+#[tauri::command]
+async fn get_teams(app: AppHandle, name_en: String) -> Result<Value, String> {
+    teams::load_teams(&app, &name_en).await
 }
 
 #[tauri::command]
@@ -326,6 +332,7 @@ fn main() {
             get_showcase,
             get_weapon_sim,
             get_gamepad_status,
+            get_teams,
             set_gamepad_enabled,
             get_collected,
             toggle_collected,

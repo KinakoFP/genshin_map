@@ -2,7 +2,7 @@ import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
-import type { BuildNames, Showcase, WeaponSim } from '../../shared/buildTypes'
+import type { BuildNames, Showcase, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 /** PlayStation controller (src-tauri/src/gamepad.rs). */
@@ -27,6 +27,8 @@ export interface Api {
   /** A weapon's level-90 stats and passive, for the showcase simulator. */
   getWeaponSim: (id: number) => Promise<WeaponSim>
   getGamepadStatus: () => Promise<GamepadStatus>
+  /** Best teams of a character (genshin-builds.com), by its English name. */
+  getTeams: (nameEn: string) => Promise<TeamsPayload>
   setGamepadEnabled: (enabled: boolean) => void
   onGamepadStatus: (callback: (status: GamepadStatus) => void) => () => void
   onGamepadAction: (callback: (action: GamepadAction) => void) => () => void

@@ -5796,3 +5796,218 @@ select option {
   color: var(--text-tertiary);
   font-size: 11px;
 }
+
+/* Best teams (TeamsGuide, genshin-builds.com). */
+.teams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.team-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+.team-card.is-open {
+  border-color: var(--accent-line, rgba(216, 199, 160, 0.5));
+}
+.team-card__head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.team-card__head:hover {
+  background: var(--hover);
+}
+.team-card__faces {
+  display: flex;
+  gap: 8px;
+}
+.team-card__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 52px;
+}
+.team-card__role {
+  color: var(--text-tertiary);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+.team-card__name {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.team-tier {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 700;
+}
+.team-tier--ss {
+  background: linear-gradient(160deg, #c88d3e, #a36a2f);
+  color: #fff;
+}
+.team-tier--s {
+  background: linear-gradient(160deg, #9479c2, #6f5a9c);
+  color: #fff;
+}
+.team-tier--a {
+  background: linear-gradient(160deg, #6b93bd, #4f7299);
+  color: #fff;
+}
+.team-face {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--el, var(--line-strong));
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+.team-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.team-face.rt-el--pyro { --el: #e8735a; }
+.team-face.rt-el--hydro { --el: #4fb4e8; }
+.team-face.rt-el--electro { --el: #b78ae6; }
+.team-face.rt-el--dendro { --el: #8fcf5a; }
+.team-face.rt-el--anemo { --el: #6fd6c0; }
+.team-face.rt-el--geo { --el: #e6c25a; }
+.team-face.rt-el--cryo { --el: #9fdcef; }
+.team-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+.team-card__idea {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.team-rotation {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.team-members {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.team-member {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.team-member__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.team-member__head .team-face {
+  width: 34px;
+  height: 34px;
+}
+.team-member__title {
+  display: flex;
+  flex-direction: column;
+}
+.team-member__name {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.team-member__role {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.team-member__gear {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.team-gear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+.team-member__stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+.team-member__slot {
+  display: inline-block;
+  min-width: 66px;
+  color: var(--text-tertiary);
+}
+.team-member__desc {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+/* The site's tagged text. */
+.rt-b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.rt-skill {
+  color: #e2c26b;
+}
+.rt-reaction {
+  color: #e6a35c;
+}
+.rt-stat {
+  color: #9fe0ea;
+}
+.rt-el--pyro { color: #f08a6e; }
+.rt-el--hydro { color: #6cc4f0; }
+.rt-el--electro { color: #c39cf0; }
+.rt-el--dendro { color: #a2d872; }
+.rt-el--anemo { color: #7fe0cb; }
+.rt-el--geo { color: #ecc96a; }
+.rt-el--cryo { color: #aee3f2; }
+.teams__more {
+  align-self: center;
+}
