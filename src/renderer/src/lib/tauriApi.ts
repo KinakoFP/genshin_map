@@ -1,6 +1,6 @@
 import type { UpdateProgress } from '../../../shared/updateTypes'
 import type { QuestSyncProgress } from '../../../shared/questTypes'
-import type { GamepadAction, GamepadStatus } from '../api'
+import type { PadButton, GamepadStatus } from '../api'
 
 // Installs `window.api` (see api.d.ts) on top of the Tauri commands and
 // events defined in src-tauri/src/main.rs.
@@ -40,8 +40,13 @@ export function installTauriApi(): void {
       const unlisten = tauri.event.listen('gamepad-status', (e) => callback(e.payload as GamepadStatus))
       return () => void unlisten.then((fn) => fn())
     },
-    onGamepadAction: (callback) => {
-      const unlisten = tauri.event.listen('gamepad-action', (e) => callback(e.payload as GamepadAction))
+    setGamepadMenu: (open) => void call('set_gamepad_menu', { open }),
+    leaveGamepadMode: () => void call('leave_gamepad_mode'),
+    openShowcase: () => void call('open_showcase'),
+    onGamepadButton: (callback) => {
+      const unlisten = tauri.event.listen('gamepad-button', (e) =>
+        callback(e.payload as { button: PadButton; repeat: boolean })
+      )
       return () => void unlisten.then((fn) => fn())
     },
     onGamepadPan: (callback) => {

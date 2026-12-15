@@ -165,25 +165,36 @@ export function ToolRail({
                     : 'Aucune manette détectée (branche-la en USB).'}
               </span>
               <p className="pad-settings__help">
-                Appuie sur <strong>PS</strong> pour piloter la carte, encore une fois pour rendre la main au jeu. Les
-                boutons arrivent aussi au jeu : utilise ce mode perso à l'arrêt ou dans un menu.
+                Appuie sur <strong>PS</strong> pour piloter l’app, encore une fois pour rendre la main au jeu. Les boutons
+                arrivent aussi au jeu : utilise ce mode perso à l'arrêt ou dans un menu.
               </p>
+              <span className="pad-settings__group">Sur la carte</span>
               <ul className="pad-settings__keys">
                 <li>
-                  <kbd>◀</kbd> <kbd>▶</kbd> groupe précédent / suivant
+                  <kbd>✕</kbd> cocher le point visé · <kbd>□</kbd> le décocher
                 </li>
                 <li>
-                  <kbd>▼</kbd> groupe ramassé · <kbd>▲</kbd> recentrer
+                  <kbd>R1</kbd> fiche du point · <kbd>△</kbd> ma vitrine
                 </li>
                 <li>
-                  <kbd>✕</kbd> point au centre ramassé
+                  Stick droit : déplacer · <kbd>L2</kbd> <kbd>R2</kbd> zoom
                 </li>
                 <li>
-                  <kbd>△</kbd> ma vitrine · <kbd>L2</kbd> <kbd>R2</kbd> zoom
+                  Route : <kbd>◀</kbd> <kbd>▶</kbd> groupe · <kbd>▼</kbd> ramassé · <kbd>▲</kbd> recentrer
                 </li>
                 <li>
-                  Stick droit : déplacer · <kbd>○</kbd> quitter
+                  <kbd>L1</kbd> aller dans les menus · <kbd>○</kbd> quitter
                 </li>
+              </ul>
+              <span className="pad-settings__group">Dans les menus</span>
+              <ul className="pad-settings__keys">
+                <li>
+                  Croix : se déplacer · <kbd>✕</kbd> choisir · <kbd>○</kbd> retour
+                </li>
+                <li>
+                  <kbd>L1</kbd> <kbd>R1</kbd> panneau suivant · <kbd>L2</kbd> <kbd>R2</kbd> page
+                </li>
+                <li>Champs de texte : clavier à l’écran</li>
               </ul>
             </div>
           ) : popover === 'contrast' ? (

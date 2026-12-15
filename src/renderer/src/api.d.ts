@@ -13,7 +13,19 @@ export interface GamepadStatus {
   /** PS button pressed: the controller drives the map. */
   mapMode: boolean
 }
-export type GamepadAction = 'center' | 'collect' | 'zoom-in' | 'zoom-out'
+export type PadButton =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'cross'
+  | 'circle'
+  | 'square'
+  | 'triangle'
+  | 'l1'
+  | 'r1'
+  | 'l2'
+  | 'r2'
 
 export interface Api {
   getMapData: (lang: string, forceRefresh?: boolean, mapId?: number) => Promise<MapDataPayload>
@@ -29,6 +41,7 @@ export interface Api {
   getGamepadStatus: () => Promise<GamepadStatus>
   /** Best teams of a character (genshin-builds.com), by its English name. */
   getTeams: (nameEn: string) => Promise<TeamsPayload>
+  getMemberBuild: (nameEn: string) => Promise<MemberBuild>
   /** Active promo codes (hoyo-codes.seria.moe), cached an hour unless forced. */
   getCodes: (force?: boolean) => Promise<{ fetchedAt: number; codes: PromoCode[] }>
   /** Current wish banners (api.ennead.cc), cached an hour. */
@@ -39,9 +52,15 @@ export interface Api {
   redeemCode: (code: string) => Promise<void>
   setGamepadEnabled: (enabled: boolean) => void
   onGamepadStatus: (callback: (status: GamepadStatus) => void) => () => void
-  onGamepadAction: (callback: (action: GamepadAction) => void) => () => void
+  /** Buttons while the controller drives the app; `repeat` for a held direction. */
+  onGamepadButton: (callback: (press: { button: PadButton; repeat: boolean }) => void) => () => void
+  /** The controller is in the menus (longer idle time) or back on the map. */
+  setGamepadMenu: (open: boolean) => void
+  /** Gives the buttons back to the game. */
+  leaveGamepadMode: () => void
+  /** Opens or closes « Ma vitrine », as Alt+B. */
+  openShowcase: () => void
   /** Right stick in map mode, about 30 times a second: -1…1 on each axis. */
-  getMemberBuild: (nameEn: string) => Promise<MemberBuild>
   onGamepadPan: (callback: (delta: { x: number; y: number }) => void) => () => void
   /** Alt+B from the game: open (or close) « Ma vitrine ». */
   onBuildShortcut: (callback: () => void) => () => void

@@ -5,6 +5,8 @@
 //!
 //! Buttons also reach the game, so they only drive the map in a "map mode"
 //! the PS button turns on and off (the game doesn't use that button on PC).
+//! What each button does is the renderer's business (PadNavigator.tsx): this
+//! only reads, repeats a held d-pad direction and sends button names.
 //! The mode ends by itself after a while without input. Keyboard shortcuts
 //! keep working alongside, and the setting can switch the controller off.
 
@@ -19,10 +21,19 @@ const SONY: u16 = 0x054c;
 const DUALSENSE: [u16; 2] = [0x0ce6, 0x0df2];
 const DUALSHOCK4: [u16; 2] = [0x05c4, 0x09cc];
 /// Map mode ends after this long with no button or stick input.
-const IDLE_EXIT: Duration = Duration::from_secs(12);
+const IDLE_EXIT: Duration = Duration::from_secs(20);
+/// Same while a menu or panel is being browsed: time to read it.
+const IDLE_EXIT_MENU: Duration = Duration::from_secs(180);
+/// A held d-pad direction: first repeat, then pace.
+const REPEAT_DELAY: Duration = Duration::from_millis(380);
+const REPEAT_EVERY: Duration = Duration::from_millis(95);
 const DEADZONE: f32 = 0.22;
 
 pub static ENABLED: AtomicBool = AtomicBool::new(true);
+/// The renderer is browsing the menus, not the map.
+pub static IN_MENU: AtomicBool = AtomicBool::new(false);
+/// The renderer asked to leave map mode (○ on the map).
+pub static LEAVE: AtomicBool = AtomicBool::new(false);
 static STATUS: Mutex<Option<GamepadStatus>> = Mutex::new(None);
 
 #[derive(Clone, Serialize, PartialEq)]
@@ -56,7 +67,10 @@ struct Pad {
     hat: u8,
     cross: bool,
     circle: bool,
+    square: bool,
     triangle: bool,
+    l1: bool,
+    r1: bool,
     l2: bool,
     r2: bool,
     ps: bool,
@@ -81,15 +95,51 @@ fn parse(report: &[u8], dualsense: bool) -> Option<Pad> {
     }
     Some(Pad {
         hat: report[b0] & 0x0f,
+        square: report[b0] & 0x10 != 0,
         cross: report[b0] & 0x20 != 0,
         circle: report[b0] & 0x40 != 0,
         triangle: report[b0] & 0x80 != 0,
+        l1: report[b1] & 0x01 != 0,
+        r1: report[b1] & 0x02 != 0,
         l2: report[b1] & 0x04 != 0,
         r2: report[b1] & 0x08 != 0,
         ps: report[b2] & 0x01 != 0,
         rx: axis(report[3]),
         ry: axis(report[4]),
     })
+}
+
+impl Pad {
+    fn buttons(&self) -> [(&'static str, bool); 8] {
+        [
+            ("cross", self.cross),
+            ("circle", self.circle),
+            ("square", self.square),
+            ("triangle", self.triangle),
+            ("l1", self.l1),
+            ("r1", self.r1),
+            ("l2", self.l2),
+            ("r2", self.r2),
+        ]
+    }
+
+    /// Diagonals are ignored: one step at a time.
+    fn direction(&self) -> Option<&'static str> {
+        match self.hat {
+            0 => Some("up"),
+            2 => Some("right"),
+            4 => Some("down"),
+            6 => Some("left"),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Serialize)]
+struct Button {
+    button: &'static str,
+    /// Held d-pad direction, sent again.
+    repeat: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -148,14 +198,18 @@ fn read_loop(app: &AppHandle, device: &hidapi::HidDevice, dualsense: bool, name:
     let mut map_mode = false;
     let mut last_input = Instant::now();
     let mut last_pan = Instant::now();
+    let mut next_repeat = Instant::now();
+    let send = |button: &'static str, repeat: bool| drop(app.emit("gamepad-button", Button { button, repeat }));
     let status = |mode: bool| GamepadStatus { enabled: true, connected: Some(name.to_string()), map_mode: mode };
     set_status(app, status(false));
+    LEAVE.store(false, Ordering::SeqCst);
     while ENABLED.load(Ordering::SeqCst) {
         let n = match device.read_timeout(&mut buf, 50) {
             Ok(n) => n,
             Err(_) => break,
         };
-        if map_mode && last_input.elapsed() > IDLE_EXIT {
+        let idle = if IN_MENU.load(Ordering::SeqCst) { IDLE_EXIT_MENU } else { IDLE_EXIT };
+        if LEAVE.swap(false, Ordering::SeqCst) || last_input.elapsed() > idle {
             map_mode = false;
             set_status(app, status(false));
         }
@@ -175,30 +229,22 @@ fn read_loop(app: &AppHandle, device: &hidapi::HidDevice, dualsense: bool, name:
             if pad != prev || stick {
                 last_input = Instant::now();
             }
-            if pad.hat != prev.hat {
-                match pad.hat {
-                    2 => drop(app.emit("route-shortcut", "next")),
-                    6 => drop(app.emit("route-shortcut", "prev")),
-                    4 => drop(app.emit("route-shortcut", "done")),
-                    0 => drop(app.emit("gamepad-action", "center")),
-                    _ => {}
+            match (pad.direction(), prev.direction()) {
+                (Some(d), before) if before != Some(d) => {
+                    next_repeat = Instant::now() + REPEAT_DELAY;
+                    send(d, false);
                 }
+                (Some(d), _) if Instant::now() >= next_repeat => {
+                    next_repeat = Instant::now() + REPEAT_EVERY;
+                    last_input = Instant::now();
+                    send(d, true);
+                }
+                _ => {}
             }
-            if pressed(pad.cross, prev.cross) {
-                let _ = app.emit("gamepad-action", "collect");
-            }
-            if pressed(pad.triangle, prev.triangle) {
-                crate::open_build(app);
-            }
-            if pressed(pad.l2, prev.l2) {
-                let _ = app.emit("gamepad-action", "zoom-out");
-            }
-            if pressed(pad.r2, prev.r2) {
-                let _ = app.emit("gamepad-action", "zoom-in");
-            }
-            if pressed(pad.circle, prev.circle) {
-                map_mode = false;
-                set_status(app, status(false));
+            for ((name, now), (_, before)) in pad.buttons().into_iter().zip(prev.buttons()) {
+                if pressed(now, before) {
+                    send(name, false);
+                }
             }
             if stick && last_pan.elapsed() >= Duration::from_millis(33) {
                 last_pan = Instant::now();
@@ -208,4 +254,21 @@ fn read_loop(app: &AppHandle, device: &hidapi::HidDevice, dualsense: bool, name:
         prev = pad;
     }
     set_status(app, GamepadStatus { enabled: ENABLED.load(Ordering::SeqCst), connected: None, map_mode: false });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_both_report_layouts() {
+        let mut ds5 = [0u8; 64];
+        ds5[..11].copy_from_slice(&[1, 128, 128, 255, 128, 0, 0, 0, 0x14, 0x03, 0]);
+        let p = parse(&ds5, true).unwrap();
+        assert!(p.square && p.l1 && p.r1 && !p.cross && p.direction() == Some("down") && p.rx > 0.9);
+        let mut ds4 = [0u8; 64];
+        ds4[..8].copy_from_slice(&[1, 128, 128, 128, 128, 0x28, 0x04, 1]);
+        let p = parse(&ds4, false).unwrap();
+        assert!(p.cross && p.l2 && p.ps && p.direction().is_none());
+    }
 }

@@ -6668,6 +6668,89 @@ select option {
   font-size: 11px;
 }
 
+/* Controller in the menus (PadNavigator). */
+.pad-focus {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10050;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 16px rgba(216, 199, 160, 0.45);
+  pointer-events: none;
+  transition: transform 0.09s var(--ease-out), width 0.09s var(--ease-out), height 0.09s var(--ease-out);
+}
+.pad-focus.is-editing {
+  border-style: dashed;
+  border-color: #8fd0a4;
+}
+.pad-banner--menu {
+  z-index: 10040;
+  bottom: 14px;
+}
+.pad-reticle__ring--done {
+  border-style: dashed;
+  animation: none;
+  opacity: 0.85;
+}
+.pad-reticle__ring--done .pad-reticle__name {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.pad-settings__group {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.pad-keys {
+  position: fixed;
+  z-index: 10045;
+  bottom: 60px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 520px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-panel);
+}
+.pad-keys--digits {
+  width: 280px;
+}
+.pad-keys__value {
+  min-height: 32px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--text-primary);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pad-keys__row {
+  display: flex;
+  gap: 5px;
+}
+.pad-keys__row button {
+  flex: 1;
+  height: 36px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.pad-keys__row button.is-wide {
+  flex: 1.5;
+  font-size: 12px;
+}
+
 .cons-gain.is-more {
   color: #ecc96a;
 }

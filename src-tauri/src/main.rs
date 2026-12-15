@@ -165,6 +165,24 @@ fn set_gamepad_enabled(enabled: bool) {
     gamepad::ENABLED.store(enabled, Ordering::SeqCst);
 }
 
+/// The controller is browsing menus (longer idle time) or back on the map.
+#[tauri::command]
+fn set_gamepad_menu(open: bool) {
+    gamepad::IN_MENU.store(open, Ordering::SeqCst);
+}
+
+/// ○ on the map: buttons go back to the game.
+#[tauri::command]
+fn leave_gamepad_mode() {
+    gamepad::LEAVE.store(true, Ordering::SeqCst);
+}
+
+/// △: same as Alt+B.
+#[tauri::command]
+fn open_showcase(app: AppHandle) {
+    open_build(&app);
+}
+
 #[tauri::command]
 async fn get_weapon_sim(app: AppHandle, id: i64) -> Result<Value, String> {
     builds::load_weapon(&app, id).await
@@ -361,11 +379,15 @@ fn main() {
             get_weapon_sim,
             get_gamepad_status,
             get_teams,
+            get_member_build,
             get_codes,
             get_banners,
             get_constellations,
             redeem_code,
             set_gamepad_enabled,
+            set_gamepad_menu,
+            leave_gamepad_mode,
+            open_showcase,
             get_collected,
             toggle_collected,
             reset_labels,
@@ -379,7 +401,6 @@ fn main() {
             sync_quest_details,
             get_quest_point_notes,
             open_wiki,
-            get_member_build,
             get_map_notices,
             set_minimap_mode,
             set_keyboard_focus,

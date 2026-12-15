@@ -55,7 +55,8 @@ export function MapView({
   onOpenQuest,
   chainLinks = [],
   minimap = false,
-  routeTeleport = null
+  routeTeleport = null,
+  openRequest
 }: {
   mapData: MapData
   visibleLabelIds: Set<number>
@@ -77,6 +78,8 @@ export function MapView({
   minimap?: boolean
   /** Teleport to start the current route group from. */
   routeTeleport?: TeleportOption | null
+  /** Controller: opens this point's sheet (a new object each time). */
+  openRequest?: { point: MapPoint } | null
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
   const usePyramid = !!detail_v2?.map_version
@@ -162,6 +165,9 @@ export function MapView({
     visit(mapData.labelTree)
     return byId
   }, [mapData.labelTree])
+  useEffect(() => {
+    if (openRequest) setSelectedPoint(openRequest.point)
+  }, [openRequest])
   // Close the popup when its category gets hidden.
   useEffect(() => {
     if (selectedPoint && !visibleLabelIds.has(selectedPoint.label_id)) setSelectedPoint(null)

@@ -51,7 +51,8 @@ import { DEFAULT_REGION_ROOTS } from './lib/regionZones'
 import { CHAIN_KINDS, buildChains } from './lib/explore'
 import { ExplorePanel } from './components/ExplorePanel'
 import { ShowcasePanel } from './components/ShowcasePanel'
-import { PadReticle } from './components/PadReticle'
+import { PadNavigator, type PadMapActions } from './components/PadNavigator'
+import { PadReticle, type PadAim } from './components/PadReticle'
 import { DailyPlan } from './components/DailyPlan'
 import { PrimoCalculator } from './components/PrimoCalculator'
 import { CodesPanel } from './components/CodesPanel'
@@ -261,9 +262,8 @@ export default function App() {
       }),
     []
   )
-  // PlayStation controller (src-tauri/src/gamepad.rs): in map mode (PS button)
-  // the d-pad drives the route (as Alt+arrows, through onRouteShortcut), ✕
-  // collects the point nearest the map's centre, the right stick pans, L2/R2 zoom.
+  // PlayStation controller (src-tauri/src/gamepad.rs), once PS is pressed:
+  // PadNavigator gives each button its role, these are the ones on the map.
   const [gamepad, setGamepad] = useState<GamepadStatus | null>(null)
   const [gamepadEnabled, setGamepadEnabled] = usePersistentState('gamepadEnabled', true)
   useEffect(() => {
@@ -275,14 +275,15 @@ export default function App() {
   }, [])
   const padRef = useRef({ mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data })
   padRef.current = { mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data }
-  // The point ✕ would collect: nearest the map's centre, from the route's
-  // current group first, else any shown point not yet collected.
-  const padTarget = useCallback((): { point: MapPoint; x: number; y: number } | null => {
-    const { mapInstance: map, routeTour: tour, routePoints: pts, visibleLabelIds: shown, collected: done, data: d } =
+  // The point aimed at: nearest the map's centre, from the route's current
+  // group first, else any shown point. `done` picks among the collected ones
+  // (□ to uncheck), the others otherwise (✕ to collect).
+  const padTarget = useCallback((done: boolean): { point: MapPoint; x: number; y: number } | null => {
+    const { mapInstance: map, routeTour: tour, routePoints: pts, visibleLabelIds: shown, collected: got, data: d } =
       padRef.current
     if (!map || !d) return null
     const origin = getEffectiveOrigin(d.mapInfo)
-    const pool = (tour.currentGroupPoints ?? pts.filter((p) => shown.has(p.label_id))).filter((p) => !done.has(p.id))
+    const pool = (tour.currentGroupPoints ?? pts.filter((p) => shown.has(p.label_id))).filter((p) => got.has(p.id) === done)
     const centre = map.getSize().divideBy(2)
     let best: { point: MapPoint; x: number; y: number; dist: number } | null = null
     for (const p of pool) {
@@ -293,44 +294,78 @@ export default function App() {
     }
     return best && best.dist < PAD_REACH ? best : null
   }, [])
-  // Reticle while the controller drives the map: shows what ✕ would collect.
-  const [padAim, setPadAim] = useState<{ point: MapPoint; x: number; y: number } | null>(null)
+  // Reticle while the controller drives the map: what ✕ and □ would act on.
+  const [padAim, setPadAim] = useState<{ next: PadAim | null; done: PadAim | null }>({ next: null, done: null })
+  const [padMenu, setPadMenu] = useState(false)
+  const handlePadMenu = useCallback((open: boolean) => {
+    setPadMenu(open)
+    window.api.setGamepadMenu(open)
+  }, [])
   const padMode = !!gamepad?.mapMode
   useEffect(() => {
-    if (!padMode || !mapInstance) {
-      setPadAim(null)
+    if (!padMode || padMenu || !mapInstance) {
+      setPadAim({ next: null, done: null })
       return
     }
-    const aim = (): void => setPadAim(padTarget())
+    const aim = (): void => setPadAim({ next: padTarget(false), done: padTarget(true) })
     aim()
     mapInstance.on('move zoom', aim)
     return () => {
       mapInstance.off('move zoom', aim)
     }
-  }, [padMode, mapInstance, padTarget, collected, routeTour.currentGroupPoints, visibleLabelIds])
-  useEffect(() => {
-    const offAction = window.api.onGamepadAction((action) => {
-      const { mapInstance: map, routeTour: tour, toggle: flip, data: d } = padRef.current
-      if (!map || !d) return
-      const origin = getEffectiveOrigin(d.mapInfo)
-      if (action === 'zoom-in') map.zoomIn()
-      else if (action === 'zoom-out') map.zoomOut()
-      else if (action === 'center') {
-        const bounds = tour.currentGroupPoints ? pointsToBounds(tour.currentGroupPoints, origin) : null
-        if (bounds) map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 2, duration: 0.5 })
-      } else if (action === 'collect') {
-        const target = padTarget()
-        if (target) flip(target.point.id)
+  }, [padMode, padMenu, mapInstance, padTarget, collected, routeTour.currentGroupPoints, visibleLabelIds])
+  const [openRequest, setOpenRequest] = useState<{ point: MapPoint } | null>(null)
+  // Points collected with the controller, latest last: □ takes the last one
+  // back when none is in reach (the route has already flown on).
+  const padCollected = useRef<number[]>([])
+  const padMap: PadMapActions = {
+    direction: (dir, repeat) => {
+      if (routeTour.activeLabelIds.length === 0) {
+        const by = 110
+        mapInstance?.panBy([dir === 'left' ? -by : dir === 'right' ? by : 0, dir === 'up' ? -by : dir === 'down' ? by : 0], {
+          duration: 0.12
+        })
+        return
       }
-    })
-    const offPan = window.api.onGamepadPan(({ x, y }) => {
-      padRef.current.mapInstance?.panBy([x * 22, y * 22], { animate: false })
-    })
-    return () => {
-      offAction()
-      offPan()
-    }
-  }, [])
+      if (repeat) return
+      const group = routeTour.currentGroupPoints
+      if (dir === 'left') routeTour.prev()
+      else if (dir === 'right') routeTour.next()
+      else if (dir === 'down') {
+        if (group) collectMany(group.map((p) => p.id))
+      } else if (group && mapInstance && data) {
+        const bounds = pointsToBounds(group, getEffectiveOrigin(data.mapInfo))
+        if (bounds) mapInstance.flyToBounds(bounds, { padding: [40, 40], maxZoom: 2, duration: 0.5 })
+      }
+    },
+    collect: () => {
+      const target = padTarget(false)
+      if (!target) return
+      padCollected.current.push(target.point.id)
+      toggle(target.point.id)
+    },
+    uncollect: () => {
+      let id = padTarget(true)?.point.id
+      while (id === undefined && padCollected.current.length) {
+        const last = padCollected.current.pop()!
+        if (collected.has(last)) id = last
+      }
+      if (id === undefined) return
+      padCollected.current = padCollected.current.filter((p) => p !== id)
+      toggle(id)
+    },
+    details: () => {
+      const near = [padTarget(false), padTarget(true)].filter((t) => !!t)
+      const centre = mapInstance?.getSize().divideBy(2)
+      if (!near.length || !centre) return false
+      near.sort((a, b) => centre.distanceTo([a.x, a.y]) - centre.distanceTo([b.x, b.y]))
+      setOpenRequest({ point: near[0].point })
+      return true
+    },
+    zoom: (by) => (by > 0 ? mapInstance?.zoomIn() : mapInstance?.zoomOut()),
+    pan: (x, y) => mapInstance?.panBy([x * 22, y * 22], { animate: false }),
+    showcase: () => window.api.openShowcase()
+  }
 
   const currentTourGroup = useMemo(
     () =>
@@ -1012,6 +1047,7 @@ export default function App() {
             questPins={questPins}
             onOpenQuest={setOpenQuestId}
             chainLinks={chainLinks}
+            openRequest={openRequest}
           />
         )}
       </div>
@@ -1198,21 +1234,21 @@ export default function App() {
         gamepadEnabled={gamepadEnabled}
         onGamepadEnabledChange={setGamepadEnabled}
       />
-      {gamepad?.mapMode && mapInstance && (
-        <PadReticle map={mapInstance} aim={padAim} label={padAim ? labelsById.get(padAim.point.label_id) : undefined} />
+      {padMode && !padMenu && mapInstance && (
+        <PadReticle
+          map={mapInstance}
+          aim={padAim.next}
+          done={padAim.done}
+          label={padAim.next ? labelsById.get(padAim.next.point.label_id) : undefined}
+          doneLabel={padAim.done ? labelsById.get(padAim.done.point.label_id) : undefined}
+        />
       )}
-      {gamepad?.mapMode && (
-        <div className="pad-banner" role="status">
-          <span className="pad-banner__title">Manette → carte</span>
-          <span>◀ ▶ route</span>
-          <span>▼ groupe ramassé</span>
-          <span>▲ recentrer</span>
-          <span>✕ ramassé</span>
-          <span>△ build</span>
-          <span>L2/R2 zoom</span>
-          <span>○ ou PS : quitter</span>
-        </div>
-      )}
+      <PadNavigator
+        active={padMode}
+        routeActive={routeTour.activeLabelIds.length > 0}
+        onMenuChange={handlePadMenu}
+        map={padMap}
+      />
       <AttributionChip />
 
       {routeTour.activeLabelIds.length > 0 && (

@@ -96,7 +96,7 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
     <section className={`showcase${sidebarHidden ? ' showcase--alone' : ''}`} aria-label="Ma vitrine">
       <header className="showcase__head">
         {open ? (
-          <button className="link-btn" onClick={() => setOpenId(null)}>
+          <button className="link-btn" data-pad-back onClick={() => setOpenId(null)}>
             ‹ Ma vitrine
           </button>
         ) : (
