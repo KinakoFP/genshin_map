@@ -7,7 +7,8 @@ import { permanentBonuses, plainPassive, PROP_OF, simulatedProps } from './weapo
  * Damage estimate for comparisons (weapons, constellations) on a showcase
  * character: an index, not real DPS. It multiplies what every hit shares —
  * the stat the kit scales on, damage bonus, average crit, the amplifying
- * reaction when the build wants Elemental Mastery, enemy RES and DEF — so the
+ * reaction when the build wants Elemental Mastery, enemy RES and DEF, with
+ * the buffs a team usually brings — so the
  * same rotation with other stats gives the ratio between two setups.
  */
 
@@ -52,17 +53,24 @@ const resMult = (res: number): number => (res < 0 ? 1 - res / 2 : res < 0.75 ? 1
 /** Level 90 attacker against a level 100 enemy. */
 const defMult = (ignore: number): number => 190 / (190 + 200 * (1 - Math.min(0.9, ignore)))
 
+/**
+ * What a team usually gives on top of the showcase's stats (set bonuses,
+ * Kazuha or Xilonen, Bennett…). Without it every bonus looks bigger than it
+ * is in play, since bonuses of the same kind add up.
+ */
+const TEAM = { dmg: 0.4, resShred: 0.3, atk: 0.2 }
+
 /** Damage index of a set of final stats (Enka prop ids, percent stats as fractions). */
 export function damageIndex(props: Record<string, number>, profile: DamageProfile, extra: Extra = {}): number {
   const g = (id: string): number => props[id] ?? 0
   const em = g('28')
   const dmgKey = ELEMENT_DMG[profile.element]
   const dmgId = dmgKey ? PROP_OF[dmgKey] : undefined
-  const dmg = 1 + (dmgId ? g(dmgId) : 0) + (extra.dmg ?? 0)
+  const dmg = 1 + (dmgId ? g(dmgId) : 0) + TEAM.dmg + (extra.dmg ?? 0)
   const crit = profile.crit ? 1 + Math.min(1, Math.max(0, g('20'))) * g('22') : 1
-  const enemy = resMult(0.1 - (extra.resShred ?? 0)) * defMult(extra.defIgnore ?? 0)
-  if (profile.scaling === 'EM') return (1 + (16 * em) / (em + 2000)) * enemy * (1 + (extra.dmg ?? 0))
-  const base = profile.scaling === 'HP' ? g('2000') : profile.scaling === 'DEF' ? g('2002') : g('2001')
+  const enemy = resMult(0.1 - TEAM.resShred - (extra.resShred ?? 0)) * defMult(extra.defIgnore ?? 0)
+  if (profile.scaling === 'EM') return (1 + (16 * em) / (em + 2000)) * enemy * (1 + TEAM.dmg + (extra.dmg ?? 0))
+  const base = profile.scaling === 'HP' ? g('2000') : profile.scaling === 'DEF' ? g('2002') : g('2001') + TEAM.atk * g('4')
   const amp = profile.amplify ? 1 + (2.78 * em) / (em + 1400) : 1
   return base * dmg * crit * amp * enemy
 }
@@ -244,16 +252,17 @@ export function talentGrowth(t: TalentScaling | undefined, from: number, to: num
   return ratios.reduce((s, r) => s + r, 0) / ratios.length - 1
 }
 
-/** Share of a talent in the damage, from the sheet's talent priority. */
+/** Share of a talent in the damage, from the sheet's talent priority; the three add up to 1. */
 export function talentShare(build: TalentBuild | null, talent: TalentKey): number {
   if (!build) return 1 / 3
   const order = [...build.order].sort((a, b) => a.rank - b.rank)
   const ranks = [...new Set(order.map((o) => o.rank))]
-  const r = order.find((o) => o.talent === talent)?.rank
-  if (r === undefined) return 0.15
-  const place = ranks.indexOf(r)
-  const tied = order.filter((o) => o.rank === r).length
-  return ([0.6, 0.3, 0.1][place] ?? 0.1) / tied
+  const weight = (key: TalentKey): number => {
+    const r = order.find((o) => o.talent === key)?.rank
+    if (r === undefined) return 0.1
+    return [0.6, 0.3, 0.1][ranks.indexOf(r)] ?? 0.1
+  }
+  return weight(talent) / (weight('normal') + weight('skill') + weight('burst'))
 }
 
 // ---- Weapons ----

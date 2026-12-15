@@ -58,8 +58,8 @@ function useCharacterVerdict(id: number, idx: NameIndex | null, showcase: Showca
       const build = guide ? pickBuild(guide) : null
       const g = constellationGains(cons, mine, build, info.element)[mine.constellation]
       return g?.total && g.total > 0.004
-        ? { text: `Tu l’as (C${mine.constellation}) : C${mine.constellation + 1}`, gain: g.total, tone: 'good' }
-        : { text: `Tu l’as (C${mine.constellation}) : C${mine.constellation + 1} surtout utilitaire`, gain: null, tone: 'ok' }
+        ? { text: `Tu l’as (C${mine.constellation}) : C${mine.constellation + 1}${g.more ? ', au moins' : ''}`, gain: g.total, tone: 'good' }
+        : { text: `Tu l’as (C${mine.constellation}) : C${mine.constellation + 1} ${g?.more ? 'ajoute des dégâts non chiffrables' : 'surtout utilitaire'}`, gain: null, tone: 'ok' }
     }
     if (shown) return { text: 'Tu l’as (détails cachés dans ta vitrine)', gain: null, tone: 'muted' }
     // Not owned: the best teams it leads or joins with characters you have.

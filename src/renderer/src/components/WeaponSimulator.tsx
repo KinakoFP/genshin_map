@@ -432,8 +432,8 @@ export function WeaponSimulator({
           )}
           <p className="build-note">
             Les stats comptent l'arme et ses effets permanents. Les dégâts estimés ajoutent ses effets en combat au
-            maximum (cumuls, ennemi touché…) ; c'est un indice pour comparer, pas un vrai DPS : la rotation et les
-            buffs de l'équipe ne sont pas simulés. Les pourcentages sur les tuiles comparent en R1.
+            maximum (cumuls, ennemi touché…), avec les bonus habituels d'une équipe ; c'est un indice pour comparer, pas
+            un vrai DPS : la rotation n'est pas simulée. Les pourcentages sur les tuiles comparent en R1.
           </p>
         </>
       )}

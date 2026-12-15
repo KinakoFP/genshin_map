@@ -6667,3 +6667,11 @@ select option {
   color: var(--text-tertiary);
   font-size: 11px;
 }
+
+.cons-gain.is-more {
+  color: #ecc96a;
+}
+.cons-gain__least {
+  font-size: 0.85em;
+  font-weight: 400;
+}

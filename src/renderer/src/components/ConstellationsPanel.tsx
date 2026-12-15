@@ -1,16 +1,57 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ConstellationData, ShowcaseAvatar } from '../../../shared/buildTypes'
 import { iconUrl } from '../lib/builds'
-import { EFFECT_LABEL, formatGain, isSupport, talentShare, type Effect } from '../lib/damage'
-import { constellationGains, loadConstellations } from '../lib/constellations'
-import { STAT_LABEL } from '../lib/builds'
+import { formatGain, isSupport, talentShare } from '../lib/damage'
+import { constellationGains, loadConstellations, type ConstellationGain } from '../lib/constellations'
+import type { ConsEffect } from '../lib/constellationEffects'
 import { TALENT_LABEL, type TalentBuild } from '../lib/talentPriority'
 
-const effectText = (e: Effect): string => {
-  const pct = e.key !== 'ELEMENT_MASTERY'
-  const v = pct ? `${(e.value * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : `${Math.round(e.value)}`
-  const label = EFFECT_LABEL[e.key] ?? STAT_LABEL[e.key as keyof typeof STAT_LABEL] ?? e.key
-  return `${label} ${e.key === 'RES_SHRED' ? '−' : '+'}${v}${e.partial ? ` (${e.partial})` : ''}`
+const KEY_LABEL: Record<ConsEffect['key'], string> = {
+  ATTACK_PERCENT: 'ATQ',
+  HP_PERCENT: 'PV max',
+  DEFENSE_PERCENT: 'DÉF',
+  ELEMENT_MASTERY: 'Maîtrise élémentaire',
+  CRITICAL: 'Taux CRIT',
+  CRITICAL_HURT: 'DGT CRIT',
+  DMG: 'DGT',
+  RES_SHRED: 'RÉS ennemie',
+  DEF_IGNORE: 'DÉF ennemie',
+  BASE_ATTACK: 'ATQ de base',
+  ELEVATION: 'Élévation des DGT de réaction sélène',
+  FLAT: 'DGT de chaque coup'
+}
+const STAT_NAME = { ATK: 'de l’ATQ', HP: 'des PV max', DEF: 'de la DÉF', EM: 'de la maîtrise' }
+
+const effectText = (e: ConsEffect): string => {
+  const flat = e.key === 'ELEMENT_MASTERY' || e.key === 'BASE_ATTACK'
+  const v = flat
+    ? `${Math.round(e.value)}`
+    : `${(e.value * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+  const sign = e.key === 'RES_SHRED' || e.key === 'DEF_IGNORE' ? '−' : '+'
+  const notes = [
+    Array.isArray(e.on) ? e.on.map((k) => TALENT_LABEL[k].toLowerCase()).join(' et ') : e.on === 'lunar' ? 'réactions sélènes' : '',
+    e.uptime < 0.99 ? `actif ${Math.round(e.uptime * 100)} % du temps` : ''
+  ].filter(Boolean)
+  return `${KEY_LABEL[e.key]} ${sign}${v}${e.stat ? ` ${STAT_NAME[e.stat]}` : ''}${notes.length ? ` (${notes.join(', ')})` : ''}`
+}
+
+/** « +12 % », « au moins +7 % », or what kind of effect it is when it can't be counted. */
+function GainTag({ gain, suffix = '', title }: { gain: ConstellationGain | undefined; suffix?: string; title?: string }) {
+  if (gain?.total && gain.total >= 0.005)
+    return (
+      <span className="cons-gain is-up" title={title}>
+        {gain.more && <span className="cons-gain__least">au moins </span>}
+        {formatGain(gain.total)}
+        {suffix}
+      </span>
+    )
+  if (gain?.more)
+    return (
+      <span className="cons-gain is-more" title="Ajoute des dégâts, mais le texte ne permet pas de les chiffrer">
+        dégâts en plus
+      </span>
+    )
+  return <span className="cons-gain">{gain?.team ? 'équipe' : 'utilitaire'}</span>
 }
 
 /**
@@ -61,11 +102,7 @@ export function ConstellationsPanel({
           <>
             {' '}
             · prochaine : C{owned + 1}{' '}
-            {nextGain.total !== null && nextGain.total >= 0.005 ? (
-              <span className="cons-gain is-up">{formatGain(nextGain.total)} de dégâts estimés</span>
-            ) : (
-              <span className="cons-gain">utilitaire</span>
-            )}
+            <GainTag gain={nextGain} suffix=" de dégâts estimés" />
           </>
         ) : (
           ' · toutes débloquées'
@@ -86,13 +123,7 @@ export function ConstellationsPanel({
                   <span className="cons-item__rank">C{i + 1}</span>
                   <span className="cons-item__name">{c.name}</span>
                 </span>
-                {g?.total !== null && g?.total !== undefined && Math.abs(g.total) >= 0.005 ? (
-                  <span className="cons-gain is-up" title={has ? 'Ce qu’elle t’apporte' : 'Ce qu’elle t’apporterait'}>
-                    {formatGain(g.total)}
-                  </span>
-                ) : (
-                  <span className="cons-gain">utilitaire</span>
-                )}
+                <GainTag gain={g} title={has ? 'Ce qu’elle t’apporte' : 'Ce qu’elle t’apporterait'} />
               </button>
               {isOpen && (
                 <div className="cons-item__body">
@@ -105,12 +136,19 @@ export function ConstellationsPanel({
                     </p>
                   )}
                   {g && g.effects.length > 0 && (
-                    <p className="cons-item__calc">Compté au maximum : {g.effects.map(effectText).join(' · ')}.</p>
+                    <p className="cons-item__calc">Compté : {g.effects.map(effectText).join(' · ')}.</p>
                   )}
-                  {g && g.total === null && !g.talent && (
+                  {g?.more && (
                     <p className="cons-item__calc">
-                      Pas de bonus de dégâts chiffrable : effet utilitaire (énergie, soins, bouclier…) ou trop lié à la
-                      rotation pour être estimé.
+                      {g.total ? 'Non compté en plus' : 'Non chiffré'} : elle ajoute aussi des dégâts qui dépendent de la
+                      rotation (attaque ou utilisation supplémentaire, recharge plus courte, cumuls…).
+                    </p>
+                  )}
+                  {g && g.total === null && !g.talent && !g.more && (
+                    <p className="cons-item__calc">
+                      {g.team
+                        ? 'Profite aux autres persos : rien de plus pour ses propres dégâts.'
+                        : 'Pas de dégâts en plus en jeu normal : énergie, soins, survie…'}
                     </p>
                   )}
                 </div>
@@ -126,8 +164,9 @@ export function ConstellationsPanel({
         </p>
       )}
       <p className="build-note">
-        Estimations sur tes stats de vitrine : un indice pour comparer, pas un vrai DPS (rotation et buffs d’équipe non
-        simulés). Les effets sous condition sont comptés au maximum.
+        Estimations sur tes stats de vitrine avec les bonus habituels d’une équipe, chaque constellation s’ajoutant aux
+        précédentes. Un bonus limité à une aptitude ne compte que pour sa part des dégâts. C’est un indice pour comparer,
+        pas une simulation de rotation.
       </p>
     </div>
   )
