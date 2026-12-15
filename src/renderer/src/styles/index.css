@@ -6626,3 +6626,28 @@ select option {
 .banner-item__gain.is-up {
   color: #bfe3a0;
 }
+
+/* Teams ranked by real use (TeamsGuide). */
+.team-rank {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.team-rank.is-first {
+  border-color: transparent;
+  background: linear-gradient(160deg, #c88d3e, #a36a2f);
+  color: #fff;
+}
+.team-card__name {
+  flex-wrap: wrap;
+}
+.team-card__usage {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}

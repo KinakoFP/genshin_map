@@ -13,6 +13,7 @@ mod store;
 mod talents;
 mod tiles;
 mod updates;
+mod usage;
 mod weapons;
 
 use serde_json::Value;
@@ -147,6 +148,11 @@ fn redeem_code(code: String) -> Result<(), String> {
 #[tauri::command]
 async fn get_teams(app: AppHandle, name_en: String) -> Result<Value, String> {
     teams::load_teams(&app, &name_en).await
+}
+
+#[tauri::command]
+async fn get_member_build(app: AppHandle, name_en: String) -> Result<Value, String> {
+    teams::load_member(&app, &name_en).await
 }
 
 #[tauri::command]
@@ -373,6 +379,7 @@ fn main() {
             sync_quest_details,
             get_quest_point_notes,
             open_wiki,
+            get_member_build,
             get_map_notices,
             set_minimap_mode,
             set_keyboard_focus,

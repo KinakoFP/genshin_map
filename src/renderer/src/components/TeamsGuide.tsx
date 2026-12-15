@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Team, TeamMember, TeamsPayload } from '../../../shared/buildTypes'
+import type { MemberBuild, Team, TeamMember, TeamsPayload } from '../../../shared/buildTypes'
 import { iconUrl, type NameIndex } from '../lib/builds'
 import { useBuildNames } from '../data/buildNamesStore'
+import { talentGuideByName, useTalentGuidesVersion } from '../data/talentPriorityStore'
+import { pickBuild } from '../lib/talentPriority'
 
 // Teams already fetched this session, by English name.
 const cache = new Map<string, Promise<TeamsPayload>>()
@@ -11,6 +13,18 @@ const loadTeams = (nameEn: string): Promise<TeamsPayload> => {
     p = window.api.getTeams(nameEn)
     p.catch(() => cache.delete(nameEn))
     cache.set(nameEn, p)
+  }
+  return p
+}
+
+// Gear of members the character's page doesn't describe, by English name.
+const memberCache = new Map<string, Promise<MemberBuild>>()
+const loadMember = (nameEn: string): Promise<MemberBuild> => {
+  let p = memberCache.get(nameEn)
+  if (!p) {
+    p = window.api.getMemberBuild(nameEn)
+    p.catch(() => memberCache.delete(nameEn))
+    memberCache.set(nameEn, p)
   }
   return p
 }
@@ -105,7 +119,7 @@ function useIcons(idx: NameIndex | null) {
     return null
   }
   return {
-    avatar: (id: string, name?: string) => find(idx?.names.avatars, id, name),
+    avatar: (id: string, name?: string) => find(idx?.names.avatars, id === 'traveler' ? 'anemo_traveler_girl' : id, name),
     weapon: (id: string, name?: string) => find(idx?.names.weapons, id, name),
     set: (id: string, name?: string) => find(idx?.names.sets, id, name)
   }
@@ -113,44 +127,104 @@ function useIcons(idx: NameIndex | null) {
 
 function Portrait({ member, data, idx }: { member: TeamMember; data: TeamsPayload; idx: NameIndex | null }) {
   const icons = useIcons(idx)
-  const info = data.characters[member.id]
-  const a = icons.avatar(member.id, info?.name)
+  const name = memberName(member.id, data, idx)
+  const a = icons.avatar(member.id, name)
   return (
-    <span className={`team-face rt-el--${member.element}`} title={info?.name ?? member.id}>
-      {a ? <img src={iconUrl(a.icon)} alt="" /> : <span>{(info?.name ?? member.id).charAt(0)}</span>}
+    <span className={`team-face rt-el--${member.element ?? a?.element.toLowerCase() ?? ''}`} title={name}>
+      {a ? <img src={iconUrl(a.icon)} alt="" /> : <span>{name.charAt(0)}</span>}
     </span>
   )
 }
 
+/** French name of a member, whether or not the site's page knows them. */
+export function memberName(id: string, data: TeamsPayload, idx: NameIndex | null): string {
+  if (id === 'traveler') return 'Voyageur'
+  const known = data.characters[id]?.name
+  if (known) return known
+  const a = Object.values(idx?.names.avatars ?? {}).find((v) => slug(v.en) === id)
+  return a?.name ?? id
+}
+
+/** Teams from the statistics have no name of their own: their members'. */
+export const teamName = (team: Team, data: TeamsPayload, idx: NameIndex | null): string =>
+  team.name || team.characters.map((m) => memberName(m.id, data, idx)).join(', ')
+
+const shareText = (rate: number): string =>
+  `${(rate * 100).toLocaleString('fr-FR', { maximumFractionDigits: rate < 0.01 ? 2 : rate < 0.1 ? 1 : 0 })} %`
+
+/** Role on the site, else the one of the character's recommended build. */
+function roleOf(m: TeamMember, data: TeamsPayload, idx: NameIndex | null): string {
+  if (m.role) return (data.roles[m.role] ?? m.role).replace('DPS principal', 'DPS')
+  const en = Object.values(idx?.names.avatars ?? {}).find((v) => slug(v.en) === m.id)?.en
+  const guide = en ? talentGuideByName(en) : null
+  const role = guide ? pickBuild(guide).role : ''
+  if (!role) return ''
+  if (/support|heal|shield|buff/i.test(role)) return 'Soutien'
+  if (/sub|off|quick/i.test(role)) return 'Sub-DPS'
+  return /dps|driver|carry/i.test(role) ? 'DPS' : 'Soutien'
+}
+
 /** When the site gives no rotation: supports first, then sub DPS, the main DPS last. */
-function derivedRotation(team: Team, data: TeamsPayload): string[] {
-  const name = (m: TeamMember): string => data.characters[m.id]?.name ?? m.id
+function derivedRotation(team: Team, data: TeamsPayload, idx: NameIndex | null): string[] {
+  const name = (m: TeamMember): string => memberName(m.id, data, idx)
+  // The statistics list the main DPS first.
+  const main = team.characters.find((m) => roleOf(m, data, idx) === 'DPS') ?? team.characters[0]
+  const order = (m: TeamMember): number =>
+    m === main ? 3 : (ROLE_ORDER[m.role ?? ''] ?? (roleOf(m, data, idx) === 'Soutien' ? 0 : 1))
   return [...team.characters]
-    .sort((a, b) => (ROLE_ORDER[a.role] ?? 1) - (ROLE_ORDER[b.role] ?? 1))
+    .sort((a, b) => order(a) - order(b))
     .map((m) =>
-      m.role === 'Main DPS'
+      m === main
         ? `<b>${name(m)}</b> : sur le terrain, enchaîne ses attaques jusqu'à ce que les bonus des autres s'arrêtent.`
         : `<b>${name(m)}</b> : <skill>compétence</skill> puis <skill>déchaînement</skill> s'il est prêt, et change de perso.`
     )
 }
 
-function MemberCard({ member, data, idx }: { member: TeamMember; data: TeamsPayload; idx: NameIndex | null }) {
+function MemberCard({ member: listed, data: page, idx }: { member: TeamMember; data: TeamsPayload; idx: NameIndex | null }) {
   const icons = useIcons(idx)
-  const info = data.characters[member.id]
+  const missing = !listed.weapons
+  const en = missing ? Object.values(idx?.names.avatars ?? {}).find((v) => slug(v.en) === listed.id)?.en : undefined
+  const [own, setOwn] = useState<MemberBuild | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setOwn(null)
+    setFailed(missing && !!idx && !en)
+    if (!en) return
+    let live = true
+    loadMember(en).then(
+      (b) => live && setOwn(b),
+      () => live && setFailed(true)
+    )
+    return () => {
+      live = false
+    }
+  }, [en, missing, idx])
+  const member = own ? own.member : listed
+  const data: TeamsPayload = own
+    ? {
+        ...page,
+        weapons: { ...own.weapons, ...page.weapons },
+        artifacts: { ...own.artifacts, ...page.artifacts },
+        roles: { ...own.roles, ...page.roles }
+      }
+    : page
   return (
     <li className="team-member">
       <div className="team-member__head">
         <Portrait member={member} data={data} idx={idx} />
         <span className="team-member__title">
-          <span className="team-member__name">{info?.name ?? member.id}</span>
+          <span className="team-member__name">{memberName(listed.id, page, idx)}</span>
           <span className="team-member__role">
-            {data.roles[member.role] ?? member.role}
-            {member.c_min > 0 && ` · C${member.c_min} minimum`}
+            {roleOf(member, data, idx)}
+            {!own && (member.c_min ?? 0) > 0 && ` · C${member.c_min} minimum`}
           </span>
         </span>
       </div>
+      {missing && !own && (
+        <p className="build-note">{failed ? 'Pas de build connu pour ce perso.' : 'Chargement du build…'}</p>
+      )}
       <div className="team-member__gear">
-        {member.weapons.slice(0, 2).map((w) => {
+        {(member.weapons ?? []).slice(0, 2).map((w) => {
           const site = data.weapons[w]
           const amber = icons.weapon(w, site?.name)
           return (
@@ -160,7 +234,7 @@ function MemberCard({ member, data, idx }: { member: TeamMember; data: TeamsPayl
             </span>
           )
         })}
-        {member.artifacts.slice(0, 2).map((s) => {
+        {(member.artifacts ?? []).slice(0, 2).map((s) => {
           const site = data.artifacts[s]
           const amber = icons.set(s, site?.name)
           return (
@@ -172,12 +246,12 @@ function MemberCard({ member, data, idx }: { member: TeamMember; data: TeamsPayl
         })}
       </div>
       <div className="team-member__stats">
-        {SLOTS.filter(([k]) => member.main_stats[k]?.length).map(([k, label]) => (
+        {SLOTS.filter(([k]) => member.main_stats?.[k]?.length).map(([k, label]) => (
           <span key={k}>
-            <span className="team-member__slot">{label}</span> {member.main_stats[k].map(stat).join(' / ')}
+            <span className="team-member__slot">{label}</span> {member.main_stats![k].map(stat).join(' / ')}
           </span>
         ))}
-        {member.sub_stats.length > 0 && (
+        {!!member.sub_stats?.length && (
           <span>
             <span className="team-member__slot">Sous-stats</span> {member.sub_stats.map(stat).join(' > ')}
           </span>
@@ -193,11 +267,12 @@ function MemberCard({ member, data, idx }: { member: TeamMember; data: TeamsPayl
 }
 
 /**
- * Best teams for a character (genshin-builds.com): tier, members and roles;
- * a click opens the team with each member's build and the rotation.
+ * Best teams for a character: the ones players really use in the Spiral Abyss
+ * (YShelper's statistics), the site's own when those say too little; a click opens the team with each member's build and the rotation.
  */
 export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limit?: number }) {
   const idx = useBuildNames()
+  useTalentGuidesVersion()
   const [state, setState] = useState<{ data?: TeamsPayload; error?: string }>({})
   const [open, setOpen] = useState<number | null>(null)
   const [all, setAll] = useState(false)
@@ -225,29 +300,46 @@ export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limi
     <div className="teams">
       {(all || !limit ? data.teams : data.teams.slice(0, limit)).map((team, i) => {
         const isOpen = open === i
-        const rotation = team.rotation.length > 0 ? team.rotation : derivedRotation(team, data)
+        const rotation = team.rotation.length > 0 ? team.rotation : derivedRotation(team, data, idx)
         return (
-          <article key={team.name + i} className={`team-card${isOpen ? ' is-open' : ''}`}>
+          <article key={i} className={`team-card${isOpen ? ' is-open' : ''}`}>
             <button className="team-card__head" onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen}>
-              <span className={`team-tier team-tier--${team.tier.toLowerCase()}`}>{team.tier}</span>
+              {team.usage ? (
+                <span className={`team-rank${i === 0 ? ' is-first' : ''}`}>{i + 1}</span>
+              ) : (
+                <span className={`team-tier team-tier--${team.tier.toLowerCase()}`}>{team.tier}</span>
+              )}
               <span className="team-card__faces">
                 {team.characters.map((m) => (
                   <span key={m.id} className="team-card__slot">
                     <Portrait member={m} data={data} idx={idx} />
-                    <span className="team-card__role">{(data.roles[m.role] ?? m.role).replace('DPS principal', 'DPS')}</span>
+                    <span className="team-card__role">{roleOf(m, data, idx)}</span>
                   </span>
                 ))}
               </span>
               <span className="team-card__name">
-                {team.name}
+                {teamName(team, data, idx)}
                 {team.is_f2p && <span className="build-tag">F2P</span>}
+                {team.usage && (
+                  <span className="team-card__usage" title="Part des joueurs possédant ces quatre persos qui ont joué l’équipe aux Abysses">
+                    {shareText(team.usage.rate)} de ceux qui ont ces persos
+                  </span>
+                )}
               </span>
             </button>
             {isOpen && (
               <div className="team-card__body">
-                <p className="team-card__idea">
-                  <Rich text={team.core_idea || team.description} />
-                </p>
+                {team.usage && (
+                  <p className="team-card__idea">
+                    Jouée {Math.round(team.usage.uses).toLocaleString('fr-FR')} fois par les joueurs suivis, présente dans{' '}
+                    {team.usage.cycles} des 4 derniers cycles d’Abysses.
+                  </p>
+                )}
+                {(team.core_idea || team.description) && (
+                  <p className="team-card__idea">
+                    <Rich text={team.core_idea || team.description} />
+                  </p>
+                )}
                 <section>
                   <span className="eyebrow">
                     Rotation{team.rotation.length === 0 && ' · ordre général, déduit des rôles'}
@@ -279,7 +371,9 @@ export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limi
         </button>
       )}
       <p className="build-source">
-        Équipes : genshin-builds.com · les descriptions des persos restent en anglais
+        {data.teams[0].usage
+          ? `Équipes classées par utilisation réelle aux Abysses${data.usage?.from ? ` (versions ${data.usage.from} à ${data.usage.to})` : ''}, YShelper · builds : genshin-builds.com, descriptions en anglais`
+          : 'Pas assez de joueurs l’utilisent aux Abysses pour un classement : équipes conseillées par genshin-builds.com, descriptions en anglais'}
       </p>
     </div>
   )

@@ -78,20 +78,22 @@ export interface WeaponSim {
 /** One member of a team (genshin-builds.com, src-tauri/src/teams.rs). Ids are the site's slugs. */
 export interface TeamMember {
   id: string
-  role: string
-  element: string
+  /** Everything below is missing when the site doesn't describe this member here (see getMemberBuild). */
+  role?: string
+  element?: string
   /** Minimum constellation the team assumes. */
-  c_min: number
+  c_min?: number
   /** In English on the site. */
-  description: string
-  weapons: string[]
-  artifacts: string[]
+  description?: string
+  weapons?: string[]
+  artifacts?: string[]
   /** Keys as on the site: sand, globet (sic), circlet. English stat names. */
-  main_stats: Record<string, string[]>
-  sub_stats: string[]
+  main_stats?: Record<string, string[]>
+  sub_stats?: string[]
 }
 
 export interface Team {
+  /** Empty for teams from the usage statistics. */
   name: string
   tier: string
   description: string
@@ -100,6 +102,8 @@ export interface Team {
   rotation: string[]
   is_f2p: boolean
   characters: TeamMember[]
+  /** Spiral Abyss statistics: share of the players owning the four who used the team. */
+  usage?: { rate: number; uses: number; cycles: number }
 }
 
 export interface TeamsPayload {
@@ -108,6 +112,8 @@ export interface TeamsPayload {
   weapons: Record<string, { id: string; name: string; rarity: number; stats?: { primary: string; secondary: string } }>
   artifacts: Record<string, { id: string; name: string; two_pc?: string; four_pc?: string }>
   roles: Record<string, string>
+  /** Game versions the statistics cover; null without statistics. */
+  usage?: { from: string | null; to: string | null } | null
   slug: string
   fetchedAt: number
 }
@@ -147,3 +153,6 @@ export interface Banner {
   characters: { id: number; rarity: number; name: string }[]
   weapons: { id: number; rarity: number; name: string }[]
 }
+
+/** A character's recommended gear as a team member (genshin-builds.com). */
+export type MemberBuild = { member: TeamMember } & Pick<TeamsPayload, 'characters' | 'weapons' | 'artifacts' | 'roles'>

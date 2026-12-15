@@ -2,7 +2,7 @@ import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
-import type { Banner, BuildNames, ConstellationData, PromoCode, Showcase, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
+import type { Banner, BuildNames, ConstellationData, PromoCode, Showcase, MemberBuild, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 /** PlayStation controller (src-tauri/src/gamepad.rs). */
@@ -41,6 +41,7 @@ export interface Api {
   onGamepadStatus: (callback: (status: GamepadStatus) => void) => () => void
   onGamepadAction: (callback: (action: GamepadAction) => void) => () => void
   /** Right stick in map mode, about 30 times a second: -1…1 on each axis. */
+  getMemberBuild: (nameEn: string) => Promise<MemberBuild>
   onGamepadPan: (callback: (delta: { x: number; y: number }) => void) => () => void
   /** Alt+B from the game: open (or close) « Ma vitrine ». */
   onBuildShortcut: (callback: () => void) => () => void

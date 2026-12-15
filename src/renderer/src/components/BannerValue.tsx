@@ -8,6 +8,7 @@ import { iconUrl, type NameIndex } from '../lib/builds'
 import { constellationGains, loadConstellations } from '../lib/constellations'
 import { damageProfile, formatGain, weaponDamage } from '../lib/damage'
 import { pickBuild } from '../lib/talentPriority'
+import { teamName } from './TeamsGuide'
 import { loadSim } from './WeaponSimulator'
 
 /** genshin-builds.com slug of an English name ("Hu Tao" → "hu_tao"). */
@@ -73,7 +74,7 @@ function useCharacterVerdict(id: number, idx: NameIndex | null, showcase: Showca
     const playable = teams.teams.filter((t) => t.characters.every((m) => m.id === self || owned.has(m.id)))
     return {
       text: playable.length
-        ? `Nouveau perso : ${playable.length} de ses ${teams.teams.length} meilleures équipes jouables avec tes persos (${playable[0].name})`
+        ? `Nouveau perso : ${playable.length} de ses ${teams.teams.length} meilleures équipes jouables avec tes persos (${teamName(playable[0], teams, idx)})`
         : `Nouveau perso : il te manque des persos pour ses meilleures équipes`,
       gain: null,
       tone: playable.length ? 'good' : 'ok'
