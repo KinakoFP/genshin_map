@@ -291,7 +291,10 @@ export function CategorySidebar({
   planOpen,
   onTogglePlan,
   primoOpen,
-  onTogglePrimo
+  onTogglePrimo,
+  codesOpen,
+  codesUnused,
+  onToggleCodes
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -349,6 +352,10 @@ export function CategorySidebar({
   /** « Primogemmes » calculator (PrimoCalculator). */
   primoOpen: boolean
   onTogglePrimo: () => void
+  /** « Codes promo » panel (CodesPanel), with the number of active codes not used yet. */
+  codesOpen: boolean
+  codesUnused: number
+  onToggleCodes: () => void
 }) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<FilterMode>('all')
@@ -599,7 +606,7 @@ export function CategorySidebar({
               <span>Vitrine et builds</span>
             </button>
             <button
-              className={`showcase-trigger side-triggers__wide${primoOpen ? ' is-open' : ''}`}
+              className={`showcase-trigger${primoOpen ? ' is-open' : ''}`}
               onClick={onTogglePrimo}
               aria-expanded={primoOpen}
               title="Combien de vœux tu auras à une date : la prochaine bannière ou n'importe quel jour"
@@ -607,7 +614,20 @@ export function CategorySidebar({
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path d="M8 1.8 10 6l4.2 2L10 10l-2 4.2L6 10 1.8 8 6 6Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
               </svg>
-              <span>Primogemmes et vœux</span>
+              <span>Primogemmes</span>
+            </button>
+            <button
+              className={`showcase-trigger${codesOpen ? ' is-open' : ''}`}
+              onClick={onToggleCodes}
+              aria-expanded={codesOpen}
+              title="Les codes promo encore actifs, à échanger"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <rect x="2" y="5.5" width="12" height="8" rx="1.3" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M2 8.5h12M8 5.5v8M8 5.5C6.5 2.5 4 3.5 5.5 5.5M8 5.5c1.5-3 4-2 2.5 0" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              <span>Codes promo</span>
+              {codesUnused > 0 && <span className="side-triggers__badge">{codesUnused}</span>}
             </button>
             </div>
           </div>

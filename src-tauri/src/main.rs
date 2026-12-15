@@ -7,6 +7,7 @@ mod quests;
 mod builds;
 mod gamepad;
 mod teams;
+mod codes;
 mod store;
 mod talents;
 mod tiles;
@@ -120,6 +121,16 @@ async fn get_talent_sheets(app: AppHandle, force_refresh: Option<bool>) -> Resul
 #[tauri::command]
 async fn get_build_names(app: AppHandle) -> Result<Value, String> {
     builds::load_names(&app).await
+}
+
+#[tauri::command]
+async fn get_codes(app: AppHandle, force: bool) -> Result<Value, String> {
+    codes::load_codes(&app, force).await
+}
+
+#[tauri::command]
+fn redeem_code(code: String) -> Result<(), String> {
+    quests::open_url(&codes::redeem_url(&code)?)
 }
 
 #[tauri::command]
@@ -333,6 +344,8 @@ fn main() {
             get_weapon_sim,
             get_gamepad_status,
             get_teams,
+            get_codes,
+            redeem_code,
             set_gamepad_enabled,
             get_collected,
             toggle_collected,

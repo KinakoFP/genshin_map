@@ -219,6 +219,11 @@ pub fn open_wiki(url: &str) -> Result<(), String> {
     if !url.starts_with("https://genshin-impact.fandom.com/wiki/") {
         return Err("Lien non autorisé".into());
     }
+    open_url(url)
+}
+
+/// Opens a link in the default browser; callers check where it goes.
+pub fn open_url(url: &str) -> Result<(), String> {
     let mut cmd = if cfg!(windows) {
         let mut c = std::process::Command::new("rundll32");
         c.arg("url.dll,FileProtocolHandler");

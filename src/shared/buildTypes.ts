@@ -111,3 +111,10 @@ export interface TeamsPayload {
   slug: string
   fetchedAt: number
 }
+
+/** An active promo code (src-tauri/src/codes.rs). Reward names in French when Project Amber knows them. */
+export interface PromoCode {
+  id: number
+  code: string
+  rewards: { name: string; count: number | null; icon: string | null }[]
+}

@@ -6217,3 +6217,85 @@ select option {
   font-variant-numeric: tabular-nums;
 }
 
+/* « Codes promo » (CodesPanel). */
+.side-triggers__badge {
+  min-width: 16px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d8b45a;
+  color: #1a1408;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.code-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.code-row.is-used {
+  opacity: 0.55;
+}
+.code-row__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.code-row__code {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: copy;
+}
+.code-row.is-used .code-row__code {
+  text-decoration: line-through;
+}
+.code-row__copied {
+  color: #bfe3a0;
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+.code-row__rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.code-row__rewards .is-primo {
+  color: #ecc96a;
+}
+.code-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.code-reward img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}

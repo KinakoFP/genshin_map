@@ -54,6 +54,7 @@ import { ShowcasePanel } from './components/ShowcasePanel'
 import { PadReticle } from './components/PadReticle'
 import { DailyPlan } from './components/DailyPlan'
 import { PrimoCalculator } from './components/PrimoCalculator'
+import { CodesPanel } from './components/CodesPanel'
 import { dayKey } from './lib/dailyPlan'
 import type { CharacterEntry } from './data/charactersData'
 import type { WeaponEntry } from '../../shared/characterTypes'
@@ -551,6 +552,23 @@ export default function App() {
 
   const [showcaseOpen, setShowcaseOpen] = useState(false)
   const [primoOpen, setPrimoOpen] = useState(false)
+  const [codesOpen, setCodesOpen] = useState(false)
+  // Active promo codes not ticked as used yet: a count on the « Codes promo » button.
+  const [codesUnused, setCodesUnused] = useState(0)
+  useEffect(() => {
+    window.api
+      .getCodes(false)
+      .then((d) => {
+        let used: string[] = []
+        try {
+          used = JSON.parse(localStorage.getItem('carnet:usedCodes') ?? '[]')
+        } catch {
+          used = []
+        }
+        setCodesUnused(d.codes.filter((c) => !used.includes(c.code)).length)
+      })
+      .catch(() => {})
+  }, [])
   // « Plan du jour »: opens by itself once a game day when something is being farmed.
   const [planSeen, setPlanSeen] = usePersistentState<string>('dailyPlanSeen', '')
   const [planOpen, setPlanOpen] = useState(
@@ -1087,23 +1105,37 @@ export default function App() {
           onToggleShowcase={() => {
             setPlanOpen(false)
             setPrimoOpen(false)
+            setCodesOpen(false)
             setShowcaseOpen((v) => !v)
           }}
           planOpen={planOpen}
           onTogglePlan={() => {
             setShowcaseOpen(false)
             setPrimoOpen(false)
+            setCodesOpen(false)
             setPlanOpen((v) => !v)
           }}
           primoOpen={primoOpen}
           onTogglePrimo={() => {
             setShowcaseOpen(false)
             setPlanOpen(false)
+            setCodesOpen(false)
             setPrimoOpen((v) => !v)
+          }}
+          codesOpen={codesOpen}
+          codesUnused={codesUnused}
+          onToggleCodes={() => {
+            setShowcaseOpen(false)
+            setPlanOpen(false)
+            setPrimoOpen(false)
+            setCodesOpen((v) => !v)
           }}
         />
       )}
       {primoOpen && !showcaseOpen && !planOpen && <PrimoCalculator onClose={() => setPrimoOpen(false)} />}
+      {codesOpen && !showcaseOpen && !planOpen && !primoOpen && (
+        <CodesPanel onClose={() => setCodesOpen(false)} onUnused={setCodesUnused} />
+      )}
       {planOpen && !showcaseOpen && (
         <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={() => setPlanOpen(false)} />
       )}
