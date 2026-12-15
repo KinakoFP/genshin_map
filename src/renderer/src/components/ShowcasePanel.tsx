@@ -27,6 +27,7 @@ import { buildScore } from '../lib/buildScore'
 import { WeaponSimulator } from './WeaponSimulator'
 import { TeamsGuide } from './TeamsGuide'
 import { ConstellationsPanel } from './ConstellationsPanel'
+import { InvestmentPanel } from './InvestmentPanel'
 
 const ELEMENT_COLOR: Record<string, string> = {
   Fire: '#ef7a35',
@@ -363,6 +364,23 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
           ) : (
             <p className="build-note">Rien à reprendre : le build est complet.</p>
           )}
+        </section>
+      )}
+
+      {build && (
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Meilleur investissement</span>
+            <span className="build-block__hint">gain de dégâts estimé</span>
+          </header>
+          <InvestmentPanel
+            avatar={avatar}
+            build={build}
+            element={info.element}
+            weaponType={info.weaponType}
+            rarity={info.rank}
+            idx={idx}
+          />
         </section>
       )}
 

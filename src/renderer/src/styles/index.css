@@ -6461,3 +6461,70 @@ select option {
 .wsim-dps__effects.is-warn {
   color: #ecc96a;
 }
+
+/* « Meilleur investissement » (InvestmentPanel). */
+.invest {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.invest-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.invest-item.is-best {
+  border-color: rgba(191, 227, 160, 0.4);
+  background: rgba(143, 207, 90, 0.06);
+}
+.invest-item__main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.invest-item__title {
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+.invest-item__cost {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.invest-item__gain {
+  min-width: 48px;
+  color: #bfe3a0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.invest-tier {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.invest-tier--1 {
+  background: rgba(143, 207, 90, 0.14);
+  color: #bfe3a0;
+}
+.invest-tier--2 {
+  background: rgba(236, 201, 106, 0.14);
+  color: #ecc96a;
+}
+.invest-tier--3 {
+  background: rgba(125, 159, 208, 0.16);
+  color: #9fbfe8;
+}
+.invest-tier--4 {
+  background: rgba(195, 156, 240, 0.16);
+  color: #c9a8f0;
+}

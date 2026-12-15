@@ -1,41 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ConstellationData, ShowcaseAvatar } from '../../../shared/buildTypes'
-import { iconUrl, talentLevels } from '../lib/builds'
-import {
-  applyEffects,
-  combatEffects,
-  damageIndex,
-  damageProfile,
-  EFFECT_LABEL,
-  formatGain,
-  isSupport,
-  partialTalent,
-  talentGrowth,
-  talentShare,
-  type Effect
-} from '../lib/damage'
+import { iconUrl } from '../lib/builds'
+import { EFFECT_LABEL, formatGain, isSupport, talentShare, type Effect } from '../lib/damage'
+import { constellationGains, loadConstellations } from '../lib/constellations'
 import { STAT_LABEL } from '../lib/builds'
-import { TALENT_LABEL, type TalentBuild, type TalentKey } from '../lib/talentPriority'
-
-const cache = new Map<number, Promise<ConstellationData>>()
-const load = (id: number): Promise<ConstellationData> => {
-  let p = cache.get(id)
-  if (!p) {
-    p = window.api.getConstellations(id)
-    p.catch(() => cache.delete(id))
-    cache.set(id, p)
-  }
-  return p
-}
-
-
-interface Gain {
-  /** Estimated change of the character's damage. */
-  total: number | null
-  /** For C3/C5: growth of the raised talent's multipliers. */
-  talent?: { key: TalentKey; name: string; growth: number; from: number; to: number }
-  effects: Effect[]
-}
+import { TALENT_LABEL, type TalentBuild } from '../lib/talentPriority'
 
 const effectText = (e: Effect): string => {
   const pct = e.key !== 'ELEMENT_MASTERY'
@@ -64,7 +33,7 @@ export function ConstellationsPanel({
     setState({})
     setOpen(null)
     let live = true
-    load(avatar.id).then(
+    loadConstellations(avatar.id).then(
       (data) => live && setState({ data }),
       (e) => live && setState({ error: String(e) })
     )
@@ -73,38 +42,10 @@ export function ConstellationsPanel({
     }
   }, [avatar.id])
 
-  const gains = useMemo((): Gain[] => {
-    const data = state.data
-    if (!data) return []
-    const profile = damageProfile(build, element)
-    const base = damageIndex(avatar.props, profile)
-    const levels = talentLevels(avatar)
-    return data.constellations.map((c) => {
-      if (c.boost?.talent) {
-        const key = c.boost.talent
-        const t = data.talents[key]
-        const from = Math.min(levels[key] ?? 1, 10)
-        const to = Math.min(from + c.boost.levels, t?.levels.length ?? from)
-        const growth = talentGrowth(t, from, to)
-        if (growth === null || !t) return { total: null, effects: [] }
-        return {
-          total: growth * talentShare(build, key),
-          talent: { key, name: t.name, growth, from, to },
-          effects: []
-        }
-      }
-      const effects = combatEffects(c.description, element)
-      if (!effects.length || !base) return { total: null, effects }
-      // Each effect weighed by the share of the attacks it touches.
-      let total = 1
-      for (const e of effects) {
-        const applied = applyEffects(avatar.props, [e], element)
-        const g = damageIndex(applied.props, profile, applied.extra) / base - 1
-        total *= 1 + g * (e.partial ? talentShare(build, partialTalent(e.partial)) : 1)
-      }
-      return { total: total - 1, effects }
-    })
-  }, [state.data, avatar, build, element])
+  const gains = useMemo(
+    () => (state.data ? constellationGains(state.data, avatar, build, element) : []),
+    [state.data, avatar, build, element]
+  )
 
   if (state.error) return <p className="empty-note">{state.error}</p>
   const data = state.data

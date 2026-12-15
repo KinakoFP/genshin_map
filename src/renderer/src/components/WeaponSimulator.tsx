@@ -8,7 +8,7 @@ import { EFFECT_LABEL, damageProfile, formatGain, gainOf, hasFlatDamage, isSuppo
 
 // Weapon details already fetched this session (they never change).
 const simCache = new Map<number, Promise<WeaponSim>>()
-const loadSim = (id: number): Promise<WeaponSim> => {
+export const loadSim = (id: number): Promise<WeaponSim> => {
   let p = simCache.get(id)
   if (!p) {
     p = window.api.getWeaponSim(id)

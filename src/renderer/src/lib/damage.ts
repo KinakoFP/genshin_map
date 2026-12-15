@@ -122,14 +122,14 @@ export function combatEffects(text: string, element?: string): Effect[] {
     if ((m = /atq d'une valeur équivalant à ([\d,]+)\s*% de la part de recharge d'énergie/.exec(t)))
       push('ATK_FROM_ER', num(m[1]) / 100)
     else if ((m = /(?:augmente l'atq|l'atq augmente|atq (?:est )?augmentée?) de ([\d,]+)\s*%/.exec(t))) push('ATTACK_PERCENT', num(m[1]) / 100)
-    else if ((m = /augment[^.]*?\bet l'atq de ([\d,]+)\s*%/.exec(t))) push('ATTACK_PERCENT', num(m[1]) / 100)
+    else if ((m = /augment[^.]*?\bet (?:l'|leur )atq de ([\d,]+)\s*%/.exec(t))) push('ATTACK_PERCENT', num(m[1]) / 100)
     if ((m = /(?:pv(?: max)? (?:sont )?(?:augmentés|augmentent)|augmente les pv(?: max)?) de ([\d,]+)\s*%/.exec(t))) push('HP_PERCENT', num(m[1]) / 100)
     if ((m = /(?:augmente la déf|déf (?:est )?augmentée|déf augmente) de ([\d,]+)\s*%/.exec(t))) push('DEFENSE_PERCENT', num(m[1]) / 100)
     if ((m = /taux crit[^.%]*?de ([\d,]+)\s*%/.exec(t)) && !/dgt crit[^.%]*?taux/.test(t)) push('CRITICAL', num(m[1]) / 100, true)
     if ((m = /dgt crit[^.%]*?de ([\d,]+)\s*%/.exec(t))) push('CRITICAL_HURT', num(m[1]) / 100, true)
     if ((m = /maîtrise élémentaire (?:de [^.]*?)?(?:augmente|est augmentée)? ?de ([\d,]+)\s*pts/.exec(t)) || (m = /augmente la maîtrise élémentaire de ([\d,]+)\s*pts/.exec(t)))
       push('ELEMENT_MASTERY', num(m[1]))
-    if ((m = /(?:réduit|diminue|baisse) (?:la |de )?rés[^.]*?de ([\d,]+)\s*%/.exec(t)) || (m = /rés[^.]*?(?:réduite|diminuée|baisse) de ([\d,]+)\s*%/.exec(t)))
+    if ((m = /(?:réduit|diminue|baisse) (?:la |de )?rés[^.]*?de ([\d,]+)\s*%/.exec(t)) || (m = /rés[^.]*?(?:réduite|diminuée|baisse|diminue) de ([\d,]+)\s*%/.exec(t)))
       push('RES_SHRED', num(m[1]) / 100)
     if ((m = /ignore(?:nt|r)? ([\d,]+)\s*% de (?:la )?déf/.exec(t)) || (m = /déf[^.]*?(?:réduite|diminuée) de ([\d,]+)\s*%/.exec(t)))
       push('DEF_IGNORE', num(m[1]) / 100)
@@ -137,6 +137,8 @@ export function combatEffects(text: string, element?: string): Effect[] {
       /(?:bonus de dgt(?: élémentaires?)?(?: [a-zé]+)?|dgt infligés[^.%]*?|dgt (?:des|de l'|de la|du|d') ?[^.%]{0,60}?|(?:^|\s)les dgt)\s*(?:augmentent|augmente|augmentés?|de)\s*(?:de )?([\d,]+)\s*%/
     if ((m = dmgRe.exec(t)) && !/dgt crit/.test(m[0]) && !/réaction|astroconduction|surcharge|supraconduction|éclosion|combustion/.test(m[0]))
       push('DMG', num(m[1]) / 100, true)
+    // « Bonus de DGT initial : 5 % … (cumul maximum : 25 %) »: the cap.
+    if (!found.length && (m = /cumul maximum\s*:\s*([\d,]+)\s*%/.exec(t)) && /dgt/i.test(plain)) push('DMG', num(m[1]) / 100)
     void element
     out.push(...found)
     if (found.length) group = found
