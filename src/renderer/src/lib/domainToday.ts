@@ -7,12 +7,12 @@ import type { CharacterEntry } from '../data/charactersData'
  * genshin-db's domain data (TALENT_BOOK_DAYS), so new nations need no code.
  * Null for characters with no talent-book cost (Travelers).
  */
-function getTalentBook(characterName: string): string | null {
+export function getTalentBook(characterName: string): string | null {
   const firstTier = CHARACTER_COSTS[characterName]?.talent?.[0]
   return firstTier?.find((m) => m.name.startsWith('Enseignement '))?.name ?? null
 }
 
-const DAY_LABELS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+export const DAY_LABELS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
 export function getTodayLabel(date: Date = new Date()): string {
   return DAY_LABELS[date.getDay()]

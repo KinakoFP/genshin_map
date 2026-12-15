@@ -37,6 +37,7 @@ import {
   pointsToBounds,
   type LatLngPair
 } from './lib/coordTransform'
+import { TELEPORT_LABEL_IDS, teleportOptions } from './lib/teleport'
 import type { GamepadStatus } from './api'
 import {
   getAncestorIds,
@@ -50,6 +51,9 @@ import { DEFAULT_REGION_ROOTS } from './lib/regionZones'
 import { CHAIN_KINDS, buildChains } from './lib/explore'
 import { ExplorePanel } from './components/ExplorePanel'
 import { ShowcasePanel } from './components/ShowcasePanel'
+import { PadReticle } from './components/PadReticle'
+import { DailyPlan } from './components/DailyPlan'
+import { dayKey } from './lib/dailyPlan'
 import type { CharacterEntry } from './data/charactersData'
 import type { WeaponEntry } from '../../shared/characterTypes'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../shared/mapTypes'
@@ -61,6 +65,8 @@ const EMPTY_ZONES: MapZone[] = []
 const legacyCharacter = readPersisted<string | null>('character')
 const legacyTeam: string[] = legacyCharacter ? [legacyCharacter] : []
 const ZERO_ORIGIN: [number, number] = [0, 0]
+/** How far from the map's centre (px) the controller's ✕ still reaches a point. */
+const PAD_REACH = 140
 
 export default function App() {
   const characterDataVersion = useCharacterDataVersion() // re-render children when fresh character data lands
@@ -267,10 +273,42 @@ export default function App() {
   }, [])
   const padRef = useRef({ mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data })
   padRef.current = { mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data }
+  // The point ✕ would collect: nearest the map's centre, from the route's
+  // current group first, else any shown point not yet collected.
+  const padTarget = useCallback((): { point: MapPoint; x: number; y: number } | null => {
+    const { mapInstance: map, routeTour: tour, routePoints: pts, visibleLabelIds: shown, collected: done, data: d } =
+      padRef.current
+    if (!map || !d) return null
+    const origin = getEffectiveOrigin(d.mapInfo)
+    const pool = (tour.currentGroupPoints ?? pts.filter((p) => shown.has(p.label_id))).filter((p) => !done.has(p.id))
+    const centre = map.getSize().divideBy(2)
+    let best: { point: MapPoint; x: number; y: number; dist: number } | null = null
+    for (const p of pool) {
+      const [px, py] = gameToPixel(p.x_pos, p.y_pos, origin)
+      const at = map.latLngToContainerPoint(pixelToLatLng(px, py))
+      const dist = at.distanceTo(centre)
+      if (!best || dist < best.dist) best = { point: p, x: at.x, y: at.y, dist }
+    }
+    return best && best.dist < PAD_REACH ? best : null
+  }, [])
+  // Reticle while the controller drives the map: shows what ✕ would collect.
+  const [padAim, setPadAim] = useState<{ point: MapPoint; x: number; y: number } | null>(null)
+  const padMode = !!gamepad?.mapMode
+  useEffect(() => {
+    if (!padMode || !mapInstance) {
+      setPadAim(null)
+      return
+    }
+    const aim = (): void => setPadAim(padTarget())
+    aim()
+    mapInstance.on('move zoom', aim)
+    return () => {
+      mapInstance.off('move zoom', aim)
+    }
+  }, [padMode, mapInstance, padTarget, collected, routeTour.currentGroupPoints, visibleLabelIds])
   useEffect(() => {
     const offAction = window.api.onGamepadAction((action) => {
-      const { mapInstance: map, routeTour: tour, routePoints: pts, visibleLabelIds: shown, collected: done, toggle: flip, data: d } =
-        padRef.current
+      const { mapInstance: map, routeTour: tour, toggle: flip, data: d } = padRef.current
       if (!map || !d) return
       const origin = getEffectiveOrigin(d.mapInfo)
       if (action === 'zoom-in') map.zoomIn()
@@ -279,16 +317,8 @@ export default function App() {
         const bounds = tour.currentGroupPoints ? pointsToBounds(tour.currentGroupPoints, origin) : null
         if (bounds) map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 2, duration: 0.5 })
       } else if (action === 'collect') {
-        // The route's current group first, else any shown point not yet collected.
-        const pool = (tour.currentGroupPoints ?? pts.filter((p) => shown.has(p.label_id))).filter((p) => !done.has(p.id))
-        const centre = map.getSize().divideBy(2)
-        let best: { id: number; dist: number } | null = null
-        for (const p of pool) {
-          const [px, py] = gameToPixel(p.x_pos, p.y_pos, origin)
-          const dist = map.latLngToContainerPoint(pixelToLatLng(px, py)).distanceTo(centre)
-          if (!best || dist < best.dist) best = { id: p.id, dist }
-        }
-        if (best && best.dist < 140) flip(best.id)
+        const target = padTarget()
+        if (target) flip(target.point.id)
       }
     })
     const offPan = window.api.onGamepadPan(({ x, y }) => {
@@ -312,6 +342,22 @@ export default function App() {
         : null,
     [routeTour.activeLabelIds, routeTour.currentGroupPoints, routeTour.upcomingGroups, routeTour.lockLast]
   )
+
+  // Where to teleport before the current group: the options that leave the
+  // shortest walk; « autre téléporteur » cycles them (the best may be locked).
+  const teleports = useMemo(() => routePoints.filter((p) => TELEPORT_LABEL_IDS.includes(p.label_id)), [routePoints])
+  const teleportChoices = useMemo(
+    () => (routeTour.currentGroupPoints ? teleportOptions(teleports, routeTour.currentGroupPoints) : []),
+    [teleports, routeTour.currentGroupPoints]
+  )
+  const [teleportIndex, setTeleportIndex] = useState(0)
+  useEffect(() => setTeleportIndex(0), [teleportChoices])
+  const routeTeleport = teleportChoices[teleportIndex] ?? null
+  const flyToTeleport = useCallback(() => {
+    if (!mapInstance || !data || !routeTeleport) return
+    const [px, py] = gameToPixel(routeTeleport.point.x_pos, routeTeleport.point.y_pos, getEffectiveOrigin(data.mapInfo))
+    mapInstance.flyTo(pixelToLatLng(px, py), Math.max(mapInstance.getZoom(), 1), { duration: 0.6 })
+  }, [mapInstance, data, routeTeleport])
 
   // Mini-map: keep the current group and the next one in frame, so you see
   // where to head without touching anything.
@@ -503,6 +549,14 @@ export default function App() {
   )
 
   const [showcaseOpen, setShowcaseOpen] = useState(false)
+  // « Plan du jour »: opens by itself once a game day when something is being farmed.
+  const [planSeen, setPlanSeen] = usePersistentState<string>('dailyPlanSeen', '')
+  const [planOpen, setPlanOpen] = useState(
+    () => planSeen !== dayKey() && (teamNames.length > 0 || weaponNames.length > 0)
+  )
+  useEffect(() => {
+    if (planOpen) setPlanSeen(dayKey())
+  }, [planOpen])
   // Alt+B from the game (main.rs open_build): opens « Ma vitrine » over the
   // game, or closes it and hands the clicks back to the game.
   const buildKeyRef = useRef({ showcaseOpen, interactive })
@@ -925,6 +979,7 @@ export default function App() {
           <MapView
             key={data.mapInfo.id}
             minimap={minimap}
+            routeTeleport={routeTeleport}
             mapData={mapViewData ?? data}
             visibleLabelIds={visibleLabelIds}
             collected={collected}
@@ -1027,8 +1082,19 @@ export default function App() {
           onExitRegionMode={exitRegionMode}
           onShowLabels={(ids) => showLabels(ids, false)}
           showcaseOpen={showcaseOpen}
-          onToggleShowcase={() => setShowcaseOpen((v) => !v)}
+          onToggleShowcase={() => {
+            setPlanOpen(false)
+            setShowcaseOpen((v) => !v)
+          }}
+          planOpen={planOpen}
+          onTogglePlan={() => {
+            setShowcaseOpen(false)
+            setPlanOpen((v) => !v)
+          }}
         />
+      )}
+      {planOpen && !showcaseOpen && (
+        <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={() => setPlanOpen(false)} />
       )}
       {showcaseOpen && (
         <ShowcasePanel onClose={() => setShowcaseOpen(false)} sidebarHidden={sidebarCollapsed || !data} />
@@ -1089,6 +1155,9 @@ export default function App() {
         gamepadEnabled={gamepadEnabled}
         onGamepadEnabledChange={setGamepadEnabled}
       />
+      {gamepad?.mapMode && mapInstance && (
+        <PadReticle map={mapInstance} aim={padAim} label={padAim ? labelsById.get(padAim.point.label_id) : undefined} />
+      )}
       {gamepad?.mapMode && (
         <div className="pad-banner" role="status">
           <span className="pad-banner__title">Manette → carte</span>
@@ -1116,6 +1185,17 @@ export default function App() {
           onStop={routeTour.stop}
           autoAdvance={routeAutoAdvance}
           onToggleAutoAdvance={() => setRouteAutoAdvance((v) => !v)}
+          teleport={
+            routeTeleport
+              ? {
+                  name: routeTeleport.name,
+                  index: teleportIndex,
+                  count: teleportChoices.length,
+                  onFly: flyToTeleport,
+                  onOther: () => setTeleportIndex((i) => (i + 1) % teleportChoices.length)
+                }
+              : null
+          }
           onDone={() => routeTour.currentGroupPoints && collectMany(routeTour.currentGroupPoints.map((p) => p.id))}
         />
       )}

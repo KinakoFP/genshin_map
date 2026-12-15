@@ -33,7 +33,8 @@ export function RouteTourPanel({
   onStop,
   onDone,
   autoAdvance,
-  onToggleAutoAdvance
+  onToggleAutoAdvance,
+  teleport = null
 }: {
   labelTree: MapLabelNode[]
   labelIds: number[]
@@ -49,6 +50,8 @@ export function RouteTourPanel({
   onDone: () => void
   autoAdvance: boolean
   onToggleAutoAdvance: () => void
+  /** Where to teleport before this group (lib/teleport.ts). */
+  teleport?: { name: string; index: number; count: number; onFly: () => void; onOther: () => void } | null
 }) {
   const nodes = labelIds.map((id) => findNodeById(labelTree, id)).filter((n): n is MapLabelNode => n !== null)
   const node = nodes[0]
@@ -70,6 +73,26 @@ export function RouteTourPanel({
         <span className="route__name" title={nodes.map((n) => n.name).join(', ')}>
           {name}
         </span>
+        {teleport && (
+          <span className="route__tp">
+            <button className="route__tp-go" onClick={teleport.onFly} title="Montrer ce téléporteur sur la carte">
+              <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+                <path d="M8 1.5 12 6 8 14.5 4 6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              </svg>
+              Départ : {teleport.name}
+              {teleport.index === 0 ? ' (le moins de marche)' : ` (option ${teleport.index + 1})`}
+            </button>
+            {teleport.count > 1 && (
+              <button
+                className="link-btn route__tp-other"
+                onClick={teleport.onOther}
+                title="Si ce téléporteur n'est pas encore débloqué"
+              >
+                autre
+              </button>
+            )}
+          </span>
+        )}
         {goals.map(({ n, want, onRoute }) => (
           <span key={n.id} className={`route__goal${onRoute < want ? ' is-short' : ''}`}>
             Objectif {want} · {Math.min(onRoute, want)} sur le trajet

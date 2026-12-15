@@ -13,12 +13,8 @@ import { SliceTileLayer } from './SliceTileLayer'
 import { PyramidTileLayer } from './PyramidTileLayer'
 import { MarkerLayer } from './MarkerLayer'
 import { PointPopup } from './PointPopup'
+import type { TeleportOption } from '../lib/teleport'
 import { centroid } from '../lib/routeGrouping'
-
-/** HoYoLAB label ids: 2 = Statue des Sept, 3 = Point de téléportation. */
-const TELEPORT_LABEL_IDS = [2, 3]
-/** Beyond this (game units, ~a long glide) a waypoint isn't a useful start. */
-const MAX_TELEPORT_DISTANCE = 1500
 import { RouteLayer } from './RouteLayer'
 import { QuestLayer, type QuestMarker } from './QuestLayer'
 import { ChainLayer } from './ChainLayer'
@@ -58,7 +54,8 @@ export function MapView({
   questPins = [],
   onOpenQuest,
   chainLinks = [],
-  minimap = false
+  minimap = false,
+  routeTeleport = null
 }: {
   mapData: MapData
   visibleLabelIds: Set<number>
@@ -78,6 +75,8 @@ export function MapView({
   chainLinks?: { from: MapPoint; to: MapPoint; done: boolean }[]
   /** Mini-map: the point sheet fills the small window instead of a popup. */
   minimap?: boolean
+  /** Teleport to start the current route group from. */
+  routeTeleport?: TeleportOption | null
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
   const usePyramid = !!detail_v2?.map_version
@@ -144,28 +143,13 @@ export function MapView({
     return chainLinks.map((l) => ({ from: at(l.from), to: at(l.to), done: l.done }))
   }, [chainLinks, origin])
 
-  // Teleport waypoints + Statues of the Seven (label ids are the same on every map).
-  const teleports = useMemo(
-    () => mapData.points.filter((p) => TELEPORT_LABEL_IDS.includes(p.label_id)),
-    [mapData.points]
-  )
+  // Where to teleport before the current group (chosen in App, see lib/teleport.ts).
   const routeAnchor = useMemo(() => {
-    if (!currentTourGroup || teleports.length === 0) return null
-    const c = centroid(currentTourGroup.points)
-    let best: MapPoint | null = null
-    let bestDist = MAX_TELEPORT_DISTANCE
-    for (const t of teleports) {
-      const d = Math.hypot(t.x_pos - c.x, t.y_pos - c.y)
-      if (d < bestDist) {
-        bestDist = d
-        best = t
-      }
-    }
-    if (!best) return null
-    const [px, py] = gameToPixel(best.x_pos, best.y_pos, origin)
+    if (!routeTeleport) return null
+    const [px, py] = gameToPixel(routeTeleport.point.x_pos, routeTeleport.point.y_pos, origin)
     const [lat, lng] = pixelToLatLng(px, py)
-    return { lat, lng, name: best.label_id === 2 ? 'Statue des Sept' : 'Point de téléportation' }
-  }, [currentTourGroup, teleports, origin])
+    return { lat, lng, name: routeTeleport.name }
+  }, [routeTeleport, origin])
 
   const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null)
   const labelsById = useMemo(() => {

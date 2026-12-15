@@ -287,7 +287,9 @@ export function CategorySidebar({
   onExitRegionMode,
   onShowLabels,
   showcaseOpen,
-  onToggleShowcase
+  onToggleShowcase,
+  planOpen,
+  onTogglePlan
 }: {
   labelTree: MapLabelNode[]
   /** label_id -> every point for it across every map (Teyvat + sub-maps) —
@@ -339,6 +341,9 @@ export function CategorySidebar({
   /** « Ma vitrine » panel (ShowcasePanel), opened from under the farm triggers. */
   showcaseOpen: boolean
   onToggleShowcase: () => void
+  /** « Plan du jour » panel (DailyPlan). */
+  planOpen: boolean
+  onTogglePlan: () => void
 }) {
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<FilterMode>('all')
@@ -563,6 +568,19 @@ export function CategorySidebar({
               <CharacterPicker variant="row" selectedNames={[]} onToggle={onToggleMember} />
               <WeaponPicker variant="row" selectedNames={weapons} onToggle={onToggleWeapon} />
             </div>
+            <div className="side-triggers">
+            <button
+              className={`showcase-trigger${planOpen ? ' is-open' : ''}`}
+              onClick={onTogglePlan}
+              aria-expanded={planOpen}
+              title="Domaines ouverts, boss hebdomadaires et résine, pour tes persos et armes à farmer"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              <span>Plan du jour</span>
+            </button>
             <button
               className={`showcase-trigger${showcaseOpen ? ' is-open' : ''}`}
               onClick={onToggleShowcase}
@@ -573,11 +591,9 @@ export function CategorySidebar({
                 <circle cx="8" cy="5.5" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
                 <path d="M3 13.5c.8-2.6 2.7-3.8 5-3.8s4.2 1.2 5 3.8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
               </svg>
-              <span>Ma vitrine et mes builds</span>
-              <svg viewBox="0 0 12 12" width="12" height="12" className="char-row__caret" aria-hidden="true">
-                <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
+              <span>Vitrine et builds</span>
             </button>
+            </div>
           </div>
 
           {/* Modes as a compact segmented bar (icon + name of the active one),

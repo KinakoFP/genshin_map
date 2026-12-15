@@ -5515,7 +5515,8 @@ select option {
   position: fixed;
   z-index: 50;
   left: 50%;
-  bottom: 18px;
+  /* Above the route strip (bottom of the map), clear of the side panels. */
+  bottom: 94px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -5541,4 +5542,257 @@ select option {
   gap: 2px 8px;
   padding: 4px 8px;
   font-size: 10.5px;
+}
+
+/* Route strip: where to teleport before the group (lib/teleport.ts). */
+.route__tp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+}
+.route__tp-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.route__tp-go:hover {
+  text-decoration: underline;
+}
+.route__tp-other {
+  font-size: inherit;
+}
+
+/* Controller reticle (PadReticle): centre crosshair, ring on the point ✕ takes. */
+.pad-reticle {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+.pad-reticle__cross {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+}
+.pad-reticle__cross::before,
+.pad-reticle__cross::after {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.pad-reticle__cross::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+}
+.pad-reticle__cross::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+}
+.pad-reticle__cross.has-aim {
+  opacity: 0.5;
+}
+.pad-reticle__link {
+  position: absolute;
+  inset: 0;
+}
+.pad-reticle__link line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+.pad-reticle__ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35), 0 0 14px rgba(216, 199, 160, 0.55);
+  animation: pad-pulse 1.2s ease-in-out infinite;
+}
+.pad-reticle__name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  padding: 2px 8px;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  background: var(--panel-solid);
+  color: var(--text-primary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+@keyframes pad-pulse {
+  50% {
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+/* « Plan du jour » (DailyPlan), in the showcase's spot beside the sidebar. */
+.side-triggers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.side-triggers .showcase-trigger {
+  margin-top: 0;
+  white-space: nowrap;
+}
+.plan-day {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.plan-list,
+.plan-priorities {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-row,
+.plan-priorities li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.plan-row:not(.is-open):not(:has(.plan-check)) {
+  opacity: 0.6;
+}
+.plan-row.is-done {
+  opacity: 0.45;
+}
+.plan-row.is-done .plan-row__name {
+  text-decoration: line-through;
+}
+.plan-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  object-fit: contain;
+}
+.plan-row__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.plan-row__name {
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+.plan-row__note {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.plan-row.is-open .plan-row__note {
+  color: #8fd0a4;
+}
+.plan-faces {
+  display: flex;
+  align-items: center;
+}
+.plan-face {
+  width: 24px;
+  height: 24px;
+  margin-left: -6px;
+  overflow: hidden;
+  border: 1.5px solid var(--panel-solid);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+.plan-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.plan-name,
+.plan-more {
+  margin-left: 4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.plan-priorities__n {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--accent-line, rgba(216, 199, 160, 0.5));
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 11px;
+}
+.plan-cost {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.plan-check input {
+  cursor: pointer;
+}
+
+/* Showcase: the artifact to replace first. */
+.showcase-art.is-worst .build-icon {
+  outline: 2px solid var(--danger);
+  outline-offset: 1px;
+}
+.showcase-art.is-worst .showcase-art__main {
+  color: var(--danger);
+}
+.showcase-worst {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(230, 120, 110, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(230, 120, 110, 0.07);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.showcase-worst__tag {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--danger);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.showcase-worst strong {
+  color: var(--text-primary);
+}
+.showcase-worst__rest {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-tertiary);
+  font-size: 11px;
 }

@@ -8,6 +8,7 @@ import {
   SLOT_LABEL,
   SLOT_OF,
   STAT_LABEL,
+  artifactsToReplace,
   critGrade,
   critValue,
   setCritBonus,
@@ -278,6 +279,9 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
   const critWanted = wanted.has('CRITICAL') || wanted.has('CRITICAL_HURT')
   // A 4-piece set's crit rate only shows in combat (e.g. Obsidian Codex +40 %).
   const setCrit = setCritBonus(avatar.artifacts, idx?.names ?? null)
+  // The piece to change first, against the build (wrong main stat, then fewest useful rolls).
+  const scores = build && avatar.artifacts.length > 0 ? artifactsToReplace(avatar.artifacts, build, info.element) : []
+  const worst = scores[0] && (scores[0].wrongMain || scores[0].rolls < (scores[scores.length - 1]?.rolls ?? 0) * 0.75 || (scores[0].artifact.level ?? 0) < 16) ? scores[0] : null
   const crFight = Math.min(100, cr + (setCrit?.value ?? 0))
   const ratio = crFight > 0 ? cd / crFight : 0
   const weapon = avatar.weapon
@@ -325,7 +329,7 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
             return (
               <span
                 key={a.slot}
-                className="showcase-art"
+                className={`showcase-art${worst?.artifact === a ? ' is-worst' : ''}`}
                 title={`${slot ? SLOT_LABEL[slot] : ''} · ${idx?.names.sets[String(a.setId)]?.name ?? ''} · +${a.level ?? 0}`}
               >
                 <img className={`build-icon rank-${a.rank}`} src={iconUrl(a.icon)} alt="" />
@@ -334,6 +338,24 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
             )
           })}
         </div>
+        {worst && (
+          <p className="showcase-worst">
+            <span className="showcase-worst__tag">À remplacer en priorité</span>
+            <strong>{SLOT_LABEL[worst.slot]}</strong>
+            {idx?.names.sets[String(worst.artifact.setId)] ? ` (${idx.names.sets[String(worst.artifact.setId)].name})` : ''} :{' '}
+            {worst.reason}.
+            {scores.length > 1 && (
+              <span className="showcase-worst__rest">
+                Jets utiles par pièce :{' '}
+                {scores
+                  .slice()
+                  .sort((x, y) => avatar.artifacts.indexOf(x.artifact) - avatar.artifacts.indexOf(y.artifact))
+                  .map((s) => `${SLOT_LABEL[s.slot]} ${s.rolls.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}`)
+                  .join(' · ')}
+              </span>
+            )}
+          </p>
+        )}
       </div>
 
       <section className="build-block">

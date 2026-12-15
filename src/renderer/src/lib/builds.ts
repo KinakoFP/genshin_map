@@ -466,3 +466,79 @@ export function setCritBonus(artifacts: ShowcaseArtifact[], names: BuildNames | 
   }
   return null
 }
+
+// ---- Artifact to replace first ----
+
+/** Largest single roll of each 5★ substat (percent stats in %), to count rolls. */
+const MAX_ROLL: Partial<Record<StatKey, number>> = {
+  CRITICAL: 3.89,
+  CRITICAL_HURT: 7.77,
+  ATTACK_PERCENT: 5.83,
+  HP_PERCENT: 5.83,
+  DEFENSE_PERCENT: 7.29,
+  ELEMENT_MASTERY: 23.31,
+  CHARGE_EFFICIENCY: 6.48,
+  ATTACK: 19.45,
+  HP: 298.75,
+  DEFENSE: 23.15
+}
+
+export interface ArtifactScore {
+  artifact: ShowcaseArtifact
+  slot: MainSlot | 'flower' | 'plume'
+  /** Useful rolls in its substats, weighted by the build's substat order. */
+  rolls: number
+  /** For sands/goblet/circlet: the main stat the build asks for, when it's not this one. */
+  wrongMain: string | null
+  /** Why it is the one to change, in a few words. */
+  reason: string
+}
+
+/**
+ * Each piece scored against the build: a wrong main stat first, then the
+ * fewest useful substat rolls (crit counts for any crit build; flat stats only
+ * a third, like most sheets). The first one returned is the piece to replace.
+ */
+export function artifactsToReplace(
+  artifacts: ShowcaseArtifact[],
+  build: TalentBuild,
+  element: string
+): ArtifactScore[] {
+  const weights = new Map<StatKey, number>()
+  build.substats.forEach((l, i) => {
+    for (const k of statKeys(l.text, element)) if (!weights.has(k)) weights.set(k, Math.max(0.4, 1 - i * 0.15))
+  })
+  if (weights.has('CRITICAL') || weights.has('CRITICAL_HURT')) {
+    const w = Math.max(weights.get('CRITICAL') ?? 0, weights.get('CRITICAL_HURT') ?? 0)
+    weights.set('CRITICAL', w)
+    weights.set('CRITICAL_HURT', w)
+  }
+  for (const [flat, pct] of [
+    ['ATTACK', 'ATTACK_PERCENT'],
+    ['HP', 'HP_PERCENT'],
+    ['DEFENSE', 'DEFENSE_PERCENT']
+  ] as const)
+    if (!weights.has(flat) && weights.has(pct)) weights.set(flat, (weights.get(pct) ?? 0) / 3)
+  const mains = new Map(mainStatsOf(build, element).map((m) => [m.slot, m]))
+
+  return artifacts
+    .map((a) => {
+      const slot = SLOT_OF[a.slot]
+      let rolls = 0
+      for (const s of a.subs) {
+        const k = statOf(s.prop)
+        const max = MAX_ROLL[k]
+        if (max) rolls += (weights.get(k) ?? 0) * (s.value / max)
+      }
+      const want = slot && slot !== 'flower' && slot !== 'plume' ? mains.get(slot) : undefined
+      const wrongMain = want && want.keys.length > 0 && !want.keys.includes(statOf(a.main.prop)) ? want.text : null
+      const level = a.level ?? 0
+      const reason = wrongMain
+        ? `stat principale ${STAT_LABEL[statOf(a.main.prop)] ?? '?'}, le build veut ${want!.keys.map((k) => STAT_LABEL[k]).join(' ou ')}`
+        : level < 16
+          ? `seulement +${level} : monte-la ou remplace-la`
+          : `${rolls.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} jets utiles seulement`
+      return { artifact: a, slot: slot ?? 'flower', rolls, wrongMain, reason }
+    })
+    .sort((x, y) => Number(!!y.wrongMain) - Number(!!x.wrongMain) || x.rolls - y.rolls)
+}
