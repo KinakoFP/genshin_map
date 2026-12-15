@@ -21,6 +21,7 @@ import {
 import { getWeaponMaterialDays } from '../lib/domainToday'
 import { CharacterAvatar } from './CharacterAvatar'
 import { WeaponPicker } from './WeaponPicker'
+import { elementColor } from '../lib/elements'
 import { weaponTypeShort } from '../lib/weaponTypes'
 import type { WeaponEntry } from '../../../shared/characterTypes'
 import { CostTile, useFarmLinks, type FarmContext } from './AscensionCalculator'
@@ -185,7 +186,9 @@ function WeaponCard({
   return (
     <li className={`weapon-card${proposed ? ' is-proposed' : ''}`}>
       <div className="weapon-card__head">
-        <CharacterAvatar character={character} />
+        <span className="weapon-card__face" style={{ '--element-color': elementColor(character.element) } as CSSProperties}>
+          <CharacterAvatar character={character} />
+        </span>
         {weapon ? (
           <WeaponIcon icon={weapon.icon} name={weapon.name} rarity={weapon.rarity} />
         ) : (
