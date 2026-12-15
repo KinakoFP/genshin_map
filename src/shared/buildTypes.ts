@@ -37,6 +37,8 @@ export interface ShowcaseAvatar {
   props: Record<string, number>
   weapon: { id: number; level: number; refine: number; icon: string; rank: number; stats: ShowcaseStat[] } | null
   artifacts: ShowcaseArtifact[]
+  /** The skin worn (Enka costume store), absent with the default outfit. */
+  costume?: { icon: string | null; art: string | null } | null
 }
 
 export interface Showcase {

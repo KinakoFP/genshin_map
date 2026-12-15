@@ -109,9 +109,38 @@ const KEPT_PROPS: [&str; 25] = [
     "46", "2000", "2001", "2002",
 ];
 /// Bump when the trimmed showcase changes shape: older caches are refetched.
-const SHOWCASE_SCHEMA: u64 = 2;
+const SHOWCASE_SCHEMA: u64 = 3;
+const COSTUMES_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 
-fn trim_avatar(a: &Value, order: Vec<i64>) -> Value {
+/// Costume id → its icon and splash art names ("UI_AvatarIcon_…", "UI_Costume_…"),
+/// from Enka.Network's public store (GitHub; nothing about the player is sent).
+/// Cached 7 days; empty if it can't be read, then skins just show the default art.
+async fn costumes(app: &AppHandle) -> Map<String, Value> {
+    let path = data_dir(app).join("costumes.json");
+    let cached = read_json::<Value>(&path);
+    if let Some(c) = &cached {
+        if now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < COSTUMES_TTL_MS {
+            return c["costumes"].as_object().cloned().unwrap_or_default();
+        }
+    }
+    let url = "https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/gi/avatars.json";
+    let name = |v: &Value| v.as_str().map(|s| s.trim_start_matches("/ui/").trim_end_matches(".png").to_string());
+    match get_json::<Value>(url).await {
+        Ok(store) => {
+            let mut out = Map::new();
+            for a in store.as_object().into_iter().flat_map(|m| m.values()) {
+                for (id, c) in a["Costumes"].as_object().into_iter().flatten() {
+                    out.insert(id.clone(), json!({ "icon": name(&c["Icon"]), "art": name(&c["Art"]) }));
+                }
+            }
+            let _ = write_json(&path, &json!({ "fetchedAt": now_ms(), "costumes": out }));
+            out
+        }
+        Err(_) => cached.and_then(|c| c["costumes"].as_object().cloned()).unwrap_or_default(),
+    }
+}
+
+fn trim_avatar(a: &Value, order: Vec<i64>, costumes: &Map<String, Value>) -> Value {
     let mut props = Map::new();
     for k in KEPT_PROPS {
         if let Some(v) = a["fightPropMap"].get(k) {
@@ -160,6 +189,8 @@ fn trim_avatar(a: &Value, order: Vec<i64>) -> Value {
         "props": props,
         "weapon": weapon,
         "artifacts": artifacts,
+        // The skin worn, if not the default outfit.
+        "costume": a["costumeId"].as_i64().and_then(|id| costumes.get(&id.to_string()).cloned()),
     })
 }
 
@@ -183,10 +214,12 @@ async fn fetch_showcase(app: &AppHandle, uid: &str) -> Result<Value, String> {
     let d: Value = res.json().await.map_err(|e| e.to_string())?;
     let p = &d["playerInfo"];
     let raw: Vec<Value> = d["avatarInfoList"].as_array().cloned().unwrap_or_default();
+    let costumes = costumes(app).await;
+    let costumes = &costumes;
     let avatars: Vec<Value> = stream::iter(raw)
         .map(|a| async move {
             let order = talent_order(app, a["avatarId"].as_i64().unwrap_or(0)).await;
-            trim_avatar(&a, order)
+            trim_avatar(&a, order, costumes)
         })
         .buffered(4)
         .collect()

@@ -23,6 +23,7 @@ import {
 } from '../lib/builds'
 import { pickBuild } from '../lib/talentPriority'
 import { BuildGuide } from './BuildGuide'
+import { buildScore } from '../lib/buildScore'
 import { WeaponSimulator } from './WeaponSimulator'
 import { TeamsGuide } from './TeamsGuide'
 
@@ -120,7 +121,7 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
                       aria-label={info.name}
                       aria-pressed={a.id === open.id}
                     >
-                      {info.icon && <img src={iconUrl(info.icon)} alt="" />}
+                      {info.icon && <img src={iconUrl(a.costume?.icon ?? info.icon)} alt="" />}
                     </button>
                   )
                 })}
@@ -178,7 +179,7 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
                         onClick={() => setOpenId(a.id)}
                       >
                         {info.icon ? (
-                          <img className="showcase-card__img" src={iconUrl(info.icon)} alt="" />
+                          <img className="showcase-card__img" src={iconUrl(a.costume?.icon ?? info.icon)} alt="" />
                         ) : (
                           <span className="showcase-card__img" />
                         )}
@@ -285,6 +286,7 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
   const worst = scores[0] && (scores[0].wrongMain || scores[0].rolls < (scores[scores.length - 1]?.rolls ?? 0) * 0.75 || (scores[0].artifact.level ?? 0) < 16) ? scores[0] : null
   const crFight = Math.min(100, cr + (setCrit?.value ?? 0))
   const ratio = crFight > 0 ? cd / crFight : 0
+  const score = build ? buildScore(avatar, build, info.element, idx) : null
   const weapon = avatar.weapon
   const weaponInfo = weapon ? idx?.names.weapons[String(weapon.id)] : undefined
 
@@ -301,7 +303,14 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
   return (
     <div className="showcase-detail" style={{ '--el': color } as CSSProperties}>
       <div className="showcase-hero">
-        {info.icon && <img className="showcase-hero__splash" src={splashUrl(info.icon)} alt="" />}
+        {(avatar.costume?.art || info.icon) && (
+          <img
+            className="showcase-hero__splash"
+            src={avatar.costume?.art ? iconUrl(avatar.costume.art) : splashUrl(info.icon!)}
+            alt=""
+          />
+        )}
+        {avatar.costume?.art && <span className="showcase-hero__skin">Tenue</span>}
         <div className="showcase-hero__text">
           <span className="showcase-hero__name">{info.name}</span>
           <span className="showcase-hero__meta">
@@ -309,7 +318,52 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
             {avatar.friendship ? ` · Amitié ${avatar.friendship}` : ''}
           </span>
         </div>
+        {score && (
+          <span className={`showcase-score is-${score.grade.tone}`} title="Note du build par rapport au build conseillé">
+            <strong>{score.total}</strong>
+            <span>/100</span>
+          </span>
+        )}
       </div>
+
+      {score && (
+        <section className="build-block showcase-scorebox">
+          <header className="build-block__head">
+            <span className="eyebrow">Note du build</span>
+            <span className="build-block__hint">
+              {score.total}/100 · {score.grade.label}
+            </span>
+          </header>
+          <ul className="score-parts">
+            {score.parts.map((p) => (
+              <li key={p.key} title={p.todo ?? 'Rien à gagner ici'}>
+                <span className="score-parts__label">{p.label}</span>
+                <span className="score-parts__bar">
+                  <span style={{ width: `${(p.points / p.max) * 100}%` }} />
+                </span>
+                <span className="score-parts__pts">
+                  {Math.round(p.points)}/{p.max}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {score.gains.length > 0 ? (
+            <>
+              <span className="eyebrow">Ce qui fait le plus gagner</span>
+              <ol className="score-gains">
+                {score.gains.slice(0, 4).map((g) => (
+                  <li key={g.text}>
+                    <span>{g.text}</span>
+                    <span className="score-gains__pts">+{g.points}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <p className="build-note">Rien à reprendre : le build est complet.</p>
+          )}
+        </section>
+      )}
 
       <div className="showcase-gear">
         {weapon && (
