@@ -32,6 +32,7 @@ export function installTauriApi(): void {
     getTeams: (nameEn: string) => call('get_teams', { nameEn }),
     getCodes: (force = false) => call('get_codes', { force }),
     getConstellations: (avatarId: number) => call('get_constellations', { avatarId }),
+    getBanners: () => call('get_banners'),
     redeemCode: (code: string) => call('redeem_code', { code }),
     setGamepadEnabled: (enabled: boolean) => void call('set_gamepad_enabled', { enabled }),
     onGamepadStatus: (callback) => {

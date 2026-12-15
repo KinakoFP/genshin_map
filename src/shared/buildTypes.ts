@@ -135,3 +135,15 @@ export interface ConstellationData {
     >
   >
 }
+
+/** A wish banner (api.ennead.cc, src-tauri/src/banners.rs). Ids are the game's (same as Enka and Amber). */
+export interface Banner {
+  id: number
+  kind: 'character' | 'weapon' | 'chronicled'
+  version: string
+  /** ms */
+  start: number | null
+  end: number | null
+  characters: { id: number; rarity: number; name: string }[]
+  weapons: { id: number; rarity: number; name: string }[]
+}

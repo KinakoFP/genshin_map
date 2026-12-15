@@ -6461,6 +6461,42 @@ select option {
 .wsim-dps__effects.is-warn {
   color: #ecc96a;
 }
+.primo-odds {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.primo-odds li {
+  display: grid;
+  grid-template-columns: 140px 1fr 46px;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.primo-odds strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.primo-odds__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.primo-odds__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #d8b45a, #ecc96a);
+}
+.primo-odds li.is-weapon .primo-odds__bar span {
+  background: linear-gradient(90deg, #7d9fd0, #9fbfe8);
+}
 
 /* « Meilleur investissement » (InvestmentPanel). */
 .invest {
@@ -6527,4 +6563,66 @@ select option {
 .invest-tier--4 {
   background: rgba(195, 156, 240, 0.16);
   color: #c9a8f0;
+}
+
+/* « Bannières en cours » (BannerValue). */
+.banners {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.banner__head {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.banner__list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.banner-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.banner-item.is-good {
+  border-color: rgba(191, 227, 160, 0.35);
+}
+.banner-item__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.banner-item__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.banner-item__name {
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+.banner-item__verdict {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.banner-item__gain {
+  color: var(--text-tertiary);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.banner-item__gain.is-up {
+  color: #bfe3a0;
 }

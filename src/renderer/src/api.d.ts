@@ -2,7 +2,7 @@ import type { MapDataPayload, MapNotice, PointInfo } from '../../shared/mapTypes
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
-import type { BuildNames, ConstellationData, PromoCode, Showcase, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
+import type { Banner, BuildNames, ConstellationData, PromoCode, Showcase, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 /** PlayStation controller (src-tauri/src/gamepad.rs). */
@@ -31,6 +31,8 @@ export interface Api {
   getTeams: (nameEn: string) => Promise<TeamsPayload>
   /** Active promo codes (hoyo-codes.seria.moe), cached an hour unless forced. */
   getCodes: (force?: boolean) => Promise<{ fetchedAt: number; codes: PromoCode[] }>
+  /** Current wish banners (api.ennead.cc), cached an hour. */
+  getBanners: () => Promise<{ fetchedAt: number; banners: Banner[] }>
   /** A character's constellations and talent scaling (Project Amber). */
   getConstellations: (avatarId: number) => Promise<ConstellationData>
   /** Opens HoYoverse's gift page with the code filled in. */

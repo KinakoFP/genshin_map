@@ -24,6 +24,11 @@ export interface PrimoInputs {
   /** Current pity on the character banner, and whether the next 5★ is guaranteed. */
   pity: number
   guaranteed: boolean
+  /** Of the wishes, how many go to the weapon banner. */
+  weaponWishes: number
+  weaponPity: number
+  /** Epitomized Path point: the next 5★ weapon is the chosen one. */
+  fatePoint: boolean
 }
 
 export const DEFAULT_PRIMOS: PrimoInputs = {
@@ -37,7 +42,10 @@ export const DEFAULT_PRIMOS: PrimoInputs = {
   eventsPerVersion: 1600,
   shopFates: true,
   pity: 0,
-  guaranteed: false
+  guaranteed: false,
+  weaponWishes: 0,
+  weaponPity: 0,
+  fatePoint: false
 }
 
 const VERSION_DAYS = 42

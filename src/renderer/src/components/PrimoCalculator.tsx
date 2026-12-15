@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { UPCOMING_CHARACTERS } from '../data/upcoming'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { DEFAULT_PRIMOS, forecast, type PrimoInputs } from '../lib/primos'
+import { characterOdds, percent, weaponOdds } from '../lib/gacha'
+import { BannerValue } from './BannerValue'
 
 const iso = (d: Date): string => d.toISOString().slice(0, 10)
 
@@ -48,6 +50,15 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
   )
   const result = useMemo(() => forecast(value, new Date(`${target}T04:00:00`)), [value, target])
   const enough = result.wishes >= result.worstCase
+  const weaponWishes = Math.min(value.weaponWishes, result.wishes)
+  const charOdds = useMemo(
+    () => characterOdds(result.wishes - weaponWishes, value.pity, value.guaranteed),
+    [result.wishes, weaponWishes, value.pity, value.guaranteed]
+  )
+  const wOdds = useMemo(
+    () => (weaponWishes > 0 ? weaponOdds(weaponWishes, value.weaponPity, value.fatePoint) : null),
+    [weaponWishes, value.weaponPity, value.fatePoint]
+  )
 
   return (
     <section className="showcase plan primo" aria-label="Primogemmes">
@@ -58,6 +69,14 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       <div className="showcase__scroll">
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Bannières en cours</span>
+            <span className="build-block__hint">ce qu’elles t’apportent</span>
+          </header>
+          <BannerValue />
+        </section>
+
         <section className="build-block">
           <header className="build-block__head">
             <span className="eyebrow">Jusqu’au</span>
@@ -160,6 +179,65 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
             {enough
               ? `Assez pour être sûr d’avoir le perso de la bannière : il en faut ${result.worstCase} au pire.`
               : `Il te faut ${result.worstCase} vœux pour être sûr d’avoir le perso de la bannière : il en manque ${result.worstCase - result.wishes}. En moyenne, un 5★ arrive vers 75 vœux.`}
+          </p>
+        </section>
+
+        <section className="build-block">
+          <header className="build-block__head">
+            <span className="eyebrow">Tes chances</span>
+            <span className="build-block__hint">
+              {result.wishes - weaponWishes} vœux perso{weaponWishes > 0 ? ` · ${weaponWishes} arme` : ''}
+            </span>
+          </header>
+          <ul className="primo-odds">
+            {[
+              ['Le perso de la bannière', charOdds[0]],
+              ['C1', charOdds[1]],
+              ['C2', charOdds[2]],
+              ['C6', charOdds[6]]
+            ].map(([label, p]) => (
+              <li key={label as string}>
+                <span>{label}</span>
+                <span className="primo-odds__bar">
+                  <span style={{ width: `${(p as number) * 100}%` }} />
+                </span>
+                <strong>{percent(p as number)}</strong>
+              </li>
+            ))}
+            {wOdds &&
+              [
+                ["L'arme choisie", wOdds[0]],
+                ['R2', wOdds[1]]
+              ].map(([label, p]) => (
+                <li key={label as string} className="is-weapon">
+                  <span>{label}</span>
+                  <span className="primo-odds__bar">
+                    <span style={{ width: `${(p as number) * 100}%` }} />
+                  </span>
+                  <strong>{percent(p as number)}</strong>
+                </li>
+              ))}
+          </ul>
+          <div className="primo-grid">
+            <NumberField
+              label="Dont pour l’arme"
+              value={value.weaponWishes}
+              onChange={(v) => set('weaponWishes', v)}
+              step={10}
+            />
+            <NumberField
+              label="Pity arme"
+              value={value.weaponPity}
+              onChange={(v) => set('weaponPity', Math.min(79, v))}
+            />
+          </div>
+          <label className="pad-settings__toggle">
+            <input type="checkbox" checked={value.fatePoint} onChange={(e) => set('fatePoint', e.target.checked)} />
+            Point de la Voie de l’Épitomé déjà gagné
+          </label>
+          <p className="build-note">
+            Calcul exact avec la pity progressive (dès le 74e vœu perso, le 63e arme), le 50/50 à environ 55 % avec la
+            Lumière captivante, et 37,5 % pour l’arme choisie.
           </p>
           <p className="build-note">
             Estimation : les événements varient d’une version à l’autre. Abîme le 16 et Théâtre le 1er de chaque mois.
