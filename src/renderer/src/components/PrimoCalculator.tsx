@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { UPCOMING_CHARACTERS } from '../data/upcoming'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { DEFAULT_PRIMOS, forecast, type PrimoInputs } from '../lib/primos'
 import { characterOdds, percent, weaponOdds } from '../lib/gacha'
+import { bannerStats, latestUid } from '../lib/wishStats'
 import { PanelHead } from './PanelFrame'
 import { BannerValue } from './BannerValue'
 
@@ -50,6 +51,26 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
     upcoming[0]?.release ?? iso(new Date(Date.now() + 42 * 86400000))
   )
   const result = useMemo(() => forecast(value, new Date(`${target}T04:00:00`)), [value, target])
+  // Pity and guarantee as the imported wishes tell them.
+  const [uid] = usePersistentState<string | null>('wishUid', null)
+  const [known, setKnown] = useState<Partial<PrimoInputs> | null>(null)
+  useEffect(() => {
+    window.api.getWishes().then(
+      ({ accounts, banners }) => {
+        const account = accounts[uid ?? ''] ?? accounts[latestUid(accounts) ?? '']
+        if (!account) return
+        const character = bannerStats(account, '301', banners)
+        const weapon = bannerStats(account, '302', banners)
+        setKnown({
+          pity: character.pity5,
+          weaponPity: weapon.pity5,
+          ...(character.guaranteed !== null && { guaranteed: character.guaranteed })
+        })
+      },
+      () => {}
+    )
+  }, [uid])
+  const differs = known && (Object.keys(known) as (keyof PrimoInputs)[]).some((k) => known[k] !== value[k])
   const enough = result.wishes >= result.worstCase
   const weaponWishes = Math.min(value.weaponWishes, result.wishes)
   const charOdds = useMemo(
@@ -118,6 +139,11 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
             <input type="checkbox" checked={value.guaranteed} onChange={(e) => set('guaranteed', e.target.checked)} />
             Prochain 5★ garanti (50/50 perdu la dernière fois)
           </label>
+          {differs && (
+            <button className="link-btn" onClick={() => setInput({ ...value, ...known })}>
+              Reprendre la pity de mes vœux importés ({known.pity})
+            </button>
+          )}
         </section>
 
         <section className="build-block">

@@ -1,5 +1,6 @@
 import type { UpdateProgress } from '../../../shared/updateTypes'
 import type { QuestSyncProgress } from '../../../shared/questTypes'
+import type { WishImportEvent } from '../../../shared/wishTypes'
 import type { Detached, GamepadStatus, MainAction, PadButton, PanelName } from '../api'
 
 // Installs `window.api` (see api.d.ts) on top of the Tauri commands and
@@ -52,6 +53,12 @@ export function installTauriApi(): void {
     focusPadWindow: (to) => void call('focus_pad_window', { label: to }),
     nextPadWindow: (by) => void call('next_pad_window', { by }),
     windowLabel: () => label,
+    getWishes: () => call('get_wishes'),
+    importWishes: (source, value) => call('import_wishes', { source, value }),
+    onWishImport: (callback) => on<WishImportEvent>('wishes-import', callback),
+    wishLinkCopied: () => call('wish_link_copied'),
+    wishCommand: (clipboard) => call('wish_command', { clipboard }),
+    runWishCommand: (clipboard) => call('run_wish_command', { clipboard }),
     getDetached: () => call('get_detached'),
     onDetachedChange: (callback) => on<Detached>('detached-change', callback),
     detachPanel: (panel, keepMain) => call('detach_panel', { panel, keepMain }),

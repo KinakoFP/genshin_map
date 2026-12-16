@@ -623,6 +623,17 @@ export function CategorySidebar({
               <span>Codes d’échange</span>
               {codesUnused > 0 && <span className="side-triggers__badge">{codesUnused}</span>}
             </button>
+            <button
+              className={`showcase-trigger${isPanel('wishes') ? ' is-open' : ''}`}
+              onClick={() => onTogglePanel('wishes')}
+              aria-expanded={isPanel('wishes')}
+              title="Importe ton historique de vœux : pity, 50/50 et tous tes 5★"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M10.5 2.5 11.4 5l2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9L9.6 5ZM7 8.5l-4.5 5M4.8 6.5 2.5 9M9.5 11l-2.3 2.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>Mes vœux</span>
+            </button>
             </div>
           </div>
 

@@ -5,6 +5,7 @@ import { ShowcasePanel } from './components/ShowcasePanel'
 import { DailyPlan } from './components/DailyPlan'
 import { PrimoCalculator } from './components/PrimoCalculator'
 import { CodesPanel } from './components/CodesPanel'
+import { useWishImport, WishesPanel } from './components/WishesPanel'
 import { PrefarmPanel } from './components/PrefarmPanel'
 import { PadNavigator } from './components/PadNavigator'
 import { refreshCharacterData, useCharacterDataVersion } from './data/characterStore'
@@ -58,6 +59,10 @@ function PlanWindow({ onClose }: { onClose: () => void }) {
   return <DailyPlan teamNames={team} weaponNames={weapons} onClose={onClose} />
 }
 
+function WishesWindow({ onClose }: { onClose: () => void }) {
+  return <WishesPanel onClose={onClose} progress={useWishImport()} />
+}
+
 /** One detached panel, alone in its window: none of the map is loaded here. */
 export default function PanelWindow({ panel }: { panel: PanelName }) {
   useEffect(() => {
@@ -82,6 +87,7 @@ export default function PanelWindow({ panel }: { panel: PanelName }) {
         {panel === 'plan' && <PlanWindow onClose={close} />}
         {panel === 'primo' && <PrimoCalculator onClose={close} />}
         {panel === 'codes' && <CodesPanel onClose={close} />}
+        {panel === 'wishes' && <WishesWindow onClose={close} />}
         {panel === 'prefarm' && <PrefarmWindow onClose={close} />}
         <PadNavigator active={driven} windows={gamepad?.windows ?? 1} onMenuChange={onMenu} />
       </div>

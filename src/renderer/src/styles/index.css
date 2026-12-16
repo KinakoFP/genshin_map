@@ -5694,6 +5694,9 @@ select option {
   margin-top: 0;
   white-space: nowrap;
 }
+.side-triggers .showcase-trigger:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .plan-day {
   color: var(--text-tertiary);
   font-size: 12.5px;
@@ -6873,4 +6876,197 @@ select option {
 .panel-window .pad-banner {
   bottom: 10px;
   width: max-content;
+}
+
+/* « Mes vœux » (WishesPanel, WishImport). */
+.wish-import > .btn-primary,
+.wish-import > .outline-btn {
+  flex-shrink: 0;
+}
+.wish-import > .link-btn {
+  align-self: flex-start;
+}
+.wish-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.wish-terminal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wish-terminal code {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.wish-actions {
+  display: flex;
+  gap: 8px;
+}
+.wish-actions .outline-btn {
+  height: 36px;
+  font-size: 12.5px;
+}
+.wish-paste {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+.wish-status {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.wish-status.is-done {
+  border-color: rgba(143, 208, 164, 0.4);
+  color: #8fd0a4;
+}
+.wish-status.is-error {
+  border-color: rgba(224, 138, 120, 0.45);
+  color: #e9a494;
+}
+.wish-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.wish-account select {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+}
+.wish-account .link-btn {
+  margin-left: auto;
+}
+.wish-pity {
+  display: grid;
+  grid-template-columns: 56px 1fr 60px;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.wish-pity__bar {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.wish-pity__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #d9b36a;
+}
+.wish-pity.is-rank-4 .wish-pity__bar span {
+  background: #a98bd0;
+}
+.wish-pity strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.wish-pity small,
+.wish-list small,
+.wish-rows small {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 400;
+}
+.wish-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.wish-figures strong {
+  color: var(--text-primary);
+}
+.wish-list,
+.wish-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wish-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+.wish-list__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.wish-list strong {
+  font-variant-numeric: tabular-nums;
+}
+.wish-list .is-good {
+  color: #8fd0a4;
+}
+.wish-list .is-ok {
+  color: #d9b36a;
+}
+.wish-list .is-bad {
+  color: #e08a78;
+}
+.wish-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(169, 139, 208, 0.25);
+  object-fit: cover;
+}
+.wish-icon.rank-5 {
+  background: rgba(217, 179, 106, 0.28);
+}
+.wish-rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+.wish-rows .is-rank-5 {
+  color: #d9b36a;
+}
+.wish-rows .is-rank-4 {
+  color: #b79be0;
 }

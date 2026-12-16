@@ -16,11 +16,12 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 /// Panels that can be detached, with their first size (logical pixels).
-const PANELS: [(&str, &str, f64, f64); 5] = [
+const PANELS: [(&str, &str, f64, f64); 6] = [
     ("showcase", "Ma vitrine", 420.0, 720.0),
     ("plan", "Plan du jour", 420.0, 560.0),
     ("primo", "Primogemmes", 420.0, 680.0),
     ("codes", "Codes d'échange", 420.0, 520.0),
+    ("wishes", "Vœux", 420.0, 720.0),
     ("prefarm", "Pré-farm", 400.0, 640.0),
 ];
 const PREFIX: &str = "panel-";

@@ -2,6 +2,7 @@ import type { MapDataWire, MapNotice, PointInfo } from '../../shared/mapTypes'
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
+import type { WishHistory, WishImportEvent, WishSource } from '../../shared/wishTypes'
 import type { Banner, BuildNames, ConstellationData, PromoCode, Showcase, MemberBuild, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
@@ -18,7 +19,7 @@ export interface GamepadStatus {
 }
 
 /** Panels that can live in a window of their own (src-tauri/src/panels.rs). */
-export type PanelName = 'showcase' | 'plan' | 'primo' | 'codes' | 'prefarm'
+export type PanelName = 'showcase' | 'plan' | 'primo' | 'codes' | 'wishes' | 'prefarm'
 export interface Detached {
   panels: PanelName[]
   mainVisible: boolean
@@ -59,6 +60,16 @@ export interface Api {
   /** Best teams of a character (genshin-builds.com), by its English name. */
   getTeams: (nameEn: string) => Promise<TeamsPayload>
   getMemberBuild: (nameEn: string) => Promise<MemberBuild>
+  /** Wishes imported so far, and the past banners to read them by (src-tauri/src/wishes.rs). */
+  getWishes: () => Promise<WishHistory>
+  /** Steps, result and failures come as `onWishImport` events too, in every window. */
+  importWishes: (source: WishSource, value?: string) => Promise<void>
+  onWishImport: (callback: (e: WishImportEvent) => void) => () => void
+  /** A copied history page is in the clipboard. */
+  wishLinkCopied: () => Promise<boolean>
+  /** The same import as a terminal command, and opening PowerShell with it. */
+  wishCommand: (clipboard: boolean) => Promise<string>
+  runWishCommand: (clipboard: boolean) => Promise<void>
   /** Active promo codes (hoyo-codes.seria.moe), cached an hour unless forced. */
   getCodes: (force?: boolean) => Promise<{ fetchedAt: number; codes: PromoCode[] }>
   /** Current wish banners (api.ennead.cc), cached an hour. */

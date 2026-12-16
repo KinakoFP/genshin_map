@@ -16,6 +16,7 @@ mod tiles;
 mod updates;
 mod usage;
 mod weapons;
+mod wishes;
 
 use serde_json::Value;
 use std::{
@@ -394,6 +395,7 @@ fn main() {
             app.global_shortcut().register(alt_m)?;
             let _ = app.global_shortcut().register(alt_b);
             gamepad::spawn(app.handle().clone());
+            wishes::spawn(app.handle().clone());
             // Optional: another app may hold one of these, the overlay still starts.
             for (shortcut, _) in route_keys {
                 let _ = app.global_shortcut().register(shortcut);
@@ -424,6 +426,11 @@ fn main() {
             get_codes,
             get_banners,
             get_constellations,
+            wishes::get_wishes,
+            wishes::import_wishes,
+            wishes::wish_link_copied,
+            wishes::wish_command,
+            wishes::run_wish_command,
             redeem_code,
             set_gamepad_enabled,
             set_gamepad_menu,

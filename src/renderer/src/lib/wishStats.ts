@@ -1,0 +1,119 @@
+import type { PastBanner, Wish, WishAccount, WishBanner } from '../../../shared/wishTypes'
+import { nameKey } from './talentPriority'
+
+/**
+ * How a 5★ came: `won` / `lost` the 50/50, `sure` after a lost one, or
+ * `featured` when it's the banner's but nothing says which (the first known
+ * 5★, or after a banner we know nothing of).
+ */
+export type Outcome = 'won' | 'lost' | 'sure' | 'featured'
+
+export interface FiveStar {
+  wish: Wish
+  pity: number
+  /** Oldest known 5★: wishes made before the history starts may be missing. */
+  atLeast: boolean
+  outcome: Outcome | null
+}
+
+export interface BannerStats {
+  total: number
+  pity5: number
+  pity4: number
+  /** Latest first. */
+  fives: FiveStar[]
+  fours: number
+  /** The next 5★ is the banner's for sure; null when unknown. */
+  guaranteed: boolean | null
+  average: number | null
+  won: number
+  lost: number
+}
+
+/** Pity at which the 5★ is certain (the beginners' banner only has 20 wishes). */
+export const HARD_PITY: Record<WishBanner, number> = { '301': 90, '302': 80, '500': 90, '200': 90, '100': 20 }
+
+const HOUR = 3600_000
+const ASIA = 8
+
+function serverOffset(region: string): number {
+  return region === 'os_usa' ? -5 : region === 'os_euro' ? 1 : ASIA
+}
+
+/** "2026-12-16 02:03:04" as a number, whatever this computer's time zone. */
+const clock = (time: string): number => Date.parse(`${time.replace(' ', 'T')}Z`)
+
+interface Window {
+  from: number
+  to: number
+  featured: string[]
+}
+
+/** The banners of one kind, on the account's server clock. */
+function bannerWindows(banners: PastBanner[], kind: WishBanner, region: string): Window[] {
+  const shift = (ASIA - serverOffset(region)) * HOUR
+  return banners
+    .filter((b) => b.banner === kind)
+    .map((b) => ({
+      from: clock(b.start) - (b.asiaStart ? shift : 0),
+      to: clock(b.end) - (b.asiaEnd ? shift : 0),
+      featured: b.featured
+    }))
+}
+
+export function bannerStats(account: WishAccount, kind: WishBanner, banners: PastBanner[]): BannerStats {
+  const wishes = account.wishes[kind] ?? []
+  const windows = bannerWindows(banners, kind, account.region)
+  const rateUp = kind === '301' || kind === '302'
+  const fives: FiveStar[] = []
+  let pity5 = 0
+  let pity4 = 0
+  let fours = 0
+  let won = 0
+  let lost = 0
+  let guaranteed: boolean | null = null
+  for (const wish of wishes) {
+    pity5++
+    pity4++
+    if (wish.rank === 4) {
+      fours++
+      pity4 = 0
+    }
+    if (wish.rank !== 5) continue
+    let outcome: Outcome | null = null
+    if (rateUp) {
+      const at = clock(wish.time)
+      const live = windows.filter((w) => at >= w.from && at <= w.to)
+      if (!live.length) guaranteed = null
+      else if (live.some((w) => w.featured.includes(nameKey(wish.name).toLowerCase()))) {
+        outcome = guaranteed === null ? 'featured' : guaranteed ? 'sure' : 'won'
+        guaranteed = false
+      } else {
+        outcome = 'lost'
+        guaranteed = true
+      }
+      if (outcome === 'won') won++
+      if (outcome === 'lost') lost++
+    }
+    fives.push({ wish, pity: pity5, atLeast: fives.length === 0, outcome })
+    pity5 = 0
+  }
+  // The first one may have started before the history: left out when others are known.
+  const counted = fives.length > 1 ? fives.slice(1) : fives
+  return {
+    total: wishes.length,
+    pity5,
+    pity4,
+    fives: fives.reverse(),
+    fours,
+    guaranteed: rateUp ? guaranteed : null,
+    average: counted.length ? counted.reduce((s, f) => s + f.pity, 0) / counted.length : null,
+    won,
+    lost
+  }
+}
+
+/** The account updated last. */
+export function latestUid(accounts: Record<string, WishAccount>): string | null {
+  return Object.keys(accounts).sort((a, b) => accounts[b].updatedAt - accounts[a].updatedAt)[0] ?? null
+}

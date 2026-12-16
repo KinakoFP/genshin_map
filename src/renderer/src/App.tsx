@@ -57,6 +57,7 @@ import { useDetached } from './components/PanelFrame'
 import { padAim, padIndex } from './lib/padAim'
 import { DailyPlan } from './components/DailyPlan'
 import { PrimoCalculator } from './components/PrimoCalculator'
+import { useWishImport, WishesPanel } from './components/WishesPanel'
 import { CodesPanel } from './components/CodesPanel'
 import { dayKey } from './lib/dailyPlan'
 import type { CharacterEntry } from './data/charactersData'
@@ -640,6 +641,9 @@ export default function App() {
   useEffect(() => {
     if (panel === 'plan') setPlanSeen(dayKey())
   }, [panel])
+  // An import started from a terminal (voeux.ps1) shows here as it goes.
+  const wishesDetached = detached.panels.includes('wishes')
+  const wishImport = useWishImport(useCallback(() => void (!wishesDetached && setPanel('wishes')), [wishesDetached]))
   // Its button in the sidebar: opens it, closes it, or brings it back here.
   const togglePanel = (name: PanelName): void => {
     if (detached.panels.includes(name)) window.api.attachPanel(name)
@@ -1200,6 +1204,7 @@ export default function App() {
       )}
       {panel === 'primo' && <PrimoCalculator onClose={closePanel} />}
       {panel === 'codes' && <CodesPanel onClose={closePanel} onUnused={setCodesUnused} />}
+      {panel === 'wishes' && <WishesPanel onClose={closePanel} progress={wishImport} />}
       {panel === 'plan' && <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={closePanel} />}
       {panel === 'showcase' && <ShowcasePanel onClose={closePanel} sidebarHidden={sidebarCollapsed || !data} />}
 
