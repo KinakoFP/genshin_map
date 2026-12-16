@@ -22,7 +22,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 use store::Collected;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{ipc::Response, AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 static INTERACTIVE: AtomicBool = AtomicBool::new(true);
@@ -106,8 +106,8 @@ fn toggle_interactive(app: &AppHandle) {
 // ---- commands (exposed to the app as window.api, see lib/tauriApi.ts) ----
 
 #[tauri::command]
-async fn get_map_data(app: AppHandle, lang: String, force_refresh: Option<bool>, map_id: Option<i64>) -> Result<Value, String> {
-    hoyolab::load_map_data(&app, map_id.unwrap_or(hoyolab::TEYVAT_MAP_ID), &lang, force_refresh.unwrap_or(false)).await
+async fn get_map_data(app: AppHandle, lang: String, force_refresh: Option<bool>, map_id: Option<i64>) -> Result<Response, String> {
+    hoyolab::load_map_json(&app, map_id.unwrap_or(hoyolab::TEYVAT_MAP_ID), &lang, force_refresh.unwrap_or(false)).await
 }
 
 #[tauri::command]
@@ -217,8 +217,9 @@ async fn reset_labels(
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|p| p["label_id"].as_i64().is_some_and(|l| labels.contains(&l)))
-        .filter_map(|p| p["id"].as_i64())
+        // Rows: [id, label_id, …], see hoyolab::point_row.
+        .filter(|p| p[1].as_i64().is_some_and(|l| labels.contains(&l)))
+        .filter_map(|p| p[0].as_i64())
         .collect();
     collected.remove_where(|id| to_clear.contains(&id))
 }

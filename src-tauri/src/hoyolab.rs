@@ -124,13 +124,76 @@ async fn fetch_map_ids(lang: &str) -> Result<Value, String> {
     Ok(json!(ids))
 }
 
-pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool) -> Result<Value, String> {
-    let path = data_dir(app).join("map-cache").join(format!("{map_id}_{lang}.json"));
+/// What the app uses of a point, as one row `[id, label_id, x, y, area_id,
+/// z_level, group_id, floor_id]`: HoYoLAB sends 14 named fields (author,
+/// dates…) for each of Teyvat's 90 000 points, five times the size.
+fn point_row(p: &Value) -> Value {
+    // A hundredth of a game unit is far below a pixel.
+    let round = |v: &Value| (v.as_f64().unwrap_or(0.0) * 100.0).round() / 100.0;
+    let group = &p["point_group"];
+    let mut row = vec![
+        p["id"].clone(),
+        p["label_id"].clone(),
+        json!(round(&p["x_pos"])),
+        json!(round(&p["y_pos"])),
+        p["area_id"].clone(),
+        p["z_level"].clone(),
+    ];
+    if group.is_object() {
+        row.extend([group["group_id"].clone(), group["floor_id"].clone()]);
+    }
+    Value::Array(row)
+}
+
+fn slim_points(entry: &mut Value) {
+    if let Some(points) = entry["points"].as_array() {
+        if points.first().is_some_and(Value::is_object) {
+            entry["points"] = Value::Array(points.iter().map(point_row).collect());
+        }
+    }
+    entry["slim"] = json!(true);
+}
+
+/// Just enough of a cache file to know whether it can be sent as it is.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CacheHead {
+    #[serde(default)]
+    fetched_at: u64,
+    #[serde(default)]
+    slim: bool,
+}
+
+/// The map's data as JSON text for the renderer. A recent cache file goes
+/// through untouched: building a tree of it first took over 100 MB.
+pub async fn load_map_json(app: &AppHandle, map_id: i64, lang: &str, force: bool) -> Result<tauri::ipc::Response, String> {
     if !force {
-        if let Some(cached) = read_json::<Value>(&path) {
+        if let Ok(text) = std::fs::read_to_string(map_path(app, map_id, lang)) {
+            let head: Option<CacheHead> = serde_json::from_str(&text).ok();
+            if head.is_some_and(|h| h.slim && now_ms().saturating_sub(h.fetched_at) < CACHE_TTL_MS) {
+                return Ok(tauri::ipc::Response::new(text));
+            }
+        }
+    }
+    let data = load_map_data(app, map_id, lang, force).await?;
+    Ok(tauri::ipc::Response::new(serde_json::to_string(&data).map_err(|e| e.to_string())?))
+}
+
+fn map_path(app: &AppHandle, map_id: i64, lang: &str) -> std::path::PathBuf {
+    data_dir(app).join("map-cache").join(format!("{map_id}_{lang}.json"))
+}
+
+pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool) -> Result<Value, String> {
+    let path = map_path(app, map_id, lang);
+    if !force {
+        if let Some(mut cached) = read_json::<Value>(&path) {
             let fetched = cached["fetchedAt"].as_u64().unwrap_or(0);
             // Caches written before zones existed are refetched once.
             if now_ms().saturating_sub(fetched) < CACHE_TTL_MS && cached.get("zones").is_some() {
+                if cached["slim"] != json!(true) {
+                    slim_points(&mut cached);
+                    let _ = write_json(&path, &cached);
+                }
                 return Ok(cached);
             }
         }
@@ -155,7 +218,7 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
             tag_english(&mut tree, &en_by_id);
         }
     }
-    let entry = json!({
+    let mut entry = json!({
         "fetchedAt": now_ms(),
         "mapInfo": info,
         "labelTree": tree,
@@ -164,6 +227,7 @@ pub async fn load_map_data(app: &AppHandle, map_id: i64, lang: &str, force: bool
         "mapIds": map_ids,
         "zones": zones,
     });
+    slim_points(&mut entry);
     let _ = write_json(&path, &entry);
     Ok(entry)
 }

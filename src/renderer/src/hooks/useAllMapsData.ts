@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TEYVAT_MAP_ID, type MapPoint } from '../../../shared/mapTypes'
+import { loadMap } from '../lib/mapData'
 import { LANG } from './useMapData'
 
 /** One playable map (Teyvat or a sub-map), named in the UI language. */
@@ -43,27 +44,30 @@ export function useAllMapsData(): {
 
   useEffect(() => {
     let cancelled = false
-    const store = (mapId: number, points: MapPoint[], name?: string): void => {
+    // In one go for the sub-maps: the index below covers 90 000 points, and
+    // rebuilding it for each small map in turn costs a lot of memory churn.
+    const store = (maps: { id: number; points: MapPoint[]; name?: string }[]): void => {
       if (cancelled) return
-      setByMap((prev) => new Map(prev).set(mapId, points))
-      if (name) setNames((prev) => new Map(prev).set(mapId, name))
+      setByMap((prev) => new Map([...prev, ...maps.map((m) => [m.id, m.points] as const)]))
+      setNames((prev) => new Map([...prev, ...maps.flatMap((m) => (m.name ? [[m.id, m.name] as const] : []))]))
     }
-    window.api
-      .getMapData(LANG, false, TEYVAT_MAP_ID)
+    loadMap(LANG, TEYVAT_MAP_ID)
       .then((teyvat) => {
         if (cancelled) return
-        store(TEYVAT_MAP_ID, teyvat.points, teyvat.mapInfo.name)
+        store([{ id: TEYVAT_MAP_ID, points: teyvat.points, name: teyvat.mapInfo.name }])
         const catalogue = teyvat.mapIds?.length ? teyvat.mapIds : teyvat.areas.map((a) => a.map_id)
         const subIds = [...new Set(catalogue)].filter((id) => id !== TEYVAT_MAP_ID)
         setExpectedIds([TEYVAT_MAP_ID, ...subIds])
-        for (const mapId of subIds) {
-          window.api
-            .getMapData(LANG, false, mapId)
-            .then((result) => store(mapId, result.points, result.mapInfo.name))
-            // A sub-map with no tiles yet (fetchMapInfo throws) is skipped,
-            // but still counted as settled so `loaded` can become true.
-            .catch(() => store(mapId, []))
-        }
+        void Promise.all(
+          subIds.map((id) =>
+            loadMap(LANG, id).then(
+              (r) => ({ id, points: r.points, name: r.mapInfo.name }),
+              // A sub-map with no tiles yet (fetchMapInfo throws) is skipped,
+              // but still counted as settled so `loaded` can become true.
+              () => ({ id, points: [] })
+            )
+          )
+        ).then(store)
       })
       .catch(() => {})
     return () => {

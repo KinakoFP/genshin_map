@@ -192,6 +192,8 @@ export function MapView({
       crs={L.CRS.Simple}
       bounds={contentBounds}
       boundsOptions={{ padding: [24, 24] }}
+      // Fading gives every single tile its own graphics layer.
+      fadeAnimation={false}
       minZoom={-4}
       maxZoom={4}
       zoomControl={false}

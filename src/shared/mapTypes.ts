@@ -59,6 +59,9 @@ export interface MapPoint {
   point_group?: { group_id: number; floor_id: number }
 }
 
+/** A point as the backend sends it: id, label, x, y, area, level, then its group and floor if any. */
+export type PointRow = [number, number, number, number, number, number, number?, number?]
+
 export interface AreaLabel {
   id: number
   name: string
@@ -112,6 +115,9 @@ export interface MapDataPayload {
   /** Zones of every nation on this map. Missing on payloads cached before it existed. */
   zones?: MapZone[]
 }
+
+/** The same on the wire, points as rows (lib/mapData.ts turns them into MapPoint). */
+export type MapDataWire = Omit<MapDataPayload, 'points'> & { points: PointRow[] | MapPoint[] }
 
 /** Community details for one point (HoYoLAB `/v1/map/point/info`), loaded on click. */
 export interface PointInfo {

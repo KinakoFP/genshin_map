@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { loadMap } from '../lib/mapData'
 import { TEYVAT_MAP_ID, type MapDataPayload } from '../../../shared/mapTypes'
 
 export type MapData = MapDataPayload
@@ -19,8 +20,7 @@ export function useMapData(mapId: number = TEYVAT_MAP_ID): {
     (forceRefresh = false) => {
       setLoading(true)
       setError(null)
-      window.api
-        .getMapData(LANG, forceRefresh, mapId)
+      loadMap(LANG, mapId, forceRefresh)
         .then((result: MapData) => setData(result))
         .catch((err: Error) => setError(err.message))
         .finally(() => setLoading(false))

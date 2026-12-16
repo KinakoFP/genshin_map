@@ -29,6 +29,11 @@ function groupPointsByLabel(points: MapPoint[]): Map<number, MapPoint[]> {
   return map
 }
 
+/** Markers kept beyond the visible map, as a share of its size. */
+const MARGIN = 0.35
+/** Refreshed each time the map has moved this share of the screen: often, so little at once. */
+const STEP = 0.08
+
 interface ClusterMeta {
   iconUrl: string
 }
@@ -145,11 +150,37 @@ export function MarkerLayer({
       iconCreateFunction: clusterIcon
     })
 
+    // Markers are kept in the page for the visible part of the map plus a
+    // margin. The plugin's own (a whole screen on every side, refreshed when
+    // the map stops) meant nine screens of markers; a third of a screen is
+    // enough when it's also refreshed while moving.
+    const internals = clusterGroup as unknown as {
+      _getExpandedVisibleBounds: () => L.LatLngBounds
+      _moveEnd: () => void
+    }
+    internals._getExpandedVisibleBounds = () => map.getBounds().pad(MARGIN)
+    let shownAt = map.getCenter()
+    const follow = (): void => {
+      const c = map.getCenter()
+      const b = map.getBounds()
+      const far =
+        Math.abs(c.lat - shownAt.lat) > (b.getNorth() - b.getSouth()) * STEP ||
+        Math.abs(c.lng - shownAt.lng) > (b.getEast() - b.getWest()) * STEP
+      if (!far || (map as unknown as { _animatingZoom?: boolean })._animatingZoom) return
+      shownAt = c
+      internals._moveEnd()
+    }
+    const settled = (): void => void (shownAt = map.getCenter())
+    map.on('move', follow)
+    map.on('moveend', settled)
+
     clusterRef.current = clusterGroup
     trackedRef.current = new Map()
     map.addLayer(clusterGroup)
 
     return () => {
+      map.off('move', follow)
+      map.off('moveend', settled)
       map.removeLayer(clusterGroup)
       clusterRef.current = null
       trackedRef.current = new Map()
