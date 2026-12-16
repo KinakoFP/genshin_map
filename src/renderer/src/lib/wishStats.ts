@@ -1,12 +1,15 @@
 import type { PastBanner, Wish, WishAccount, WishBanner } from '../../../shared/wishTypes'
+import { RADIANCE_STREAK } from './gacha'
 import { nameKey } from './talentPriority'
 
 /**
- * How a 5★ came: `won` / `lost` the 50/50, `sure` after a lost one, or
+ * How a 5★ came: `won` / `lost` the 50/50, `radiance` when won after three
+ * lost in a row (the one case « Capture de brillance » is certain; the game's
+ * history never names it), `sure` after a lost one, or
  * `featured` when it's the banner's but nothing says which (the first known
  * 5★, or after a banner we know nothing of).
  */
-export type Outcome = 'won' | 'lost' | 'sure' | 'featured'
+export type Outcome = 'won' | 'radiance' | 'lost' | 'sure' | 'featured'
 
 export interface FiveStar {
   wish: Wish
@@ -28,6 +31,12 @@ export interface BannerStats {
   average: number | null
   won: number
   lost: number
+  /** 50/50 lost in a row, guaranteed 5★ in between not counted. */
+  streak: number
+  /** False when the history starts in the middle of a run: there may be more. */
+  streakKnown: boolean
+  /** Featured 5★ of the banners open now, as `nameKey` writes them. */
+  live: string[]
 }
 
 /** Pity at which the 5★ is certain (the beginners' banner only has 20 wishes). */
@@ -65,6 +74,7 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
   const wishes = account.wishes[kind] ?? []
   const windows = bannerWindows(banners, kind, account.region)
   const rateUp = kind === '301' || kind === '302'
+  const now = Date.now() + serverOffset(account.region) * HOUR
   const fives: FiveStar[] = []
   let pity5 = 0
   let pity4 = 0
@@ -72,6 +82,8 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
   let won = 0
   let lost = 0
   let guaranteed: boolean | null = null
+  let streak = 0
+  let streakKnown = false
   for (const wish of wishes) {
     pity5++
     pity4++
@@ -84,16 +96,33 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
     if (rateUp) {
       const at = clock(wish.time)
       const live = windows.filter((w) => at >= w.from && at <= w.to)
-      if (!live.length) guaranteed = null
-      else if (live.some((w) => w.featured.includes(nameKey(wish.name).toLowerCase()))) {
-        outcome = guaranteed === null ? 'featured' : guaranteed ? 'sure' : 'won'
+      if (!live.length) {
+        guaranteed = null
+        streak = 0
+        streakKnown = false
+      } else if (live.some((w) => w.featured.includes(nameKey(wish.name).toLowerCase()))) {
+        outcome =
+          guaranteed === null
+            ? 'featured'
+            : guaranteed
+              ? 'sure'
+              : kind === '301' && streak >= RADIANCE_STREAK
+                ? 'radiance'
+                : 'won'
         guaranteed = false
       } else {
         outcome = 'lost'
         guaranteed = true
       }
-      if (outcome === 'won') won++
-      if (outcome === 'lost') lost++
+      if (outcome === 'won' || outcome === 'radiance') {
+        won++
+        streak = 0
+        streakKnown = true
+      }
+      if (outcome === 'lost') {
+        lost++
+        streak++
+      }
     }
     fives.push({ wish, pity: pity5, atLeast: fives.length === 0, outcome })
     pity5 = 0
@@ -109,7 +138,10 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
     guaranteed: rateUp ? guaranteed : null,
     average: counted.length ? counted.reduce((s, f) => s + f.pity, 0) / counted.length : null,
     won,
-    lost
+    lost,
+    streak,
+    streakKnown,
+    live: [...new Set(windows.filter((w) => now >= w.from && now <= w.to).flatMap((w) => w.featured))].map((n) => n.toUpperCase())
   }
 }
 

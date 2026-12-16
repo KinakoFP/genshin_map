@@ -1,3 +1,5 @@
+import { RADIANCE_STREAK } from './gacha'
+
 /**
  * Primogem forecast up to a date. Every rate is an input the player can
  * change (defaults are the usual values); monthly resets are counted on the
@@ -24,6 +26,8 @@ export interface PrimoInputs {
   /** Current pity on the character banner, and whether the next 5★ is guaranteed. */
   pity: number
   guaranteed: boolean
+  /** 50/50 lost in a row: at three, « Capture de brillance » makes the next one sure. */
+  lossStreak: number
   /** Of the wishes, how many go to the weapon banner. */
   weaponWishes: number
   weaponPity: number
@@ -43,6 +47,7 @@ export const DEFAULT_PRIMOS: PrimoInputs = {
   shopFates: true,
   pity: 0,
   guaranteed: false,
+  lossStreak: 0,
   weaponWishes: 0,
   weaponPity: 0,
   fatePoint: false
@@ -98,6 +103,6 @@ export function forecast(input: PrimoInputs, target: Date, now = new Date()): Pr
     lines.push({ label: 'Passe de combat (Hymne gnostique)', primos: Math.round(perVersion * 680), fates: Math.floor(perVersion * 4) })
   const totalPrimos = lines.reduce((s, l) => s + l.primos, 0)
   const totalFates = lines.reduce((s, l) => s + l.fates, 0)
-  const worstCase = Math.max(0, 90 - input.pity) + (input.guaranteed ? 0 : 90)
+  const worstCase = Math.max(0, 90 - input.pity) + (input.guaranteed || input.lossStreak >= RADIANCE_STREAK ? 0 : 90)
   return { days, lines, totalPrimos, totalFates, wishes: Math.floor(totalPrimos / 160) + totalFates, worstCase }
 }

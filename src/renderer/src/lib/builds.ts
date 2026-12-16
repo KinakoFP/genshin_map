@@ -542,3 +542,14 @@ export function artifactsToReplace(
     })
     .sort((x, y) => Number(!!y.wrongMain) - Number(!!x.wrongMain) || x.rolls - y.rolls)
 }
+
+/** By element as the game's data names it. */
+export const GAME_ELEMENT_COLOR: Record<string, string> = {
+  Fire: '#ef7a35',
+  Water: '#4cc2f1',
+  Electric: '#b08fc2',
+  Grass: '#a5c83b',
+  Wind: '#74c2a8',
+  Rock: '#f0b232',
+  Ice: '#9fd6e3'
+}

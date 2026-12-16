@@ -64,6 +64,7 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
         setKnown({
           pity: character.pity5,
           weaponPity: weapon.pity5,
+          lossStreak: Math.min(3, character.streak),
           ...(character.guaranteed !== null && { guaranteed: character.guaranteed })
         })
       },
@@ -74,8 +75,8 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
   const enough = result.wishes >= result.worstCase
   const weaponWishes = Math.min(value.weaponWishes, result.wishes)
   const charOdds = useMemo(
-    () => characterOdds(result.wishes - weaponWishes, value.pity, value.guaranteed),
-    [result.wishes, weaponWishes, value.pity, value.guaranteed]
+    () => characterOdds(result.wishes - weaponWishes, value.pity, value.guaranteed, value.lossStreak),
+    [result.wishes, weaponWishes, value.pity, value.guaranteed, value.lossStreak]
   )
   const wOdds = useMemo(
     () => (weaponWishes > 0 ? weaponOdds(weaponWishes, value.weaponPity, value.fatePoint) : null),
@@ -134,6 +135,11 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
             <NumberField label="Destins entrelacés" value={value.fates} onChange={(v) => set('fates', v)} />
             <NumberField label="Poussière d’étoile" value={value.starglitter} onChange={(v) => set('starglitter', v)} />
             <NumberField label="Pity actuelle" value={value.pity} onChange={(v) => set('pity', Math.min(89, v))} />
+            <NumberField
+              label="50/50 perdus d’affilée"
+              value={value.lossStreak}
+              onChange={(v) => set('lossStreak', Math.min(3, v))}
+            />
           </div>
           <label className="pad-settings__toggle">
             <input type="checkbox" checked={value.guaranteed} onChange={(e) => set('guaranteed', e.target.checked)} />
@@ -260,8 +266,8 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
             Point de la Voie de l’Épitomé déjà gagné
           </label>
           <p className="build-note">
-            Calcul exact avec la pity progressive (dès le 74e vœu perso, le 63e arme), le 50/50 à environ 55 % avec la
-            Lumière captivante, et 37,5 % pour l’arme choisie.
+            Calcul exact avec la pity progressive (dès le 74e vœu perso, le 63e arme), le 50/50 à 55 % au total avec la Capture
+            de brillance (certaine après 3 pertes d’affilée), et 37,5 % pour l’arme choisie.
           </p>
           <p className="build-note">
             Estimation : les événements varient d’une version à l’autre. Abîme le 16 et Théâtre le 1er de chaque mois.

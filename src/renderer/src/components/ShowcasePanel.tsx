@@ -15,6 +15,7 @@ import {
   formatStat,
   iconUrl,
   mainStatsOf,
+  GAME_ELEMENT_COLOR,
   splashUrl,
   statKeys,
   statOf,
@@ -30,15 +31,6 @@ import { TeamsGuide } from './TeamsGuide'
 import { ConstellationsPanel } from './ConstellationsPanel'
 import { InvestmentPanel } from './InvestmentPanel'
 
-const ELEMENT_COLOR: Record<string, string> = {
-  Fire: '#ef7a35',
-  Water: '#4cc2f1',
-  Electric: '#b08fc2',
-  Grass: '#a5c83b',
-  Wind: '#74c2a8',
-  Rock: '#f0b232',
-  Ice: '#9fd6e3'
-}
 
 function avatarInfo(idx: NameIndex | null, id: number) {
   const a = idx?.names.avatars[String(id)]
@@ -175,7 +167,7 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
                     <li key={a.id}>
                       <button
                         className={`showcase-card rank-${info.rank}`}
-                        style={{ '--el': ELEMENT_COLOR[info.element] ?? 'var(--accent)' } as CSSProperties}
+                        style={{ '--el': GAME_ELEMENT_COLOR[info.element] ?? 'var(--accent)' } as CSSProperties}
                         onClick={() => setOpenId(a.id)}
                       >
                         {info.icon ? (
@@ -259,7 +251,7 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
   const guide = info.en ? talentGuideByName(info.en) : null
   const [buildIndex, setBuildIndex] = useState<number | undefined>(undefined)
   const build = guide ? pickBuild(guide, buildIndex) : null
-  const color = ELEMENT_COLOR[info.element] ?? 'var(--accent)'
+  const color = GAME_ELEMENT_COLOR[info.element] ?? 'var(--accent)'
 
   // Stats the build cares about: main stats of sands/goblet/circlet and the substats.
   const wanted = useMemo(() => {

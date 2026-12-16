@@ -6963,36 +6963,6 @@ select option {
 .wish-account .link-btn {
   margin-left: auto;
 }
-.wish-pity {
-  display: grid;
-  grid-template-columns: 56px 1fr 60px;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-.wish-pity__bar {
-  height: 6px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-.wish-pity__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: #d9b36a;
-}
-.wish-pity.is-rank-4 .wish-pity__bar span {
-  background: #a98bd0;
-}
-.wish-pity strong {
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.wish-pity small,
-.wish-list small,
 .wish-rows small {
   color: var(--text-tertiary);
   font-size: 11px;
@@ -7011,50 +6981,12 @@ select option {
 .wish-figures strong {
   color: var(--text-primary);
 }
-.wish-list,
 .wish-rows {
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.wish-list li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-}
-.wish-list__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--text-primary);
-  font-size: 13px;
-}
-.wish-list strong {
-  font-variant-numeric: tabular-nums;
-}
-.wish-list .is-good {
-  color: #8fd0a4;
-}
-.wish-list .is-ok {
-  color: #d9b36a;
-}
-.wish-list .is-bad {
-  color: #e08a78;
-}
-.wish-icon {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: rgba(169, 139, 208, 0.25);
-  object-fit: cover;
-}
-.wish-icon.rank-5 {
-  background: rgba(217, 179, 106, 0.28);
 }
 .wish-rows li {
   display: flex;
@@ -7069,4 +7001,251 @@ select option {
 }
 .wish-rows .is-rank-4 {
   color: #b79be0;
+}
+
+/* Pity, guarantee and « Capture de brillance » (WishCards). */
+.wish-hero {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--el) 30%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.03) 30%, color-mix(in srgb, var(--el) 24%, transparent));
+}
+.wish-hero > * {
+  position: relative;
+}
+.wish-hero > .wish-hero__art {
+  position: absolute;
+  top: -18px;
+  right: -92px;
+  height: 218px;
+  mask-image: linear-gradient(90deg, transparent 18%, #000 45%), linear-gradient(180deg, #000 52%, transparent 88%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.wish-hero__live {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wish-hero__live div {
+  display: flex;
+  gap: 6px;
+}
+.wish-hero__live button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--el) 30%, #14171b);
+}
+.wish-hero__live button.is-on {
+  border-color: var(--el);
+}
+.wish-hero__live img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wish-hero__pity {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+.wish-hero__pity strong {
+  color: var(--text-primary);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1;
+}
+.wish-hero__pity em {
+  margin-left: 4px;
+  font-size: 12px;
+  font-style: normal;
+}
+.wish-hero__pity .wish-hero__four {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: rgba(10, 12, 15, 0.72);
+}
+.wish-meter {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.wish-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b98f45, #f0d08a);
+}
+.wish-meter i {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 13px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.wish-hero__note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+.wish-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 12, 15, 0.72);
+  --tone: var(--text-secondary);
+}
+.wish-next.is-sure {
+  --tone: #8fd0a4;
+}
+.wish-next.is-even {
+  --tone: #e6c27a;
+}
+.wish-next.is-radiance {
+  --tone: #f3c3ea;
+}
+.wish-next div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wish-next b {
+  color: var(--tone);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.wish-next small,
+.wish-radiance small {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.wish-next strong {
+  flex-shrink: 0;
+  color: var(--tone);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wish-radiance {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 12, 15, 0.72);
+}
+.wish-radiance__name {
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+.wish-radiance.is-sure .wish-radiance__name {
+  color: #f3c3ea;
+}
+.wish-radiance small {
+  grid-column: 1 / -1;
+}
+.wish-radiance__dots {
+  display: flex;
+  gap: 7px;
+}
+.wish-radiance__dots i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid rgba(243, 195, 234, 0.6);
+  transform: rotate(45deg);
+}
+.wish-radiance__dots i.is-on {
+  background: #f3c3ea;
+}
+.wish-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wish-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--el) 28%, transparent);
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--el) 34%, #14171b), #14171b 72%);
+}
+.wish-card > img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.wish-card.is-weapon > img {
+  padding: 10px;
+}
+.wish-card__pity {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(10, 12, 15, 0.82);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wish-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: auto;
+  padding: 6px 8px 8px;
+  background: #14171b;
+}
+.wish-card__text b {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wish-card__text small {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.wish-card .is-good {
+  color: #8fd0a4;
+}
+.wish-card .is-ok {
+  color: #e6c27a;
+}
+.wish-card .is-bad {
+  color: #e9a494;
+}
+.wish-card .is-radiance {
+  color: #f3c3ea;
 }

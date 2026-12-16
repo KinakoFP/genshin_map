@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Wish, WishBanner, WishHistory, WishImportEvent } from '../../../shared/wishTypes'
 import { useBuildNames } from '../data/buildNamesStore'
 import { usePersistentState } from '../hooks/usePersistentState'
-import { iconUrl, type NameIndex } from '../lib/builds'
-import { nameKey } from '../lib/talentPriority'
-import { bannerStats, HARD_PITY, latestUid, type Outcome } from '../lib/wishStats'
+import { wishItem } from '../lib/wishItems'
+import { bannerStats, HARD_PITY, latestUid } from '../lib/wishStats'
 import { PanelHead } from './PanelFrame'
+import { FiveStarCards, WishSituation } from './WishCards'
 import { WishImport } from './WishImport'
 
 const BANNERS: { id: WishBanner; name: string }[] = [
@@ -15,47 +15,8 @@ const BANNERS: { id: WishBanner; name: string }[] = [
   { id: '500', name: 'Chronique' },
   { id: '100', name: 'Débutant' }
 ]
-const OUTCOME: Record<Outcome, { char: string; weapon: string; tone: string }> = {
-  won: { char: '50/50 gagné', weapon: 'arme vedette', tone: 'good' },
-  lost: { char: '50/50 perdu', weapon: 'hors vedette', tone: 'bad' },
-  sure: { char: 'garanti', weapon: 'garantie', tone: 'muted' },
-  featured: { char: 'vedette', weapon: 'arme vedette', tone: 'muted' }
-}
 const PAGE = 60
-
-function itemOf(name: string, idx: NameIndex | null): { name: string; icon: string | null } {
-  const key = nameKey(name)
-  const avatar = idx?.avatarByEn.get(key)
-  if (idx && avatar) return idx.names.avatars[avatar]
-  const weapon = idx?.weaponByEn.get(key)
-  return idx && weapon ? idx.names.weapons[weapon] : { name, icon: null }
-}
-
 const day = (time: string): string => new Date(`${time.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR')
-
-function Pity({ label, value, max, rank }: { label: string; value: number; max: number; rank: number }) {
-  return (
-    <div className={`wish-pity is-rank-${rank}`}>
-      <span>{label}</span>
-      <span className="wish-pity__bar">
-        <span style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
-      </span>
-      <strong>
-        {value}
-        <small> / {max}</small>
-      </strong>
-    </div>
-  )
-}
-
-function WishIcon({ wish, idx }: { wish: Wish; idx: NameIndex | null }) {
-  const { icon } = itemOf(wish.name, idx)
-  return icon ? (
-    <img className={`wish-icon rank-${wish.rank}`} src={iconUrl(icon)} alt="" loading="lazy" />
-  ) : (
-    <span className={`wish-icon rank-${wish.rank}`} />
-  )
-}
 
 /** « Mes vœux »: pity, 50/50 and every wish ever imported, by banner. */
 export function WishesPanel({ onClose, progress }: { onClose: () => void; progress: WishImportEvent | null }) {
@@ -149,20 +110,8 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
                 </button>
               ))}
             </div>
+            <WishSituation kind={banner} stats={stats} idx={idx} />
             <section className="build-block">
-              <Pity label="Pity 5★" value={stats.pity5} max={HARD_PITY[banner]} rank={5} />
-              <Pity label="Pity 4★" value={stats.pity4} max={10} rank={4} />
-              {stats.guaranteed !== null && (
-                <p className={`primo-verdict${stats.guaranteed ? ' is-ok' : ''}`}>
-                  {weapon
-                    ? stats.guaranteed
-                      ? 'Ta prochaine arme 5★ est une arme vedette, garantie.'
-                      : 'Ta prochaine arme 5★ a 75 % de chances d’être une arme vedette.'
-                    : stats.guaranteed
-                      ? 'Ton prochain 5★ est le perso vedette, garanti.'
-                      : 'Ton prochain 5★ se joue au 50/50.'}
-                </p>
-              )}
               <ul className="wish-figures">
                 <li>
                   <strong>{stats.total.toLocaleString('fr-FR')}</strong> vœux
@@ -188,39 +137,7 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
                 )}
               </ul>
             </section>
-            {stats.fives.length > 0 && (
-              <section className="build-block">
-                <header className="build-block__head">
-                  <span className="eyebrow">Tes 5★</span>
-                </header>
-                <ul className="wish-list">
-                  {stats.fives.map((f) => {
-                    const tone = f.pity >= HARD_PITY[banner] * 0.82 ? 'bad' : f.pity <= HARD_PITY[banner] * 0.55 ? 'good' : 'ok'
-                    return (
-                      <li key={f.wish.id}>
-                        <WishIcon wish={f.wish} idx={idx} />
-                        <span className="wish-list__main">
-                          <span>{itemOf(f.wish.name, idx).name}</span>
-                          <small>
-                            {day(f.wish.time)}
-                            {f.outcome && (
-                              <span className={`is-${OUTCOME[f.outcome].tone}`}> · {OUTCOME[f.outcome][weapon ? 'weapon' : 'char']}</span>
-                            )}
-                          </small>
-                        </span>
-                        <strong
-                          className={`is-${tone}`}
-                          title={f.atLeast ? 'Premier 5★ connu : des vœux plus anciens peuvent manquer' : `Obtenu au vœu ${f.pity}`}
-                        >
-                          {f.atLeast && '≥ '}
-                          {f.pity}
-                        </strong>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            )}
+            {stats.fives.length > 0 && <FiveStarCards key={`${uid}${banner}`} kind={banner} fives={stats.fives} idx={idx} />}
             <section className="build-block">
               <header className="build-block__head">
                 <span className="eyebrow">Historique</span>
@@ -232,7 +149,7 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
                 <ul className="wish-rows">
                   {rows.slice(0, shown).map((w) => (
                     <li key={w.id} className={`is-rank-${w.rank}`}>
-                      <span>{itemOf(w.name, idx).name}</span>
+                      <span>{wishItem(w.name, idx).name}</span>
                       <small>
                         {day(w.time)} {w.time.slice(11, 16)}
                       </small>
