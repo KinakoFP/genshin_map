@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import type { PromoCode } from '../../../shared/buildTypes'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { iconUrl } from '../lib/builds'
+import { PanelHead } from './PanelFrame'
 
 /**
- * « Codes promo »: the codes still active, with their rewards. « Échanger »
+ * « Codes d'échange »: the codes still active, with their rewards. « Échanger »
  * opens HoYoverse's gift page with the code filled in; codes ticked as used
  * are kept apart.
  */
@@ -45,8 +46,8 @@ export function CodesPanel({ onClose, onUnused }: { onClose: () => void; onUnuse
       </label>
       <div className="code-row__main">
         <button className="code-row__code" onClick={() => copy(c.code)} title="Copier le code">
-          {c.code}
-          <span className="code-row__copied">{copied === c.code ? 'copié' : ''}</span>
+          <span className="code-row__text">{c.code}</span>
+          {copied === c.code && <span className="code-row__copied">copié</span>}
         </button>
         <span className="code-row__rewards">
           {c.rewards.map((r, i) => (
@@ -60,7 +61,7 @@ export function CodesPanel({ onClose, onUnused }: { onClose: () => void; onUnuse
       </div>
       {!isUsed && (
         <button
-          className="ghost-btn ghost-btn--sm"
+          className="outline-btn code-row__redeem"
           onClick={() => {
             window.api.redeemCode(c.code).catch(() => {})
             toggle(c.code)
@@ -74,16 +75,21 @@ export function CodesPanel({ onClose, onUnused }: { onClose: () => void; onUnuse
   )
 
   return (
-    <section className="showcase plan codes" aria-label="Codes promo">
-      <header className="showcase__head">
-        <span className="showcase__title">Codes promo</span>
-        <button className="ghost-btn ghost-btn--sm" onClick={() => load(true)} disabled={state.loading} title="Recharger">
-          ↻
-        </button>
-        <button className="ghost-btn ghost-btn--sm" onClick={onClose} aria-label="Fermer les codes">
-          ✕
-        </button>
-      </header>
+    <section className="showcase plan codes" aria-label="Codes d'échange">
+      <PanelHead panel="codes" onClose={onClose} closeLabel="Fermer les codes">
+        <span className="showcase__title">
+          Codes d’échange{' '}
+          <button
+            className="ghost-btn ghost-btn--sm"
+            onClick={() => load(true)}
+            disabled={state.loading}
+            title="Recharger"
+            aria-label="Recharger les codes"
+          >
+            ↻
+          </button>
+        </span>
+      </PanelHead>
       <div className="showcase__scroll">
         {state.error && <p className="empty-note">{state.error}</p>}
         {state.loading && !state.codes && <p className="empty-note">Chargement des codes…</p>}

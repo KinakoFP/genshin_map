@@ -6251,7 +6251,7 @@ select option {
   font-variant-numeric: tabular-nums;
 }
 
-/* « Codes promo » (CodesPanel). */
+/* « Codes d'échange » (CodesPanel). */
 .side-triggers__badge {
   min-width: 16px;
   margin-left: auto;
@@ -6308,6 +6308,23 @@ select option {
 }
 .code-row.is-used .code-row__code {
   text-decoration: line-through;
+}
+.codes .showcase__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.code-row__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-row__redeem {
+  flex-shrink: 0;
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
 }
 .code-row__copied {
   color: #bfe3a0;
