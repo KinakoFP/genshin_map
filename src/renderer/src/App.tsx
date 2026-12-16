@@ -38,7 +38,7 @@ import {
   type LatLngPair
 } from './lib/coordTransform'
 import { TELEPORT_LABEL_IDS, teleportOptions } from './lib/teleport'
-import type { GamepadStatus } from './api'
+import type { GamepadStatus, MainAction, PanelName } from './api'
 import {
   getAncestorIds,
   getFarmTargetLabels,
@@ -52,7 +52,9 @@ import { CHAIN_KINDS, buildChains } from './lib/explore'
 import { ExplorePanel } from './components/ExplorePanel'
 import { ShowcasePanel } from './components/ShowcasePanel'
 import { PadNavigator, type PadMapActions } from './components/PadNavigator'
-import { PadReticle, type PadAim } from './components/PadReticle'
+import { PadReticle } from './components/PadReticle'
+import { useDetached } from './components/PanelFrame'
+import { padAim, padIndex } from './lib/padAim'
 import { DailyPlan } from './components/DailyPlan'
 import { PrimoCalculator } from './components/PrimoCalculator'
 import { CodesPanel } from './components/CodesPanel'
@@ -68,8 +70,6 @@ const EMPTY_ZONES: MapZone[] = []
 const legacyCharacter = readPersisted<string | null>('character')
 const legacyTeam: string[] = legacyCharacter ? [legacyCharacter] : []
 const ZERO_ORIGIN: [number, number] = [0, 0]
-/** How far from the map's centre (px) the controller's ✕ still reaches a point. */
-const PAD_REACH = 140
 
 export default function App() {
   const characterDataVersion = useCharacterDataVersion() // re-render children when fresh character data lands
@@ -156,10 +156,10 @@ export default function App() {
   }, [])
 
   const bodyStyle = useMemo(() => ({ opacity }), [opacity])
-  // At contrast=50 (default) this resolves to brightness(1) saturate(1) — a
-  // no-op filter — so the map looks unchanged until the slider is touched.
+  // No filter at all at contrast=50 (default): even a neutral one makes the
+  // whole map go through an extra full-size image on every frame.
   const mapLayerStyle = useMemo(
-    () => ({ filter: `brightness(${(0.8 + contrast / 250).toFixed(2)}) saturate(${(0.9 + contrast / 500).toFixed(2)})` }),
+    () => (contrast === 50 ? undefined : { filter: `brightness(${(0.8 + contrast / 250).toFixed(2)}) saturate(${(0.9 + contrast / 500).toFixed(2)})` }),
     [contrast]
   )
   const availableAreas = data?.areas ?? []
@@ -262,6 +262,8 @@ export default function App() {
       }),
     []
   )
+  // Panels in windows of their own (PanelFrame.tsx).
+  const detached = useDetached()
   // PlayStation controller (src-tauri/src/gamepad.rs), once PS is pressed:
   // PadNavigator gives each button its role, these are the ones on the map.
   const [gamepad, setGamepad] = useState<GamepadStatus | null>(null)
@@ -273,61 +275,32 @@ export default function App() {
     window.api.getGamepadStatus().then(setGamepad, () => {})
     return window.api.onGamepadStatus(setGamepad)
   }, [])
-  const padRef = useRef({ mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data })
-  padRef.current = { mapInstance, routeTour, routePoints, visibleLabelIds, collected, toggle, data }
-  // The point aimed at: nearest the map's centre, from the route's current
-  // group first, else any shown point. `done` picks among the collected ones
-  // (□ to uncheck), the others otherwise (✕ to collect).
-  const padTarget = useCallback((done: boolean): { point: MapPoint; x: number; y: number } | null => {
-    const { mapInstance: map, routeTour: tour, routePoints: pts, visibleLabelIds: shown, collected: got, data: d } =
-      padRef.current
-    if (!map || !d) return null
-    const origin = getEffectiveOrigin(d.mapInfo)
-    const pool = (tour.currentGroupPoints ?? pts.filter((p) => shown.has(p.label_id))).filter((p) => got.has(p.id) === done)
-    const centre = map.getSize().divideBy(2)
-    let best: { point: MapPoint; x: number; y: number; dist: number } | null = null
-    for (const p of pool) {
-      const [px, py] = gameToPixel(p.x_pos, p.y_pos, origin)
-      const at = map.latLngToContainerPoint(pixelToLatLng(px, py))
-      const dist = at.distanceTo(centre)
-      if (!best || dist < best.dist) best = { point: p, x: at.x, y: at.y, dist }
-    }
-    return best && best.dist < PAD_REACH ? best : null
-  }, [])
-  // Reticle while the controller drives the map: what ✕ and □ would act on.
-  const [padAim, setPadAim] = useState<{ next: PadAim | null; done: PadAim | null }>({ next: null, done: null })
+  // This window is the one driven (a detached panel may be instead).
+  const padMode = !!gamepad?.mapMode && gamepad.window === 'main'
   const [padMenu, setPadMenu] = useState(false)
-  const handlePadMenu = useCallback((open: boolean) => {
-    setPadMenu(open)
-    window.api.setGamepadMenu(open)
-  }, [])
-  const padMode = !!gamepad?.mapMode
-  useEffect(() => {
-    if (!padMode || padMenu || !mapInstance) {
-      setPadAim({ next: null, done: null })
-      return
-    }
-    const aim = (): void => setPadAim({ next: padTarget(false), done: padTarget(true) })
-    aim()
-    mapInstance.on('move zoom', aim)
-    return () => {
-      mapInstance.off('move zoom', aim)
-    }
-  }, [padMode, padMenu, mapInstance, padTarget, collected, routeTour.currentGroupPoints, visibleLabelIds])
+  const handlePadMenu = useCallback(
+    (open: boolean) => {
+      setPadMenu(open)
+      if (padMode) window.api.setGamepadMenu(open)
+    },
+    [padMode]
+  )
+  // What ✕ and □ can act on: the route's current group, else every shown point.
+  const padPoints = useMemo(() => {
+    if (!padMode) return null
+    return padIndex(
+      routeTour.currentGroupPoints ?? routePoints.filter((p) => visibleLabelIds.has(p.label_id)),
+      routeOrigin
+    )
+  }, [padMode, routeTour.currentGroupPoints, routePoints, visibleLabelIds, routeOrigin])
   const [openRequest, setOpenRequest] = useState<{ point: MapPoint } | null>(null)
   // Points collected with the controller, latest last: □ takes the last one
   // back when none is in reach (the route has already flown on).
   const padCollected = useRef<number[]>([])
+  const padZoom = useRef<number | null>(null)
+  const padAimNow = () => (mapInstance && padPoints ? padAim(mapInstance, padPoints, collected) : { next: null, done: null })
   const padMap: PadMapActions = {
-    direction: (dir, repeat) => {
-      if (routeTour.activeLabelIds.length === 0) {
-        const by = 110
-        mapInstance?.panBy([dir === 'left' ? -by : dir === 'right' ? by : 0, dir === 'up' ? -by : dir === 'down' ? by : 0], {
-          duration: 0.12
-        })
-        return
-      }
-      if (repeat) return
+    direction: (dir) => {
       const group = routeTour.currentGroupPoints
       if (dir === 'left') routeTour.prev()
       else if (dir === 'right') routeTour.next()
@@ -339,13 +312,13 @@ export default function App() {
       }
     },
     collect: () => {
-      const target = padTarget(false)
+      const target = padAimNow().next
       if (!target) return
       padCollected.current.push(target.point.id)
       toggle(target.point.id)
     },
     uncollect: () => {
-      let id = padTarget(true)?.point.id
+      let id = padAimNow().done?.point.id
       while (id === undefined && padCollected.current.length) {
         const last = padCollected.current.pop()!
         if (collected.has(last)) id = last
@@ -355,16 +328,57 @@ export default function App() {
       toggle(id)
     },
     details: () => {
-      const near = [padTarget(false), padTarget(true)].filter((t) => !!t)
-      const centre = mapInstance?.getSize().divideBy(2)
-      if (!near.length || !centre) return false
-      near.sort((a, b) => centre.distanceTo([a.x, a.y]) - centre.distanceTo([b.x, b.y]))
-      setOpenRequest({ point: near[0].point })
+      const { next, done } = padAimNow()
+      const target = next && done ? (next.dist <= done.dist ? next : done) : (next ?? done)
+      if (!target) return false
+      setOpenRequest({ point: target.point })
       return true
     },
-    zoom: (by) => (by > 0 ? mapInstance?.zoomIn() : mapInstance?.zoomOut()),
-    pan: (x, y) => mapInstance?.panBy([x * 22, y * 22], { animate: false }),
-    showcase: () => window.api.openShowcase()
+    // Pressed again during the zoom animation (Leaflet ignores it then): added up for after.
+    zoom: (by) => {
+      if (!mapInstance) return
+      const animating = !!(mapInstance as unknown as { _animatingZoom?: boolean })._animatingZoom
+      const to = Math.min(mapInstance.getMaxZoom(), Math.max(mapInstance.getMinZoom(), (padZoom.current ?? mapInstance.getZoom()) + by))
+      padZoom.current = to
+      const go = (): void => {
+        if (padZoom.current === null) return
+        mapInstance.once('zoomend', () => (padZoom.current = null))
+        if (padZoom.current !== mapInstance.getZoom()) mapInstance.setZoom(padZoom.current)
+        else padZoom.current = null
+      }
+      if (!animating) go()
+      else mapInstance.once('zoomend', () => {
+        padZoom.current = to
+        go()
+      })
+    },
+    // Moved like a mouse drag: the map's pane only, once per frame. Going
+    // through panBy would reload tiles and markers at every step.
+    mover: {
+      start: () => {
+        mapInstance?.stop()
+        mapInstance?.fire('movestart')
+      },
+      move: (dx, dy) => {
+        const map = mapInstance as unknown as { _animatingZoom?: boolean; _rawPanBy: (by: L.Point) => void; fire: (e: string) => void } | null
+        if (!map) return false
+        if (map._animatingZoom) return
+        map._rawPanBy({ x: dx, y: dy } as L.Point)
+        map.fire('move')
+      },
+      end: () => void mapInstance?.fire('moveend')
+    },
+    showcase: () => {
+      if (detached.panels.includes('showcase')) {
+        window.api.focusPadWindow('panel-showcase')
+        return false
+      }
+      if (minimap) exitMinimap()
+      const opens = panel !== 'showcase'
+      setPanel(opens ? 'showcase' : null)
+      return opens
+    },
+    closePanels: () => setPanel(null)
   }
 
   const currentTourGroup = useMemo(
@@ -496,9 +510,20 @@ export default function App() {
   // The Leaflet map is rebuilt for every map (MapView is keyed by map id):
   // forget the old instance as soon as the map changes, so nothing (the route
   // tour below, the zoom buttons) talks to a map that's being torn down.
+  // Same when the window is hidden (a panel detached alone): the map is taken
+  // down, which gives back its tiles and markers, and comes back in place.
+  const mapPlace = useRef<{ mapId: number; center: L.LatLng; zoom: number } | null>(null)
   useEffect(() => {
     setMapInstance(null)
-  }, [currentMapId])
+    if (!detached.mainVisible) setFlyTarget(null)
+  }, [currentMapId, detached.mainVisible])
+  useEffect(() => {
+    if (!mapInstance) return
+    const keep = (): void =>
+      void (mapPlace.current = { mapId: currentMapId, center: mapInstance.getCenter(), zoom: mapInstance.getZoom() })
+    mapInstance.on('moveend', keep)
+    return () => void mapInstance.off('moveend', keep)
+  }, [mapInstance, currentMapId])
 
   // Same again for a farm route whose points live on another map — started
   // only once the new map's Leaflet instance is up.
@@ -585,47 +610,76 @@ export default function App() {
     [routeTour.start, setVisibleLabelIds]
   )
 
-  const [showcaseOpen, setShowcaseOpen] = useState(false)
-  const [primoOpen, setPrimoOpen] = useState(false)
-  const [codesOpen, setCodesOpen] = useState(false)
-  // Active promo codes not ticked as used yet: a count on the « Codes promo » button.
+  // Active codes not ticked as used yet: a count on the « Codes d'échange » button.
   const [codesUnused, setCodesUnused] = useState(0)
   useEffect(() => {
+    let codes: string[] = []
+    const count = (): void => {
+      const used = readPersisted<string[]>('usedCodes') ?? []
+      setCodesUnused(codes.filter((c) => !used.includes(c)).length)
+    }
     window.api
       .getCodes(false)
       .then((d) => {
-        let used: string[] = []
-        try {
-          used = JSON.parse(localStorage.getItem('carnet:usedCodes') ?? '[]')
-        } catch {
-          used = []
-        }
-        setCodesUnused(d.codes.filter((c) => !used.includes(c.code)).length)
+        codes = d.codes.map((c) => c.code)
+        count()
       })
       .catch(() => {})
+    // Ticked in the detached panel.
+    const onStorage = (e: StorageEvent): void => void (e.key === 'carnet:usedCodes' && count())
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
   // « Plan du jour »: opens by itself once a game day when something is being farmed.
   const [planSeen, setPlanSeen] = usePersistentState<string>('dailyPlanSeen', '')
-  const [planOpen, setPlanOpen] = useState(
-    () => planSeen !== dayKey() && (teamNames.length > 0 || weaponNames.length > 0)
+  // The panel laid over the map beside the sidebar, one at a time (several at
+  // once: detached in their own windows, see PanelFrame).
+  const [panel, setPanel] = useState<PanelName | null>(() =>
+    planSeen !== dayKey() && (teamNames.length > 0 || weaponNames.length > 0) ? 'plan' : null
   )
   useEffect(() => {
-    if (planOpen) setPlanSeen(dayKey())
-  }, [planOpen])
-  // Alt+B from the game (main.rs open_build): opens « Ma vitrine » over the
-  // game, or closes it and hands the clicks back to the game.
-  const buildKeyRef = useRef({ showcaseOpen, interactive })
-  buildKeyRef.current = { showcaseOpen, interactive }
+    if (panel === 'plan') setPlanSeen(dayKey())
+  }, [panel])
+  // Its button in the sidebar: opens it, closes it, or brings it back here.
+  const togglePanel = (name: PanelName): void => {
+    if (detached.panels.includes(name)) window.api.attachPanel(name)
+    else setPanel((cur) => (cur === name ? null : name))
+  }
+  const [prefarmRequest, setPrefarmRequest] = useState(0)
   useEffect(
     () =>
-      window.api.onBuildShortcut(() => {
-        if (buildKeyRef.current.showcaseOpen) {
-          setShowcaseOpen(false)
-          if (buildKeyRef.current.interactive) window.api.toggleOverlayInteractive()
-        } else setShowcaseOpen(true)
+      window.api.onAttachPanel((name) => {
+        if (name === 'prefarm') setPrefarmRequest((n) => n + 1)
+        else setPanel(name)
       }),
     []
   )
+  const closePanel = useCallback(() => setPanel(null), [])
+  const isPanel = (name: PanelName): boolean => panel === name || detached.panels.includes(name)
+  // Alt+B from the game (main.rs open_build): opens « Ma vitrine » over the
+  // game, or closes it and hands the clicks back to the game.
+  const buildKeyRef = useRef({ panel, interactive })
+  buildKeyRef.current = { panel, interactive }
+  useEffect(
+    () =>
+      window.api.onBuildShortcut(() => {
+        if (buildKeyRef.current.panel === 'showcase') {
+          setPanel(null)
+          if (buildKeyRef.current.interactive) window.api.toggleOverlayInteractive()
+        } else setPanel('showcase')
+      }),
+    []
+  )
+
+  // Asked by the detached pre-farm window; waits for the map when it was hidden.
+  const [mainAction, setMainAction] = useState<MainAction | null>(null)
+  useEffect(() => window.api.onMainAction(setMainAction), [])
+  useEffect(() => {
+    if (!mainAction || !mapInstance || !data) return
+    setMainAction(null)
+    if (mainAction.kind === 'route') handleStartFarmRoute(mainAction.labelIds, mainAction.targets)
+    else showLabels(mainAction.labelIds, false)
+  }, [mainAction, mapInstance, data, handleStartFarmRoute, showLabels])
 
   // ---- Explo tab: puzzles in several pieces, tied to their lock ----
   const chains = useMemo(() => CHAIN_KINDS.flatMap((kind) => buildChains(routePoints, kind)), [routePoints])
@@ -1030,7 +1084,7 @@ export default function App() {
             <span>Chargement de la carte de Teyvat…</span>
           </div>
         )}
-        {data && (
+        {data && detached.mainVisible && (
           <MapView
             key={data.mapInfo.id}
             minimap={minimap}
@@ -1048,6 +1102,7 @@ export default function App() {
             onOpenQuest={setOpenQuestId}
             chainLinks={chainLinks}
             openRequest={openRequest}
+            place={mapPlace.current?.mapId === data.mapInfo.id ? mapPlace.current : null}
           />
         )}
       </div>
@@ -1137,47 +1192,16 @@ export default function App() {
           onEnterRegionMode={enterRegionMode}
           onExitRegionMode={exitRegionMode}
           onShowLabels={(ids) => showLabels(ids, false)}
-          showcaseOpen={showcaseOpen}
-          onToggleShowcase={() => {
-            setPlanOpen(false)
-            setPrimoOpen(false)
-            setCodesOpen(false)
-            setShowcaseOpen((v) => !v)
-          }}
-          planOpen={planOpen}
-          onTogglePlan={() => {
-            setShowcaseOpen(false)
-            setPrimoOpen(false)
-            setCodesOpen(false)
-            setPlanOpen((v) => !v)
-          }}
-          primoOpen={primoOpen}
-          onTogglePrimo={() => {
-            setShowcaseOpen(false)
-            setPlanOpen(false)
-            setCodesOpen(false)
-            setPrimoOpen((v) => !v)
-          }}
-          codesOpen={codesOpen}
+          isPanel={isPanel}
+          onTogglePanel={togglePanel}
           codesUnused={codesUnused}
-          onToggleCodes={() => {
-            setShowcaseOpen(false)
-            setPlanOpen(false)
-            setPrimoOpen(false)
-            setCodesOpen((v) => !v)
-          }}
+          prefarmRequest={prefarmRequest}
         />
       )}
-      {primoOpen && !showcaseOpen && !planOpen && <PrimoCalculator onClose={() => setPrimoOpen(false)} />}
-      {codesOpen && !showcaseOpen && !planOpen && !primoOpen && (
-        <CodesPanel onClose={() => setCodesOpen(false)} onUnused={setCodesUnused} />
-      )}
-      {planOpen && !showcaseOpen && (
-        <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={() => setPlanOpen(false)} />
-      )}
-      {showcaseOpen && (
-        <ShowcasePanel onClose={() => setShowcaseOpen(false)} sidebarHidden={sidebarCollapsed || !data} />
-      )}
+      {panel === 'primo' && <PrimoCalculator onClose={closePanel} />}
+      {panel === 'codes' && <CodesPanel onClose={closePanel} onUnused={setCodesUnused} />}
+      {panel === 'plan' && <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={closePanel} />}
+      {panel === 'showcase' && <ShowcasePanel onClose={closePanel} sidebarHidden={sidebarCollapsed || !data} />}
 
       {data && farming && !sidebarCollapsed && (
         <WeaponPanel
@@ -1234,17 +1258,12 @@ export default function App() {
         gamepadEnabled={gamepadEnabled}
         onGamepadEnabledChange={setGamepadEnabled}
       />
-      {padMode && !padMenu && mapInstance && (
-        <PadReticle
-          map={mapInstance}
-          aim={padAim.next}
-          done={padAim.done}
-          label={padAim.next ? labelsById.get(padAim.next.point.label_id) : undefined}
-          doneLabel={padAim.done ? labelsById.get(padAim.done.point.label_id) : undefined}
-        />
+      {padMode && !padMenu && mapInstance && padPoints && (
+        <PadReticle map={mapInstance} index={padPoints} collected={collected} labelsById={labelsById} />
       )}
       <PadNavigator
         active={padMode}
+        windows={gamepad?.windows ?? 1}
         routeActive={routeTour.activeLabelIds.length > 0}
         onMenuChange={handlePadMenu}
         map={padMap}

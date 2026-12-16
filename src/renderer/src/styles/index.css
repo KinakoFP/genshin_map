@@ -266,6 +266,8 @@ select option {
 .cat-row:focus-within .reveal,
 .farm-row:hover .reveal,
 .farm-row:focus-within .reveal,
+/* Held with the controller (PadNavigator), which has no hover. */
+[data-pad-held] .reveal,
 .reveal.is-active {
   display: grid;
 }
@@ -2295,6 +2297,7 @@ select option {
   color: var(--text-secondary);
 }
 .team__member:hover .team__remove,
+.team__member[data-pad-held] .team__remove,
 .team__remove:focus-visible {
   display: grid;
 }
@@ -4772,6 +4775,12 @@ select option {
   justify-content: space-between;
   padding: 12px 14px 8px 18px;
 }
+.showcase__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
 .showcase__title {
   font-size: 15px;
   font-weight: 600;
@@ -5598,6 +5607,8 @@ select option {
 }
 .pad-reticle__cross {
   position: absolute;
+  top: 50%;
+  left: 50%;
   width: 26px;
   height: 26px;
   transform: translate(-50%, -50%);
@@ -5637,20 +5648,32 @@ select option {
   stroke-dasharray: 3 4;
   opacity: 0.7;
 }
+.pad-reticle.is-zooming > :not(.pad-reticle__cross) {
+  visibility: hidden;
+}
+/* Placed on its point by PadReticle, with a transform only. */
+.pad-reticle__at {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
 .pad-reticle__ring {
   position: absolute;
-  width: 34px;
-  height: 34px;
+  top: -19px;
+  left: -19px;
+  width: 38px;
+  height: 38px;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35), 0 0 14px rgba(216, 199, 160, 0.55);
-  animation: pad-pulse 1.2s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35);
 }
 .pad-reticle__name {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 6px);
+  left: 0;
+  bottom: 25px;
   padding: 2px 8px;
   transform: translateX(-50%);
   border-radius: 99px;
@@ -5658,11 +5681,6 @@ select option {
   color: var(--text-primary);
   font-size: 11px;
   white-space: nowrap;
-}
-@keyframes pad-pulse {
-  50% {
-    transform: translate(-50%, -50%) scale(1.15);
-  }
 }
 
 /* « Plan du jour » (DailyPlan), in the showcase's spot beside the sidebar. */
@@ -6276,6 +6294,8 @@ select option {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -6690,11 +6710,10 @@ select option {
 }
 .pad-reticle__ring--done {
   border-style: dashed;
-  animation: none;
   opacity: 0.85;
 }
-.pad-reticle__ring--done .pad-reticle__name {
-  top: calc(100% + 6px);
+.pad-reticle__ring--done + .pad-reticle__name {
+  top: 25px;
   bottom: auto;
 }
 .pad-settings__group {
@@ -6757,4 +6776,84 @@ select option {
 .cons-gain__least {
   font-size: 0.85em;
   font-weight: 400;
+}
+
+/* Asking whether to keep the map when a panel is detached (PanelFrame). */
+.detach-ask {
+  position: absolute;
+  z-index: 30;
+  top: 46px;
+  right: 12px;
+  width: min(300px, calc(100% - 24px));
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-panel);
+}
+.detach-ask__title {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.detach-ask__text {
+  margin: 0 0 12px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.detach-ask__row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.detach-ask__row .link-btn {
+  align-self: center;
+}
+.prefarm-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.prefarm-head .detach-ask {
+  top: 34px;
+  right: 0;
+}
+
+/* A panel in its own window (PanelWindow.tsx): it fills it, its title bar moves it. */
+.panel-window {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  color: var(--text-primary);
+}
+.panel-window > .showcase {
+  inset: 0;
+  width: auto;
+  max-height: none;
+  background: var(--panel-solid);
+  box-shadow: none;
+  animation: none;
+}
+.panel-window .showcase__scroll {
+  flex: 1;
+  min-height: 0;
+}
+.panel-window .showcase__head {
+  cursor: grab;
+}
+.panel-window .showcase__head:active {
+  cursor: grabbing;
+}
+.panel-window .showcase__head .ghost-btn.is-on {
+  color: var(--accent);
+}
+.panel-window .pad-banner {
+  bottom: 10px;
+  width: max-content;
 }

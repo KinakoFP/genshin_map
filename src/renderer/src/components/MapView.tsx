@@ -56,7 +56,8 @@ export function MapView({
   chainLinks = [],
   minimap = false,
   routeTeleport = null,
-  openRequest
+  openRequest,
+  place
 }: {
   mapData: MapData
   visibleLabelIds: Set<number>
@@ -80,6 +81,8 @@ export function MapView({
   routeTeleport?: TeleportOption | null
   /** Controller: opens this point's sheet (a new object each time). */
   openRequest?: { point: MapPoint } | null
+  /** Where the map was when last taken down, to come back there. */
+  place?: { center: L.LatLng; zoom: number } | null
 }) {
   const { detail, detail_v2 } = mapData.mapInfo
   const usePyramid = !!detail_v2?.map_version
@@ -190,8 +193,9 @@ export function MapView({
   return (
     <MapContainer
       crs={L.CRS.Simple}
-      bounds={contentBounds}
-      boundsOptions={{ padding: [24, 24] }}
+      {...(place
+        ? { center: place.center, zoom: place.zoom }
+        : { bounds: contentBounds, boundsOptions: { padding: [24, 24] as [number, number] } })}
       // Fading gives every single tile its own graphics layer.
       fadeAnimation={false}
       minZoom={-4}

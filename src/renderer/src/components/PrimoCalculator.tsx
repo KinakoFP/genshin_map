@@ -3,6 +3,7 @@ import { UPCOMING_CHARACTERS } from '../data/upcoming'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { DEFAULT_PRIMOS, forecast, type PrimoInputs } from '../lib/primos'
 import { characterOdds, percent, weaponOdds } from '../lib/gacha'
+import { PanelHead } from './PanelFrame'
 import { BannerValue } from './BannerValue'
 
 const iso = (d: Date): string => d.toISOString().slice(0, 10)
@@ -62,12 +63,9 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
 
   return (
     <section className="showcase plan primo" aria-label="Primogemmes">
-      <header className="showcase__head">
+      <PanelHead panel="primo" onClose={onClose} closeLabel="Fermer le calculateur">
         <span className="showcase__title">Primogemmes</span>
-        <button className="ghost-btn ghost-btn--sm" onClick={onClose} aria-label="Fermer le calculateur">
-          ✕
-        </button>
-      </header>
+      </PanelHead>
       <div className="showcase__scroll">
         <section className="build-block">
           <header className="build-block__head">

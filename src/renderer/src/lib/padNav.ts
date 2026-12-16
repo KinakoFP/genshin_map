@@ -8,7 +8,7 @@ export type Direction = 'up' | 'down' | 'left' | 'right'
 
 const TARGETS = 'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"]'
 /** Layers that hold the controller until closed, topmost first. */
-const LAYERS = ['.pad-keys', '.pp-lightbox', '.mini-dialog', '.pp-docked', '.char-picker__panel, .weapon-picker__panel, [role="dialog"]', '.rail__popover']
+const LAYERS = ['.pad-keys', '.detach-ask', '.pp-lightbox', '.mini-dialog', '.pp-docked', '.char-picker__panel, .weapon-picker__panel, [role="dialog"]', '.rail__popover']
 /** Parts of the screen L1/R1 go through, in order. */
 const ZONES = ['.sidebar', '.weapon-panel', '.showcase', '.leaflet-popup', '.right-stack', '.route', '.rail', '.statusbar', '.mini-bar']
 
@@ -149,7 +149,9 @@ export function step(current: HTMLElement, dir: Direction): HTMLElement | null {
 /** First thing to land on in an area: what's active there, else the top-left one. */
 export function entryOf(root: ParentNode): HTMLElement | null {
   const list = targetsIn(root).filter(open)
-  const closes = (e: HTMLElement): boolean => /^fermer/i.test(e.getAttribute('aria-label') ?? '')
+  // Not a title bar's buttons, nor one that closes.
+  const closes = (e: HTMLElement): boolean =>
+    /^fermer/i.test(e.getAttribute('aria-label') ?? '') || !!e.closest('.showcase__actions, [data-pad-back], .back-link')
   return (
     list.find((e) => e.matches('.is-active, .is-on, [aria-selected="true"]') && !closes(e)) ??
     list.find((e) => !closes(e)) ??

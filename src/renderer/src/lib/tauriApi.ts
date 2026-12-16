@@ -1,13 +1,13 @@
 import type { UpdateProgress } from '../../../shared/updateTypes'
 import type { QuestSyncProgress } from '../../../shared/questTypes'
-import type { PadButton, GamepadStatus } from '../api'
+import type { Detached, GamepadStatus, MainAction, PadButton, PanelName } from '../api'
 
 // Installs `window.api` (see api.d.ts) on top of the Tauri commands and
 // events defined in src-tauri/src/main.rs.
 interface TauriGlobal {
   core: { invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> }
   event: { listen: (name: string, cb: (e: { payload: unknown }) => void) => Promise<() => void> }
-  window: { getCurrentWindow: () => { startDragging: () => Promise<void> } }
+  window: { getCurrentWindow: () => { label: string; startDragging: () => Promise<void> } }
 }
 
 export function installTauriApi(): void {
@@ -20,6 +20,16 @@ export function installTauriApi(): void {
       (v) => v as T,
       (e) => Promise.reject(new Error(String(e)))
     )
+
+  const label = tauri.window.getCurrentWindow().label
+  const on = <T>(name: string, callback: (payload: T) => void): (() => void) => {
+    const unlisten = tauri.event.listen(name, (e) => callback(e.payload as T))
+    return () => void unlisten.then((fn) => fn())
+  }
+  // Controller events name the window they are for.
+  const here = <T extends { window: string }>(callback: (payload: T) => void) => (p: T): void => {
+    if (p.window === label) callback(p)
+  }
 
   const api: Window['api'] = {
     getMapData: (lang, forceRefresh = false, mapId) => call('get_map_data', { lang, forceRefresh, mapId }),
@@ -36,23 +46,25 @@ export function installTauriApi(): void {
     getBanners: () => call('get_banners'),
     redeemCode: (code: string) => call('redeem_code', { code }),
     setGamepadEnabled: (enabled: boolean) => void call('set_gamepad_enabled', { enabled }),
-    onGamepadStatus: (callback) => {
-      const unlisten = tauri.event.listen('gamepad-status', (e) => callback(e.payload as GamepadStatus))
-      return () => void unlisten.then((fn) => fn())
-    },
+    onGamepadStatus: (callback) => on<GamepadStatus>('gamepad-status', callback),
     setGamepadMenu: (open) => void call('set_gamepad_menu', { open }),
     leaveGamepadMode: () => void call('leave_gamepad_mode'),
-    openShowcase: () => void call('open_showcase'),
-    onGamepadButton: (callback) => {
-      const unlisten = tauri.event.listen('gamepad-button', (e) =>
-        callback(e.payload as { button: PadButton; repeat: boolean })
-      )
-      return () => void unlisten.then((fn) => fn())
-    },
-    onGamepadPan: (callback) => {
-      const unlisten = tauri.event.listen('gamepad-pan', (e) => callback(e.payload as { x: number; y: number }))
-      return () => void unlisten.then((fn) => fn())
-    },
+    focusPadWindow: (to) => void call('focus_pad_window', { label: to }),
+    nextPadWindow: (by) => void call('next_pad_window', { by }),
+    windowLabel: () => label,
+    getDetached: () => call('get_detached'),
+    onDetachedChange: (callback) => on<Detached>('detached-change', callback),
+    detachPanel: (panel, keepMain) => call('detach_panel', { panel, keepMain }),
+    closePanel: (panel) => void call('close_panel', { panel }),
+    attachPanel: (panel) => void call('attach_panel', { panel }),
+    onAttachPanel: (callback) => on<PanelName>('attach-panel', callback),
+    setMainVisible: (visible) => void call('set_main_visible', { visible }),
+    mainAction: (action) => void call('main_action', { action }),
+    onMainAction: (callback) => on<MainAction>('main-action', callback),
+    onCollectedChange: (callback) => on<number[]>('collected-change', callback),
+    onGamepadButton: (callback) =>
+      on('gamepad-button', here<{ button: PadButton; repeat: boolean; window: string }>(callback)),
+    onGamepadPan: (callback) => on('gamepad-pan', here<{ x: number; y: number; window: string }>(callback)),
     onBuildShortcut: (callback: () => void) => {
       const unlisten = tauri.event.listen('build-shortcut', () => callback())
       return () => void unlisten.then((fn) => fn())
@@ -133,7 +145,8 @@ export function installTauriApi(): void {
   // Frameless window: start a native window drag when the empty top band
   // (.app-drag-region) is grabbed.
   document.addEventListener('mousedown', (e) => {
-    if (e.button === 0 && (e.target as HTMLElement | null)?.closest('.app-drag-region')) {
+    const el = e.target as HTMLElement | null
+    if (e.button === 0 && el?.closest('.app-drag-region, .panel-window .panel-drag') && !el.closest('button, input, select, a, label')) {
       void tauri.window.getCurrentWindow().startDragging()
     }
   })

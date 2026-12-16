@@ -3,6 +3,7 @@
 mod characters;
 mod hoyolab;
 mod overlay;
+mod panels;
 mod quests;
 mod builds;
 mod gamepad;
@@ -49,6 +50,7 @@ fn set_minimap(app: &AppHandle, enabled: bool) {
 /// should follow (it calls set_minimap_mode once answered), so the overlay
 /// must take clicks for that dialog. While mini: straight back to full size.
 fn request_minimap_toggle(app: &AppHandle) {
+    panels::show_main(app, true);
     if overlay::MINIMAP.load(Ordering::SeqCst) {
         set_minimap(app, false);
     } else {
@@ -63,33 +65,47 @@ fn request_minimap_toggle(app: &AppHandle) {
 /// takes the keyboard (set_keyboard_focus).
 fn set_interactive(app: &AppHandle, interactive: bool) {
     INTERACTIVE.store(interactive, Ordering::SeqCst);
-    if let Some(win) = app.get_webview_window("main") {
+    for win in app.webview_windows().values() {
         let _ = win.set_ignore_cursor_events(!interactive);
     }
     if !interactive {
-        set_keyboard(app, false);
+        release_keyboard(app);
     }
     let _ = app.emit("overlay-focus-change", interactive);
 }
 
-/// Takes the keyboard (to type in a field) or gives it back to the game.
-fn set_keyboard(app: &AppHandle, enabled: bool) {
-    let was = KEYBOARD.swap(enabled, Ordering::SeqCst);
-    let Some(win) = app.get_webview_window("main") else { return };
-    if enabled {
-        overlay::set_no_activate(&win, false);
-        let _ = win.set_focus();
-    } else {
-        overlay::set_no_activate(&win, true);
-        if was {
-            overlay::focus_game();
-        }
+/// Takes the keyboard (to type in a field of `win`) or gives it back to the game.
+fn take_keyboard(win: &WebviewWindow) {
+    KEYBOARD.store(true, Ordering::SeqCst);
+    overlay::set_no_activate(win, false);
+    let _ = win.set_focus();
+}
+
+fn release_keyboard(app: &AppHandle) {
+    let was = KEYBOARD.swap(false, Ordering::SeqCst);
+    for win in app.webview_windows().values() {
+        overlay::set_no_activate(win, true);
+    }
+    if was {
+        overlay::focus_game();
     }
 }
 
 /// Alt+B: full size and taking clicks, then the renderer opens « Ma vitrine »
 /// on the last character looked at (or closes it, handing clicks back).
+/// Detached, it has its own window: that one is shown or hidden.
 pub(crate) fn open_build(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("panel-showcase") {
+        if win.is_visible().unwrap_or(true) {
+            let _ = win.hide();
+        } else {
+            let _ = win.show();
+            overlay::set_no_activate(&win, true);
+            set_interactive(app, true);
+        }
+        return;
+    }
+    panels::show_main(app, true);
     if overlay::MINIMAP.load(Ordering::SeqCst) {
         set_minimap(app, false);
     }
@@ -177,10 +193,24 @@ fn leave_gamepad_mode() {
     gamepad::LEAVE.store(true, Ordering::SeqCst);
 }
 
-/// △: same as Alt+B.
+/// △ with « Ma vitrine » detached: on to its window.
 #[tauri::command]
-fn open_showcase(app: AppHandle) {
-    open_build(&app);
+fn focus_pad_window(app: AppHandle, label: String) {
+    // ○ in a detached panel: the map if it's there, else the game.
+    if label == "main" && !panels::windows().contains(&label) {
+        return gamepad::LEAVE.store(true, Ordering::SeqCst);
+    }
+    if let Some(win) = app.get_webview_window(&label) {
+        let _ = win.show();
+        overlay::set_no_activate(&win, true);
+    }
+    gamepad::focus_window(&app, &label);
+}
+
+/// L1/R1 past a window's last area.
+#[tauri::command]
+fn next_pad_window(app: AppHandle, by: i32) {
+    gamepad::next_window(&app, by);
 }
 
 #[tauri::command]
@@ -199,8 +229,13 @@ fn get_collected(collected: State<Collected>) -> Vec<i64> {
 }
 
 #[tauri::command]
-fn toggle_collected(collected: State<Collected>, point_id: i64) -> Result<Vec<i64>, String> {
-    collected.toggle(point_id)
+fn toggle_collected(app: AppHandle, collected: State<Collected>, point_id: i64) -> Result<Vec<i64>, String> {
+    let ids = collected.toggle(point_id)?;
+    // Detached panels count what's left to farm.
+    if panels::is_open("prefarm") {
+        let _ = app.emit("collected-change", &ids);
+    }
+    Ok(ids)
 }
 
 #[tauri::command]
@@ -291,8 +326,12 @@ fn set_minimap_mode(app: AppHandle, enabled: bool) {
 }
 
 #[tauri::command]
-fn set_keyboard_focus(app: AppHandle, enabled: bool) {
-    set_keyboard(&app, enabled);
+fn set_keyboard_focus(app: AppHandle, window: WebviewWindow, enabled: bool) {
+    if enabled {
+        take_keyboard(&window);
+    } else {
+        release_keyboard(&app);
+    }
 }
 
 #[tauri::command]
@@ -308,6 +347,7 @@ fn minimize_window(window: WebviewWindow) {
 /// Really exits (not just hides): the process also owns the global Alt+G shortcut.
 #[tauri::command]
 fn close_window(app: AppHandle) {
+    panels::save_bounds(&app);
     app.exit(0);
 }
 
@@ -388,7 +428,14 @@ fn main() {
             set_gamepad_enabled,
             set_gamepad_menu,
             leave_gamepad_mode,
-            open_showcase,
+            focus_pad_window,
+            next_pad_window,
+            panels::detach_panel,
+            panels::close_panel,
+            panels::attach_panel,
+            panels::set_main_visible,
+            panels::get_detached,
+            panels::main_action,
             get_collected,
             toggle_collected,
             reset_labels,

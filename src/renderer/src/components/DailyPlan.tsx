@@ -5,6 +5,7 @@ import { usePersistentState } from '../hooks/usePersistentState'
 import { materialIconUrl } from '../lib/characterCost'
 import { talentDomains, weaponDomains, weeklyBosses, weekKey, type DomainLine } from '../lib/dailyPlan'
 import { DAY_LABELS } from '../lib/domainToday'
+import { PanelHead } from './PanelFrame'
 import { CharacterAvatar } from './CharacterAvatar'
 
 /** The game day turns at 04:00, like the domains. */
@@ -98,14 +99,11 @@ export function DailyPlan({
 
   return (
     <section className="showcase plan" aria-label="Plan du jour">
-      <header className="showcase__head">
+      <PanelHead panel="plan" onClose={onClose} closeLabel="Fermer le plan du jour">
         <span className="showcase__title">
           Plan du jour <span className="plan-day">· {day === 0 ? 'dimanche, tout est ouvert' : DAY_LABELS[day]}</span>
         </span>
-        <button className="ghost-btn ghost-btn--sm" onClick={onClose} aria-label="Fermer le plan du jour">
-          ✕
-        </button>
-      </header>
+      </PanelHead>
       <div className="showcase__scroll">
         {teamNames.length === 0 && weaponNames.length === 0 ? (
           <p className="showcase__help">

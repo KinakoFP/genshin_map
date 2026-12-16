@@ -200,7 +200,7 @@ function PrefarmDetail({
 
   return (
     <div className="prefarm-detail" style={{ '--element-color': elementColor(character.element) } as CSSProperties}>
-      <button className="link-btn prefarm-detail__back" onClick={onBack}>
+      <button className="link-btn prefarm-detail__back" data-pad-back onClick={onBack}>
         ‹ Tous les personnages à venir
       </button>
 
@@ -359,7 +359,7 @@ function PrefarmTotal({
 
   return (
     <div className="prefarm-detail prefarm-total">
-      <button className="link-btn prefarm-detail__back" onClick={onBack}>
+      <button className="link-btn prefarm-detail__back" data-pad-back onClick={onBack}>
         ‹ Tous les personnages à venir
       </button>
       <div className="prefarm-total__head">

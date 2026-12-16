@@ -22,6 +22,7 @@ import {
   type StatKey
 } from '../lib/builds'
 import { pickBuild } from '../lib/talentPriority'
+import { PanelHead } from './PanelFrame'
 import { BuildGuide } from './BuildGuide'
 import { buildScore } from '../lib/buildScore'
 import { WeaponSimulator } from './WeaponSimulator'
@@ -94,7 +95,7 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
 
   return (
     <section className={`showcase${sidebarHidden ? ' showcase--alone' : ''}`} aria-label="Ma vitrine">
-      <header className="showcase__head">
+      <PanelHead panel="showcase" onClose={onClose} closeLabel="Fermer la vitrine">
         {open ? (
           <button className="link-btn" data-pad-back onClick={() => setOpenId(null)}>
             ‹ Ma vitrine
@@ -102,10 +103,7 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
         ) : (
           <span className="showcase__title">Ma vitrine</span>
         )}
-        <button className="ghost-btn ghost-btn--sm" onClick={onClose} aria-label="Fermer la vitrine">
-          ✕
-        </button>
-      </header>
+      </PanelHead>
 
       <div className="showcase__scroll">
         {open && data ? (

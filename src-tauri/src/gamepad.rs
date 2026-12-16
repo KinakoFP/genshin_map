@@ -10,6 +10,7 @@
 //! The mode ends by itself after a while without input. Keyboard shortcuts
 //! keep working alongside, and the setting can switch the controller off.
 
+use crate::panels;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -35,6 +36,8 @@ pub static IN_MENU: AtomicBool = AtomicBool::new(false);
 /// The renderer asked to leave map mode (○ on the map).
 pub static LEAVE: AtomicBool = AtomicBool::new(false);
 static STATUS: Mutex<Option<GamepadStatus>> = Mutex::new(None);
+/// Window the buttons go to: the main one, or a detached panel (panels.rs).
+static TARGET: Mutex<String> = Mutex::new(String::new());
 
 #[derive(Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -43,14 +46,49 @@ pub struct GamepadStatus {
     /// Controller name when one is connected and readable.
     pub connected: Option<String>,
     pub map_mode: bool,
+    /// Window driven, and how many there are to go through.
+    pub window: String,
+    pub windows: usize,
+}
+
+impl GamepadStatus {
+    fn new(enabled: bool, connected: Option<String>, map_mode: bool) -> Self {
+        let windows = panels::windows();
+        Self { enabled, connected, map_mode, window: target(), windows: windows.len() }
+    }
+}
+
+/// The window driven, or the first one when it has gone.
+fn target() -> String {
+    let windows = panels::windows();
+    let mut t = TARGET.lock().unwrap();
+    if !windows.contains(&t) {
+        *t = windows.first().cloned().unwrap_or_else(|| "main".into());
+    }
+    t.clone()
+}
+
+/// A window was opened, closed or hidden: tell which one is driven now.
+pub fn retarget(app: &AppHandle) {
+    let s = status();
+    set_status(app, GamepadStatus::new(s.enabled, s.connected, s.map_mode));
+}
+
+pub fn focus_window(app: &AppHandle, label: &str) {
+    *TARGET.lock().unwrap() = label.to_string();
+    retarget(app);
+}
+
+/// L1/R1 past the last area of a window: on to the next window.
+pub fn next_window(app: &AppHandle, by: i32) {
+    let windows = panels::windows();
+    let Some(at) = windows.iter().position(|w| *w == target()) else { return };
+    let next = (at as i32 + by).rem_euclid(windows.len() as i32) as usize;
+    focus_window(app, &windows[next]);
 }
 
 pub fn status() -> GamepadStatus {
-    STATUS.lock().unwrap().clone().unwrap_or(GamepadStatus {
-        enabled: ENABLED.load(Ordering::SeqCst),
-        connected: None,
-        map_mode: false,
-    })
+    STATUS.lock().unwrap().clone().unwrap_or_else(|| GamepadStatus::new(ENABLED.load(Ordering::SeqCst), None, false))
 }
 
 fn set_status(app: &AppHandle, s: GamepadStatus) {
@@ -140,12 +178,14 @@ struct Button {
     button: &'static str,
     /// Held d-pad direction, sent again.
     repeat: bool,
+    window: String,
 }
 
 #[derive(Clone, Serialize)]
 struct Pan {
     x: f32,
     y: f32,
+    window: String,
 }
 
 pub fn spawn(app: AppHandle) {
@@ -153,7 +193,7 @@ pub fn spawn(app: AppHandle) {
         let mut api: Option<hidapi::HidApi> = None;
         loop {
             if !ENABLED.load(Ordering::SeqCst) {
-                set_status(&app, GamepadStatus { enabled: false, connected: None, map_mode: false });
+                set_status(&app, GamepadStatus::new(false, None, false));
                 thread::sleep(Duration::from_secs(1));
                 continue;
             }
@@ -175,12 +215,13 @@ pub fn spawn(app: AppHandle) {
                 .find(|d| d.vendor_id() == SONY && (DUALSENSE.contains(&d.product_id()) || DUALSHOCK4.contains(&d.product_id())))
                 .map(|d| (d.clone(), DUALSENSE.contains(&d.product_id())));
             let Some((info, dualsense)) = found else {
-                set_status(&app, GamepadStatus { enabled: true, connected: None, map_mode: false });
-                thread::sleep(Duration::from_secs(2));
+                set_status(&app, GamepadStatus::new(true, None, false));
+                // Listing HID devices isn't free: not too often.
+                thread::sleep(Duration::from_secs(4));
                 continue;
             };
             let Ok(device) = info.open_device(hid) else {
-                set_status(&app, GamepadStatus { enabled: true, connected: None, map_mode: false });
+                set_status(&app, GamepadStatus::new(true, None, false));
                 thread::sleep(Duration::from_secs(3));
                 continue;
             };
@@ -199,8 +240,9 @@ fn read_loop(app: &AppHandle, device: &hidapi::HidDevice, dualsense: bool, name:
     let mut last_input = Instant::now();
     let mut last_pan = Instant::now();
     let mut next_repeat = Instant::now();
-    let send = |button: &'static str, repeat: bool| drop(app.emit("gamepad-button", Button { button, repeat }));
-    let status = |mode: bool| GamepadStatus { enabled: true, connected: Some(name.to_string()), map_mode: mode };
+    let mut was_stick = false;
+    let send = |button: &'static str, repeat: bool| drop(app.emit("gamepad-button", Button { button, repeat, window: target() }));
+    let status = |mode: bool| GamepadStatus::new(true, Some(name.to_string()), mode);
     set_status(app, status(false));
     LEAVE.store(false, Ordering::SeqCst);
     while ENABLED.load(Ordering::SeqCst) {
@@ -239,6 +281,8 @@ fn read_loop(app: &AppHandle, device: &hidapi::HidDevice, dualsense: bool, name:
                     last_input = Instant::now();
                     send(d, true);
                 }
+                // Let go: a held direction moves the map until then.
+                (None, Some(_)) => send("release", false),
                 _ => {}
             }
             for ((name, now), (_, before)) in pad.buttons().into_iter().zip(prev.buttons()) {
@@ -246,14 +290,19 @@ fn read_loop(app: &AppHandle, device: &hidapi::HidDevice, dualsense: bool, name:
                     send(name, false);
                 }
             }
+            // A speed, not a step: the renderer moves smoothly between two of
+            // these (lib/padMotion.ts), and stops on the final zero.
             if stick && last_pan.elapsed() >= Duration::from_millis(33) {
                 last_pan = Instant::now();
-                let _ = app.emit("gamepad-pan", Pan { x: pad.rx, y: pad.ry });
+                let _ = app.emit("gamepad-pan", Pan { x: pad.rx, y: pad.ry, window: target() });
+            } else if !stick && was_stick {
+                let _ = app.emit("gamepad-pan", Pan { x: 0.0, y: 0.0, window: target() });
             }
+            was_stick = stick;
         }
         prev = pad;
     }
-    set_status(app, GamepadStatus { enabled: ENABLED.load(Ordering::SeqCst), connected: None, map_mode: false });
+    set_status(app, GamepadStatus::new(ENABLED.load(Ordering::SeqCst), None, false));
 }
 
 #[cfg(test)]

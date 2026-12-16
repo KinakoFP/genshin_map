@@ -49,5 +49,16 @@ export function usePersistentState<T>(
     // codec is a module-level constant at every call site.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, value])
+  // Changed in another window (a detached panel): follow.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent): void => {
+      if (e.key !== PREFIX + key || e.newValue === null) return
+      const next = readPersisted(key, codec)
+      if (next !== undefined) setValue(next)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
   return [value, setValue]
 }

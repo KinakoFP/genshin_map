@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PadMotion, type PadMover } from '../lib/padMotion'
 import type { PadButton } from '../api'
 import {
   adjust,
@@ -68,36 +69,55 @@ function PadKeys({ field, onClose }: { field: Field; onClose: () => void }) {
   )
 }
 
+/** What □ takes off: the character or weapon the cursor is on. */
+const removeButton = (el: HTMLElement | null): HTMLElement | null =>
+  el?.closest('.team__member, .weapon-card')?.querySelector<HTMLElement>('.team__remove, .weapon-card__remove') ?? null
+
 export interface PadMapActions {
-  /** D-pad on the map: the route's groups, or moving when there is none. */
-  direction: (dir: Direction, repeat: boolean) => void
+  /** D-pad while a route is on: its groups. */
+  direction: (dir: Direction) => void
   collect: () => void
   uncollect: () => void
   /** Opens the aimed point's sheet; false when nothing is aimed. */
   details: () => boolean
   zoom: (by: 1 | -1) => void
-  pan: (x: number, y: number) => void
-  showcase: () => void
+  /** Moves the map, frame by frame. */
+  mover: PadMover
+  /** Opens « Ma vitrine », or closes it; true when it opens in this window. */
+  showcase: () => boolean
+  /** Closes the panels laid over the map. */
+  closePanels: () => void
 }
+
+/** In pixels of a d-pad direction. */
+const AXES: Record<Direction, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
+/** Rows whose secondary buttons only show under the mouse: shown when held too. */
+const HOVER_ROWS = '.cat-row, .farm-row, .team__member'
+/** Looking for open layers and covered targets costs more than following one: not on every frame. */
+const SCAN_EVERY = 100
 
 /**
  * PlayStation controller once PS has been pressed (src-tauri/src/gamepad.rs
  * sends the buttons). On the map it aims, collects and drives the route; L1
  * goes to the menus, where the d-pad reaches everything on screen, ✕ presses,
- * ○ goes back.
+ * ○ goes back. In a detached panel's window there is no map: menus only.
  */
 export function PadNavigator({
   active,
-  routeActive,
+  routeActive = false,
+  windows = 1,
   onMenuChange,
   map
 }: {
   active: boolean
-  routeActive: boolean
+  routeActive?: boolean
+  /** Windows on screen: L1/R1 go on to the next one past the last area. */
+  windows?: number
   onMenuChange: (menu: boolean) => void
-  map: PadMapActions
+  map?: PadMapActions
 }) {
-  const [menu, setMenu] = useState(false)
+  const [onMenus, setMenu] = useState(false)
+  const menu = onMenus || !map
   const [editing, setEditing] = useState(false)
   const [field, setField] = useState<Field | null>(null)
   const ring = useRef<HTMLDivElement>(null)
@@ -108,11 +128,21 @@ export function PadNavigator({
   const layer = useRef<HTMLElement | null>(null)
   /** Waiting for a panel or sheet that is opening. */
   const awaiting = useRef<{ selector: string; until: number } | null>(null)
-  const ref = useRef({ menu, editing, field, map })
-  ref.current = { menu, editing, field, map }
+  const ref = useRef({ menu, editing, field, map, routeActive, windows })
+  ref.current = { menu, editing, field, map, routeActive, windows }
+  const heldRow = useRef<Element | null>(null)
+  /** Something can be taken off with □ where the cursor is. */
+  const [removable, setRemovable] = useState(false)
 
   const hold = useCallback((el: HTMLElement | null) => {
     held.current = el
+    const row = el?.closest(HOVER_ROWS) ?? null
+    if (row !== heldRow.current) {
+      heldRow.current?.removeAttribute('data-pad-held')
+      row?.setAttribute('data-pad-held', '')
+      heldRow.current = row
+    }
+    setRemovable(!!removeButton(el))
     if (!el) return
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     // Leave a margin so the next ones show too.
@@ -131,9 +161,9 @@ export function PadNavigator({
     setMenu(false)
     setEditing(false)
     setField(null)
-    held.current = null
+    hold(null)
     awaiting.current = null
-  }, [])
+  }, [hold])
 
   useEffect(() => {
     if (!active) toMap()
@@ -149,8 +179,39 @@ export function PadNavigator({
     layer.current = topLayer()
     under.current = []
     let frame = 0
+    let scanned = 0
+    let visible = false
+    let drawn = ''
     const tick = (): void => {
       frame = requestAnimationFrame(tick)
+      const now = performance.now()
+      const scan = now - scanned >= SCAN_EVERY || !held.current?.isConnected || !!awaiting.current
+      if (scan) {
+        scanned = now
+        look()
+      }
+      const r = held.current?.getBoundingClientRect()
+      const box = ring.current
+      if (!box) return
+      if (scan || held.current !== shownFor) {
+        shownFor = held.current
+        visible = !!held.current && (held.current === layer.current || inView(held.current))
+      }
+      const at = r && visible ? `${r.left},${r.top},${r.width},${r.height}` : ''
+      if (at === drawn) return
+      drawn = at
+      if (!r || !visible) {
+        box.style.opacity = '0'
+        return
+      }
+      spot.current = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }
+      box.style.opacity = '1'
+      box.style.transform = `translate(${r.left - 4}px, ${r.top - 4}px)`
+      box.style.width = `${r.width + 8}px`
+      box.style.height = `${r.height + 8}px`
+    }
+    let shownFor: HTMLElement | null = null
+    const look = (): void => {
       const wait = awaiting.current
       if (wait) {
         const root = document.querySelector<HTMLElement>(wait.selector)
@@ -184,18 +245,6 @@ export function PadNavigator({
           setEditing(false)
         }
       }
-      const r = held.current?.getBoundingClientRect()
-      const box = ring.current
-      if (!box) return
-      if (!r || !held.current || (held.current !== top && !inView(held.current))) {
-        box.style.opacity = '0'
-        return
-      }
-      spot.current = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }
-      box.style.opacity = '1'
-      box.style.transform = `translate(${r.left - 4}px, ${r.top - 4}px)`
-      box.style.width = `${r.width + 8}px`
-      box.style.height = `${r.height + 8}px`
     }
     tick()
     return () => cancelAnimationFrame(frame)
@@ -210,6 +259,24 @@ export function PadNavigator({
 
   useEffect(() => {
     if (!active) return
+    // The stick moves the map, or the list the cursor is in.
+    let scroller: HTMLElement | null = null
+    let onMapNow = false
+    const motion = new PadMotion({
+      start: () => {
+        onMapNow = !ref.current.menu
+        if (onMapNow) return ref.current.map?.mover.start?.()
+        const el = held.current
+        const top = topLayer()
+        scroller = (el && scrollerOf(el)) ?? (top && targetsIn(top).map(scrollerOf).find(Boolean)) ?? null
+      },
+      move: (dx, dy) => {
+        if (onMapNow === ref.current.menu) return false
+        if (onMapNow) return ref.current.map?.mover.move(dx, dy)
+        scroller?.scrollBy(dx, dy)
+      },
+      end: () => void (onMapNow && ref.current.map?.mover.end?.())
+    })
     const enter = (el: HTMLElement | null): void => {
       hold(el)
       setMenu(true)
@@ -231,15 +298,17 @@ export function PadNavigator({
       if (panel) {
         // A character's page goes back to the list first.
         const inner = panel.querySelector<HTMLElement>('[data-pad-back]')
-        const close = inner ?? panel.querySelector<HTMLElement>('.showcase__head [aria-label^="Fermer"]')
-        if (close) {
-          // Then land in the list, or on the button that opened the panel.
-          const then = inner ? '.showcase' : '.side-triggers'
-          if (document.querySelector(then)) awaiting.current = { selector: then, until: performance.now() + 800 }
-          return close.click()
+        if (inner) {
+          awaiting.current = { selector: '.showcase', until: performance.now() + 800 }
+          return inner.click()
         }
       }
+      const actions = ref.current.map
+      // A detached window: the map takes over, or the game without it.
+      if (!actions) return window.api.focusPadWindow('main')
       el?.closest('.leaflet-popup')?.querySelector<HTMLElement>('.leaflet-popup-close-button')?.click()
+      // Nothing must be left over the map, wherever the cursor was.
+      actions.closePanels()
       toMap()
     }
 
@@ -288,14 +357,24 @@ export function PadNavigator({
           return repeat ? undefined : press()
         case 'circle':
           return goBack()
+        case 'square': {
+          const remove = removeButton(el)
+          if (!remove) return
+          // On to the next one left, to take several off in a row.
+          const rest = el?.closest('.team__strip') ? '.team__strip' : '.weapon-panel'
+          remove.click()
+          awaiting.current = { selector: rest, until: performance.now() + 300 }
+          return
+        }
         case 'triangle':
-          awaiting.current = { selector: '.showcase', until: performance.now() + 1500 }
-          return ref.current.map.showcase()
+          return showcase()
         case 'l1':
         case 'r1': {
           if (topLayer()) return
           const list = zones()
           const at = list.findIndex((z) => el && z.contains(el))
+          const past = button === 'r1' ? at === list.length - 1 : at <= 0
+          if (past && ref.current.windows > 1) return window.api.nextPadWindow(button === 'r1' ? 1 : -1)
           const next = list[(at + (button === 'r1' ? 1 : -1) + list.length) % list.length]
           if (next) hold(entryOf(next))
           return setEditing(false)
@@ -307,8 +386,18 @@ export function PadNavigator({
       }
     }
 
+    // Opens it with the cursor inside, or closes it and goes back to the map.
+    const showcase = (): void => {
+      const opens = ref.current.map?.showcase()
+      if (opens === undefined) return
+      if (!opens) return toMap()
+      awaiting.current = { selector: '.showcase', until: performance.now() + 1500 }
+      setMenu(true)
+    }
+
     const onMap = (button: PadButton, repeat: boolean): void => {
       const m = ref.current.map
+      if (!m) return
       // A dialog is open (update, news): it comes first.
       const top = topLayer()
       if (top) return enter(entryOf(top) ?? top)
@@ -317,15 +406,16 @@ export function PadNavigator({
         case 'down':
         case 'left':
         case 'right':
-          return m.direction(button, repeat)
+          if (ref.current.routeActive) return repeat ? undefined : m.direction(button)
+          return motion.setDpad(...AXES[button])
+        case 'release':
+          return motion.setDpad(0, 0)
         case 'cross':
           return m.collect()
         case 'square':
           return m.uncollect()
         case 'triangle':
-          awaiting.current = { selector: '.showcase', until: performance.now() + 1500 }
-          setMenu(true)
-          return m.showcase()
+          return showcase()
         case 'circle':
           return window.api.leaveGamepadMode()
         case 'l1': {
@@ -346,14 +436,9 @@ export function PadNavigator({
     const offButton = window.api.onGamepadButton(({ button, repeat }) =>
       ref.current.menu ? onMenu(button, repeat) : onMap(button, repeat)
     )
-    const offPan = window.api.onGamepadPan(({ x, y }) => {
-      if (!ref.current.menu) return ref.current.map.pan(x, y)
-      const el = held.current
-      const top = topLayer()
-      const s = (el && scrollerOf(el)) ?? (top && targetsIn(top).map(scrollerOf).find(Boolean))
-      if (s) s.scrollBy(x * 26, y * 26)
-    })
+    const offPan = window.api.onGamepadPan(({ x, y }) => motion.setStick(x, y))
     return () => {
+      motion.stop()
       offButton()
       offPan()
     }
@@ -375,8 +460,9 @@ export function PadNavigator({
           <>
             <span>✚ se déplacer</span>
             <span>✕ choisir</span>
-            <span>○ retour</span>
-            <span>L1/R1 zone</span>
+            {removable && <span>□ retirer</span>}
+            <span>○ {map ? 'retour' : 'retour à la carte'}</span>
+            <span>L1/R1 zone{windows > 1 ? ' et fenêtre' : ''}</span>
             <span>L2/R2 page</span>
             <span>stick droit défiler</span>
           </>
