@@ -307,6 +307,16 @@ async fn get_quest_point_notes(
 }
 
 #[tauri::command]
+async fn get_quest_story(id: i64) -> Result<Value, String> {
+    quests::load_story(id).await
+}
+
+#[tauri::command]
+async fn get_quest_summary(route: String) -> Result<Value, String> {
+    quests::load_summary(&route).await
+}
+
+#[tauri::command]
 fn open_wiki(url: String) -> Result<(), String> {
     quests::open_wiki(&url)
 }
@@ -455,6 +465,8 @@ fn main() {
             get_quest_details,
             sync_quest_details,
             get_quest_point_notes,
+            get_quest_story,
+            get_quest_summary,
             open_wiki,
             get_map_notices,
             set_minimap_mode,

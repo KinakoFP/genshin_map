@@ -4,6 +4,7 @@ import { formatDuration } from '../lib/questTime'
 import type { QuestType } from '../../../shared/questTypes'
 import type { QuestsState } from '../hooks/useQuests'
 import { usePersistentState } from '../hooks/usePersistentState'
+import { QuestStory } from './QuestStory'
 import {
   PRIMOGEM_ID,
   QUEST_TYPES,
@@ -106,6 +107,8 @@ export function QuestPanel({
   const [hideDone, setHideDone] = usePersistentState('questHideDone', false)
   const [groupBy, setGroupBy] = usePersistentState<GroupBy>('questGroupBy', 'category')
   const [sortBy, setSortBy] = usePersistentState<SortBy>('questSort', 'game')
+  /** Quest whose story is open in the middle of the screen. */
+  const [storyId, setStoryId] = useState<number | null>(null)
   const [openSections, setOpenSections] = useState<Set<string>>(new Set())
   const [limit, setLimit] = useState(LIST_PAGE)
 
@@ -181,18 +184,37 @@ export function QuestPanel({
     return { seconds: t, known }
   }, [scope, stats])
 
+  const openStory = (id: number): void => {
+    onOpen(id)
+    setStoryId(id)
+  }
   const open = openId !== null ? quests.find((x) => x.id === openId) : undefined
-  if (open)
+  if (open) {
+    const parts = seriesParts.get(seriesKey(open)) ?? [open]
     return (
-      <QuestDetail
-        quest={open}
-        state={state}
-        parts={seriesParts.get(seriesKey(open)) ?? [open]}
-        onOpen={onOpen}
-        onBack={() => onOpen(null)}
-        onLocate={onLocate}
-      />
+      <>
+        <QuestDetail
+          quest={open}
+          state={state}
+          parts={parts}
+          onOpen={onOpen}
+          onBack={() => onOpen(null)}
+          onLocate={onLocate}
+          onStory={() => setStoryId(open.id)}
+        />
+        {storyId === open.id && (
+          <QuestStory
+            key={open.id}
+            quest={open}
+            done={state.isDone(open)}
+            next={parts[parts.indexOf(open) + 1] ?? null}
+            onOpen={openStory}
+            onClose={() => setStoryId(null)}
+          />
+        )}
+      </>
     )
+  }
 
   if (status === 'loading' && quests.length === 0) return <p className="empty-note">Chargement des quêtes…</p>
   if (status === 'error' && quests.length === 0)
@@ -352,9 +374,9 @@ export function QuestPanel({
           <ul className="quest-list">
             {groups.slice(0, limit).map((g) =>
               g.quests.length === 1 && groupBy === 'list' ? (
-                <QuestRow key={g.key} quest={g.quests[0]} state={state} stats={statsOf(g.quests[0])} onOpen={() => onOpen(g.quests[0].id)} showSeries />
+                <QuestRow key={g.key} quest={g.quests[0]} state={state} stats={statsOf(g.quests[0])} onOpen={() => openStory(g.quests[0].id)} showSeries />
               ) : g.quests.length === 1 ? (
-                <QuestRow key={g.key} quest={g.quests[0]} state={state} stats={statsOf(g.quests[0])} onOpen={() => onOpen(g.quests[0].id)} />
+                <QuestRow key={g.key} quest={g.quests[0]} state={state} stats={statsOf(g.quests[0])} onOpen={() => openStory(g.quests[0].id)} />
               ) : (
                 <SeriesBlock
                   key={g.key}
@@ -363,7 +385,7 @@ export function QuestPanel({
                   onToggle={() => toggleSection(g.key)}
                   state={state}
                   statsOf={statsOf}
-                  onOpen={onOpen}
+                  onOpen={openStory}
                 />
               )
             )}
@@ -399,7 +421,7 @@ export function QuestPanel({
                       quest={x}
                       state={state}
                       stats={statsOf(x)}
-                      onOpen={() => onOpen(x.id)}
+                      onOpen={() => openStory(x.id)}
                       showSeries={groupBy !== 'category' || x.type === 'wq' || x.type === 'iq'}
                     />
                   ))}
@@ -763,7 +785,8 @@ function QuestDetail({
   parts,
   onOpen,
   onBack,
-  onLocate
+  onLocate,
+  onStory
 }: {
   quest: Quest
   state: QuestsState
@@ -772,6 +795,7 @@ function QuestDetail({
   onOpen: (id: number) => void
   onBack: () => void
   onLocate: (q: Quest) => void
+  onStory: () => void
 }) {
   const index = parts.findIndex((p) => p.id === quest.id)
   const prev = index > 0 ? parts[index - 1] : null
@@ -835,7 +859,10 @@ function QuestDetail({
       <QuestTime quest={quest} state={state} />
 
       <div className="quest-detail__actions">
-        <button className={done ? 'ghost-btn' : 'outline-btn'} onClick={() => state.toggleQuest(quest)}>
+        <button className="outline-btn" onClick={onStory}>
+          Lire l’histoire
+        </button>
+        <button className="ghost-btn" onClick={() => state.toggleQuest(quest)}>
           {done ? '✓ Faite — annuler' : 'Marquer comme faite'}
         </button>
         {quest.pointIds.length > 0 && (

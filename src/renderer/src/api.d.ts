@@ -1,3 +1,4 @@
+import type { RawStep } from './lib/questStory'
 import type { MapDataWire, MapNotice, PointInfo } from '../../shared/mapTypes'
 import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/characterTypes'
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
@@ -117,6 +118,10 @@ export interface Api {
   getQuestDetails: () => Promise<QuestDetails>
   /** Fetches the missing ones (progress on onQuestSync), returns them all. */
   syncQuestDetails: (ids: number[]) => Promise<QuestDetails>
+  /** Every scene and line of a quest, fetched when it is opened. */
+  getQuestStory: (id: number) => Promise<Record<string, RawStep>>
+  /** The wiki's summary of a quest (English), null when it has none. */
+  getQuestSummary: (route: string) => Promise<{ title: string; html: string } | null>
   /** Notes of the map's quest points, to place quests: { pointId: text }. */
   getQuestPointNotes: (pointIds: number[], lang: string, mapId?: number) => Promise<Record<string, string>>
   onQuestSync: (callback: (p: QuestSyncProgress) => void) => () => void

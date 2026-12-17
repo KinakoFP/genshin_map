@@ -8,7 +8,7 @@
 //!   quests not cached yet are fetched.
 use crate::{
     characters::get_json,
-    hoyolab::{load_point_info, PointInfoCache},
+    hoyolab::{client, load_point_info, PointInfoCache},
     store::{data_dir, now_ms, read_json, write_json},
 };
 use futures::{stream, StreamExt};
@@ -214,6 +214,49 @@ pub async fn point_notes(app: &AppHandle, cache: &PointInfoCache, map_id: i64, i
     Value::Object(out)
 }
 
+/// A quest's scenes with every line of dialogue, as Project Amber sends them.
+/// Asked for when a quest is opened and never written to disk: an Archon
+/// quest alone weighs several hundred kB.
+pub async fn load_story(id: i64) -> Result<Value, String> {
+    let mut body: Value = get_json(&format!("{AMBER}/quest/{id}")).await?;
+    match body["data"]["storyList"].take() {
+        steps @ Value::Object(_) => Ok(steps),
+        _ => Err("Histoire introuvable".into()),
+    }
+}
+
+/// The « Summary » section of a quest's wiki page (English, CC BY-SA):
+/// `{ title, html }`, or null when the page has none.
+pub async fn load_summary(route: &str) -> Result<Value, String> {
+    let body: Value = client()
+        .get("https://genshin-impact.fandom.com/api.php")
+        .query(&[
+            ("action", "parse"),
+            ("page", route),
+            ("prop", "text"),
+            ("redirects", "1"),
+            ("disabletoc", "1"),
+            ("formatversion", "2"),
+            ("format", "json"),
+        ])
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    let html = body["parse"]["text"].as_str().and_then(summary_section);
+    Ok(html.map_or(Value::Null, |h| json!({ "title": body["parse"]["title"], "html": h })))
+}
+
+/// What lies between the « Summary » heading and the next one of its level.
+fn summary_section(page: &str) -> Option<&str> {
+    let rest = &page[page.find("id=\"Summary\"")?..];
+    let rest = &rest[rest.find("</h2>")? + 5..];
+    Some(rest[..rest.find("<h2").unwrap_or(rest.len())].trim()).filter(|s| !s.is_empty())
+}
+
 /// Opens a quest's wiki page in the browser. Only the Genshin wiki is allowed.
 pub fn open_wiki(url: &str) -> Result<(), String> {
     if !url.starts_with("https://genshin-impact.fandom.com/wiki/") {
@@ -234,4 +277,28 @@ pub fn open_url(url: &str) -> Result<(), String> {
         std::process::Command::new("xdg-open")
     };
     cmd.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::summary_section;
+
+    #[test]
+    fn keeps_only_the_summary() {
+        let page = r#"<h2><span id="Quests">Quests</span></h2><p>a</p><h2><span id="Summary">Summary</span></h2><h3>One</h3><p>é</p><h2>Next</h2>"#;
+        assert_eq!(summary_section(page), Some("<h3>One</h3><p>é</p>"));
+        assert_eq!(summary_section("<h2>Steps</h2><p>a</p>"), None);
+    }
+
+    /// Real sites: `cargo test story_from_the_web -- --ignored`.
+    #[test]
+    #[ignore]
+    fn story_from_the_web() {
+        tauri::async_runtime::block_on(async {
+            assert!(super::load_story(1405).await.unwrap().as_object().unwrap().len() > 3);
+            let s = super::load_summary("Masquerade of the Guilty").await.unwrap();
+            assert!(s["html"].as_str().unwrap().len() > 2000);
+            assert!(super::load_summary("No such quest at all").await.unwrap().is_null());
+        });
+    }
 }

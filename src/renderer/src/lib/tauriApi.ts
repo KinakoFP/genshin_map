@@ -81,6 +81,8 @@ export function installTauriApi(): void {
     getQuestList: (forceRefresh = false) => call('get_quest_list', { forceRefresh }),
     getQuestDetails: () => call('get_quest_details'),
     syncQuestDetails: (ids) => call('sync_quest_details', { ids }),
+    getQuestStory: (id) => call('get_quest_story', { id }),
+    getQuestSummary: (route) => call('get_quest_summary', { route }),
     getQuestPointNotes: (pointIds, lang, mapId) => call('get_quest_point_notes', { pointIds, lang, mapId }),
     onQuestSync: (callback) => {
       const unlisten = tauri.event.listen('quest-sync', (e) => callback(e.payload as QuestSyncProgress))
