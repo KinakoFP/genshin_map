@@ -17,6 +17,8 @@ export interface QuestListItem {
   route: string
   /** Number of steps. */
   count: number
+  /** Game version it came out in (57 = 5.7), null when not known. */
+  version?: number | null
 }
 
 export interface QuestListPayload {

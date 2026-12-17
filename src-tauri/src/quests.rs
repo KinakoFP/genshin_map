@@ -13,17 +13,32 @@ use crate::{
 };
 use futures::{stream, StreamExt};
 use serde_json::{json, Map, Value};
+use std::collections::HashMap;
 use tauri::{AppHandle, Emitter};
 
 const AMBER: &str = "https://gi.yatta.moe/api/v2/fr";
+const AMBER_CHANGELOG: &str = "https://gi.yatta.moe/api/v2/static/changelog";
 const LIST_TTL_MS: u64 = 24 * 60 * 60 * 1000;
 /// Steps and rewards almost never change once a quest is out.
 const DETAIL_TTL_MS: u64 = 30 * 24 * 60 * 60 * 1000;
-const LIST_SCHEMA: u64 = 2;
+const LIST_SCHEMA: u64 = 3;
 /// Bump when a quest's cached shape changes: older entries are refetched.
 const DETAIL_SCHEMA: u64 = 3;
 const DETAIL_CONCURRENCY: usize = 4;
 const POINT_CONCURRENCY: usize = 4;
+
+/// Quest id -> first game version listing it (« 57 » for 5.7).
+fn quest_versions(changelog: &Value) -> HashMap<i64, i64> {
+    let mut out: HashMap<i64, i64> = HashMap::new();
+    for (version, entry) in changelog["data"].as_object().into_iter().flatten() {
+        let Ok(version) = version.parse::<i64>() else { continue };
+        for id in entry["items"]["quest"].as_array().into_iter().flatten() {
+            let Some(id) = id.as_i64().or_else(|| id.as_str()?.parse().ok()) else { continue };
+            out.entry(id).and_modify(|v| *v = version.min(*v)).or_insert(version);
+        }
+    }
+    out
+}
 
 async fn fetch_list() -> Result<Value, String> {
     let quests: Value = get_json(&format!("{AMBER}/quest")).await?;
@@ -35,6 +50,10 @@ async fn fetch_list() -> Result<Value, String> {
             lists.push(v);
         }
     }
+    // Version each quest came out in (best effort, known from 4.0 on): ids
+    // alone don't follow the story.
+    let changelog = get_json::<Value>(AMBER_CHANGELOG).await.unwrap_or_default();
+    let versions = quest_versions(&changelog);
     let list: Vec<Value> = quests["data"]["items"]
         .as_object()
         .ok_or("Project Amber : liste de quêtes illisible")?
@@ -49,6 +68,7 @@ async fn fetch_list() -> Result<Value, String> {
                 "group": q["chapterImageTitle"],
                 "route": q["route"],
                 "count": q["chapterCount"],
+                "version": q["id"].as_i64().and_then(|id| versions.get(&id)),
             })
         })
         .collect();
@@ -281,7 +301,15 @@ pub fn open_url(url: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::summary_section;
+    use super::{quest_versions, summary_section};
+
+    #[test]
+    fn dates_quests_by_first_version() {
+        let v = quest_versions(&serde_json::json!({ "data": {
+            "58": { "items": { "quest": ["1004", 1602] } }, "57": { "items": { "quest": ["1004"] } }, "56": { "items": {} }
+        } }));
+        assert_eq!((v[&1004], v[&1602], v.len()), (57, 58, 2));
+    }
 
     #[test]
     fn keeps_only_the_summary() {

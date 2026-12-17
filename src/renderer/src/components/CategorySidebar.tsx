@@ -290,6 +290,7 @@ export function CategorySidebar({
   onShowLabels,
   isPanel,
   onTogglePanel,
+  onOpenBook,
   codesUnused,
   prefarmRequest
 }: {
@@ -343,6 +344,8 @@ export function CategorySidebar({
   /** A side panel is open, here or in its own window (see PanelFrame.tsx). */
   isPanel: (panel: PanelName) => boolean
   onTogglePanel: (panel: PanelName) => void
+  /** « L'histoire de Genshin », the book of the Archon quests. */
+  onOpenBook: () => void
   /** Active « Codes d'échange » not used yet. */
   codesUnused: number
   /** Goes up when the detached pre-farm is brought back here. */
@@ -635,6 +638,16 @@ export function CategorySidebar({
               <span>Mes vœux</span>
             </button>
             </div>
+            <button
+              className="showcase-trigger book-trigger"
+              onClick={onOpenBook}
+              title="Toutes les quêtes d’Archons à lire comme un livre, avec ton marque-page"
+            >
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                <path d="M8 4C6.4 2.9 4.2 2.6 1.8 2.9v9.6c2.4-.3 4.6 0 6.2 1.1 1.6-1.1 3.8-1.4 6.2-1.1V2.9C11.8 2.6 9.6 2.9 8 4Zm0 0v9.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+              </svg>
+              <span>L’histoire de Genshin</span>
+            </button>
           </div>
 
           {/* Modes as a compact segmented bar (icon + name of the active one),

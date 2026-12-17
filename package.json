@@ -14,7 +14,9 @@
     "snapshot:characters": "tsx scripts/snapshot-character-data.ts"
   },
   "dependencies": {
+    "@fontsource-variable/alegreya": "^5.3.1",
     "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/alegreya-sc": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",

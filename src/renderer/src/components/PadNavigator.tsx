@@ -370,6 +370,9 @@ export function PadNavigator({
           return showcase()
         case 'l1':
         case 'r1': {
+          // The book of the Archon quests: the shoulder buttons turn its pages.
+          const turn = document.querySelector<HTMLElement>(`[data-pad-page="${button === 'r1' ? 'next' : 'prev'}"]`)
+          if (turn) return turn.click()
           if (topLayer()) return
           const list = zones()
           const at = list.findIndex((z) => el && z.contains(el))

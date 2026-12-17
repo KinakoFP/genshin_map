@@ -16,6 +16,7 @@ import { WeaponPanel } from './components/WeaponPanel'
 import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { RegionFarmPanel } from './components/RegionFarmPanel'
+import { StoryBook } from './components/StoryBook'
 import { QuestPanel } from './components/QuestPanel'
 import { useQuests } from './hooks/useQuests'
 import { QUEST_LABEL_ID, type Quest } from './lib/quests'
@@ -649,6 +650,7 @@ export default function App() {
     if (detached.panels.includes(name)) window.api.attachPanel(name)
     else setPanel((cur) => (cur === name ? null : name))
   }
+  const [bookOpen, setBookOpen] = useState(false)
   const [prefarmRequest, setPrefarmRequest] = useState(0)
   useEffect(
     () =>
@@ -1198,10 +1200,12 @@ export default function App() {
           onShowLabels={(ids) => showLabels(ids, false)}
           isPanel={isPanel}
           onTogglePanel={togglePanel}
+          onOpenBook={() => setBookOpen(true)}
           codesUnused={codesUnused}
           prefarmRequest={prefarmRequest}
         />
       )}
+      {bookOpen && !minimap && <StoryBook onClose={() => setBookOpen(false)} />}
       {panel === 'primo' && <PrimoCalculator onClose={closePanel} />}
       {panel === 'codes' && <CodesPanel onClose={closePanel} onUnused={setCodesUnused} />}
       {panel === 'wishes' && <WishesPanel onClose={closePanel} progress={wishImport} />}
