@@ -5,7 +5,7 @@ import { usePersistentState } from '../hooks/usePersistentState'
 import { wishItem } from '../lib/wishItems'
 import { bannerStats, HARD_PITY, latestUid } from '../lib/wishStats'
 import { PanelHead } from './PanelFrame'
-import { FiveStarCards, WishSituation } from './WishCards'
+import { FiveStarCards, WishLuck, WishSituation } from './WishCards'
 import { WishImport } from './WishImport'
 
 const BANNERS: { id: WishBanner; name: string }[] = [
@@ -137,6 +137,7 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
                 )}
               </ul>
             </section>
+            <WishLuck kind={banner} stats={stats} />
             {stats.fives.length > 0 && <FiveStarCards key={`${uid}${banner}`} kind={banner} fives={stats.fives} idx={idx} />}
             <section className="build-block">
               <header className="build-block__head">

@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import type { WishBanner } from '../../../shared/wishTypes'
 import { GAME_ELEMENT_COLOR, iconUrl, splashUrl, type NameIndex } from '../lib/builds'
-import { CHARACTER_WIN, percent, RADIANCE_STREAK } from '../lib/gacha'
+import { CHARACTER_WINS, percent, RADIANCE_RATES, RADIANCE_STREAK } from '../lib/gacha'
+import { bannerLuck } from '../lib/luck'
 import { wishItem } from '../lib/wishItems'
 import { HARD_PITY, type BannerStats, type FiveStar, type Outcome } from '../lib/wishStats'
 
@@ -15,6 +16,8 @@ const OUTCOME: Record<Outcome, { char: string; weapon: string; tone: string }> =
 /** Where the 5★ rate starts to climb. */
 const SOFT_PITY: Partial<Record<WishBanner, number>> = { '301': 74, '302': 63, '200': 74, '500': 74 }
 const CARDS = 12
+/** « 52,5 % ». */
+const exact = (p: number): string => `${(p * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
 
 const elementVar = (element: string | null): CSSProperties =>
   ({ '--el': (element && GAME_ELEMENT_COLOR[element]) || 'var(--accent)' }) as CSSProperties
@@ -51,30 +54,112 @@ function nextFive(kind: WishBanner, s: BannerStats): { tone: string; title: stri
     tone: 'even',
     title: '50/50',
     text: 'Chance que ton prochain 5★ soit le perso vedette, Capture de brillance comprise.',
-    odds: `≈ ${percent(CHARACTER_WIN)}`
+    odds: `${s.streakKnown ? '' : '≥ '}${exact(CHARACTER_WINS[s.streak])}`
   }
 }
 
-/** « Capture de brillance »: 50/50 lost in a row, out of the three that make it certain. */
+/** « Capture de brillance »: its chance at each number of 50/50 lost in a row, and where the player stands. */
 function Radiance({ stats }: { stats: BannerStats }) {
   const n = Math.min(stats.streak, RADIANCE_STREAK)
-  const left = RADIANCE_STREAK - n
-  const sure = left === 0
+  const rate = RADIANCE_RATES[n]
   return (
-    <div className={`wish-radiance${sure ? ' is-sure' : ''}`}>
+    <div className={`wish-radiance${n === RADIANCE_STREAK ? ' is-sure' : ''}`}>
       <span className="wish-radiance__name">Capture de brillance</span>
-      <span className="wish-radiance__dots" role="img" aria-label={`${n} 50/50 perdus d'affilée sur ${RADIANCE_STREAK}`}>
-        {Array.from({ length: RADIANCE_STREAK }, (_, i) => (
-          <i key={i} className={i < n ? 'is-on' : ''} />
+      <strong>
+        {!stats.streakKnown && rate < 1 && '≥ '}
+        {exact(rate)}
+      </strong>
+      <ol aria-label="Chance de la Capture de brillance selon les 50/50 perdus d’affilée">
+        {RADIANCE_RATES.map((r, i) => (
+          <li key={i} className={i === n ? 'is-now' : i < n ? 'is-past' : ''} aria-current={i === n ? 'step' : undefined}>
+            <b>{exact(r)}</b>
+            <small>{i === 0 ? 'aucune perte' : `${i} perte${i > 1 ? 's' : ''}`}</small>
+          </li>
         ))}
-      </span>
+      </ol>
       <small>
-        {sure
-          ? 'Assurée à ton prochain 50/50.'
-          : `50/50 perdus d’affilée : ${n}${stats.streakKnown ? '' : ' ou plus'}. Assurée après ${left} perte${left > 1 ? 's' : ''} de plus.`}
-        {!sure && ' Elle peut aussi tomber avant.'}
+        {rate === 1
+          ? 'Trois 50/50 perdus d’affilée : le prochain est gagné à coup sûr.'
+          : `Chance qu’elle sauve ton prochain 50/50 s’il est perdu. En tout, ${exact(CHARACTER_WINS[n])} de chances d’avoir le perso vedette.`}
+        {!stats.streakKnown && rate < 1 && ' Peut-être plus : ton historique commence en cours de route.'}
+        {rate < 1 && ' 5 % et 50 % : estimation des joueurs, non publiée par HoYoverse.'}
       </small>
     </div>
+  )
+}
+
+const one = (v: number): string => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+/** Below this many 5★, one more can change everything. */
+const FEW = 8
+
+function verdict(luckier: number): { tone: string; title: string } {
+  if (luckier >= 0.6) return { tone: 'good', title: 'Plus de chance que la moyenne' }
+  if (luckier <= 0.4) return { tone: 'bad', title: 'Moins de chance que la moyenne' }
+  return { tone: 'ok', title: 'Dans la moyenne' }
+}
+
+function LuckRow({ name, detail, value }: { name: string; detail: string; value: number }) {
+  return (
+    <li>
+      <span>
+        {name}
+        <small>{detail}</small>
+      </span>
+      <b className={`is-${verdict(value).tone}`}>{percent(value)}</b>
+    </li>
+  )
+}
+
+/** « Ta chance »: the account against the average player, from the game's odds. */
+export function WishLuck({ kind, stats }: { kind: WishBanner; stats: BannerStats }) {
+  const luck = useMemo(() => bannerLuck(kind, stats), [kind, stats])
+  if (!luck) return null
+  const { tone, title } = verdict(luck.overall)
+  const saved = Math.round(luck.saved)
+  const weapon = kind === '302'
+  return (
+    <section className="build-block wish-luck">
+      <header className="build-block__head">
+        <span className="eyebrow">Ta chance</span>
+        <span className="build-block__hint">sur {luck.fives} 5★</span>
+      </header>
+      <div className="wish-luck__head">
+        <div>
+          <b>{title}</b>
+          <small>Tu as eu plus de chance que {percent(luck.overall).replace('<', 'moins de').replace('>', 'plus de')} des joueurs.</small>
+        </div>
+        <strong className={`is-${tone}`}>{percent(luck.overall)}</strong>
+      </div>
+      <div className="wish-luck__scale" aria-hidden="true">
+        <i style={{ left: `${luck.overall * 100}%` }} />
+      </div>
+      <div className="wish-luck__ends" aria-hidden="true">
+        <span>Malchance</span>
+        <span>Moyenne</span>
+        <span>Chance</span>
+      </div>
+      {luck.featured && (
+        <ul>
+          <LuckRow
+            name="Vitesse des 5★"
+            detail={`un tous les ${one(luck.pity.mean)} vœux, ${one(luck.pity.expected)} en moyenne`}
+            value={luck.pity.luckier}
+          />
+          <LuckRow
+            name={weapon ? 'Armes vedettes' : '50/50'}
+            detail={`${luck.featured.won} sur ${luck.featured.total}, ${one(luck.featured.expected)} en moyenne`}
+            value={luck.featured.luckier}
+          />
+        </ul>
+      )}
+      <p className="build-note">
+        {saved === 0
+          ? 'Tu as dépensé autant de vœux qu’un joueur moyen.'
+          : `Environ ${Math.abs(saved).toLocaleString('fr-FR')} vœu${Math.abs(saved) > 1 ? 'x' : ''} ${saved > 0 ? 'économisés' : 'de plus'} par rapport à un joueur moyen.`}{' '}
+        Comparé aux taux du jeu, calculé sur ce PC.
+        {luck.fives < FEW && ' Avec si peu de 5★, ça peut encore beaucoup bouger.'}
+      </p>
+    </section>
   )
 }
 
@@ -126,7 +211,6 @@ export function WishSituation({ kind, stats, idx }: { kind: WishBanner; stats: B
       <p className="wish-hero__note">
         5★ dans {left} vœu{left > 1 ? 'x' : ''} au plus
         {soft && (stats.pity5 + 1 >= soft ? ' · chances en hausse' : ` · chances en hausse dans ${soft - 1 - stats.pity5}`)}
-        
       </p>
       {next && (
         <div className={`wish-next is-${next.tone}`}>
@@ -137,7 +221,7 @@ export function WishSituation({ kind, stats, idx }: { kind: WishBanner; stats: B
           {next.odds && <strong>{next.odds}</strong>}
         </div>
       )}
-      {kind === '301' && stats.guaranteed !== null && next?.tone !== 'radiance' && <Radiance stats={stats} />}
+      {kind === '301' && stats.guaranteed !== null && <Radiance stats={stats} />}
     </section>
   )
 }

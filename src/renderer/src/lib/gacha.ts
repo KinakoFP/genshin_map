@@ -12,13 +12,13 @@
 
 const MAX_COPIES = 7
 
-function charRate(pull: number): number {
+export function charRate(pull: number): number {
   if (pull >= 90) return 1
   if (pull >= 74) return 0.006 + 0.06 * (pull - 73)
   return 0.006
 }
 
-function weaponRate(pull: number): number {
+export function weaponRate(pull: number): number {
   if (pull >= 80) return 1
   if (pull >= 63) return 0.007 + 0.07 * (pull - 62)
   return 0.007
@@ -27,14 +27,16 @@ function weaponRate(pull: number): number {
 /** Lost 50/50 in a row after which « Capture de brillance » is certain on the next one. */
 export const RADIANCE_STREAK = 3
 /**
- * Chance to win a 50/50 before that. HoYoverse only gives two facts
- * (genshin.hoyoverse.com/fr/news/detail/125274): 55 % overall, and certain
- * after three losses. With the same chance w for the first three, q = 1 - w,
- * 50/50s come in runs of 1 + q + q² + q³ with one win each: 1 / 0.55 gives w.
+ * Chance that it saves a 50/50 about to be lost, by 50/50 lost in a row.
+ * HoYoverse only gives two facts (genshin.hoyoverse.com/fr/news/detail/125274):
+ * 55 % overall, and certain after three losses. The steps between are the
+ * players' estimate; they add up to 55,65 % overall.
  */
-export const CHARACTER_WIN = 0.5213
-/** By number of 50/50 lost in a row. */
-const CHARACTER_WINS = [CHARACTER_WIN, CHARACTER_WIN, CHARACTER_WIN, 1]
+export const RADIANCE_RATES = [0, 0.05, 0.5, 1]
+/** Chance to get the featured character on a 50/50, by 50/50 lost in a row. */
+export const CHARACTER_WINS = RADIANCE_RATES.map((r) => 0.5 + 0.5 * r)
+/** Chance that a 5★ weapon is one of the two featured. */
+export const WEAPON_FEATURED = 0.75
 export const WEAPON_WIN = 0.375
 
 /**

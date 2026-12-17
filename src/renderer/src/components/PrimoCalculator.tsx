@@ -267,7 +267,7 @@ export function PrimoCalculator({ onClose }: { onClose: () => void }) {
           </label>
           <p className="build-note">
             Calcul exact avec la pity progressive (dès le 74e vœu perso, le 63e arme), le 50/50 à 55 % au total avec la Capture
-            de brillance (certaine après 3 pertes d’affilée), et 37,5 % pour l’arme choisie.
+            de brillance (0, 5, 50 puis 100 % selon les pertes d’affilée, estimation des joueurs), et 37,5 % pour l’arme choisie.
           </p>
           <p className="build-note">
             Estimation : les événements varient d’une version à l’autre. Abîme le 16 et Théâtre le 1er de chaque mois.

@@ -17,6 +17,10 @@ export interface FiveStar {
   /** Oldest known 5★: wishes made before the history starts may be missing. */
   atLeast: boolean
   outcome: Outcome | null
+  /** Since 5.0, when « Capture de brillance » came. */
+  radianceEra: boolean
+  /** 50/50 lost in a row before this one, when it was surely a 50/50; null otherwise. */
+  fifty: number | null
 }
 
 export interface BannerStats {
@@ -42,6 +46,8 @@ export interface BannerStats {
 /** Pity at which the 5★ is certain (the beginners' banner only has 20 wishes). */
 export const HARD_PITY: Record<WishBanner, number> = { '301': 90, '302': 80, '500': 90, '200': 90, '100': 20 }
 
+/** Release of 5.0: « Capture de brillance » starts counting there. */
+const RADIANCE_START = '2024-08-28'
 const HOUR = 3600_000
 const ASIA = 8
 
@@ -84,6 +90,7 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
   let guaranteed: boolean | null = null
   let streak = 0
   let streakKnown = false
+  let counting = false
   for (const wish of wishes) {
     pity5++
     pity4++
@@ -93,10 +100,20 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
     }
     if (wish.rank !== 5) continue
     let outcome: Outcome | null = null
+    let fifty: number | null = null
+    const radianceEra = wish.time >= RADIANCE_START
+    if (radianceEra && !counting) {
+      counting = true
+      // The history goes back before it: the count is whole.
+      streak = 0
+      streakKnown = wishes[0].time < RADIANCE_START
+    }
     if (rateUp) {
       const at = clock(wish.time)
+      if (guaranteed === false) fifty = streak
       const live = windows.filter((w) => at >= w.from && at <= w.to)
       if (!live.length) {
+        fifty = null
         guaranteed = null
         streak = 0
         streakKnown = false
@@ -120,11 +137,12 @@ export function bannerStats(account: WishAccount, kind: WishBanner, banners: Pas
         streakKnown = true
       }
       if (outcome === 'lost') {
-        lost++
+        // A first one lost can't be counted: won, it would have been unknown.
+        if (fifty !== null) lost++
         streak++
       }
     }
-    fives.push({ wish, pity: pity5, atLeast: fives.length === 0, outcome })
+    fives.push({ wish, pity: pity5, atLeast: fives.length === 0, outcome, radianceEra, fifty })
     pity5 = 0
   }
   // The first one may have started before the history: left out when others are known.
