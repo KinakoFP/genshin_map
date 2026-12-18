@@ -17,6 +17,7 @@ import { AttributionChip } from './components/AttributionChip'
 import { RouteTourPanel } from './components/RouteTourPanel'
 import { RegionFarmPanel } from './components/RegionFarmPanel'
 import { StoryBook } from './components/StoryBook'
+import { Splash } from './components/Splash'
 import { QuestPanel } from './components/QuestPanel'
 import { useQuests } from './hooks/useQuests'
 import { QUEST_LABEL_ID, type Quest } from './lib/quests'
@@ -1068,6 +1069,7 @@ export default function App() {
         </div>
       )}
       {/* Mounted for the whole session: one check per launch; hidden while mini. */}
+      <Splash />
       <UpdateDialog hidden={minimap} />
       <NoticeDialog hidden={minimap} />
       {minimapAsk && team.length > 0 && (

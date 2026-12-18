@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type L from 'leaflet'
 import type { GamepadStatus } from '../api'
+import { AppearanceSettings } from './AppearanceSettings'
 
-type Popover = 'contrast' | 'opacity' | 'gamepad' | null
+type Popover = 'contrast' | 'opacity' | 'gamepad' | 'look' | null
 
 function RailButton({
   label,
@@ -133,6 +134,12 @@ export function ToolRail({
           <circle cx="11.8" cy="8.8" r="0.6" fill="currentColor" />
           {gamepad?.connected && gamepadEnabled && <circle cx="13.6" cy="3" r="1.6" fill="#8fd0a4" />}
         </RailButton>
+        <RailButton label="Apparence" onClick={() => toggle('look')} active={popover === 'look'}>
+          <path d="M8 2.5a5.5 5.5 0 1 0 0 11c.9 0 1.3-.6 1.1-1.3-.2-.8.3-1.5 1.1-1.5h1.4a1.9 1.9 0 0 0 1.9-1.9C13.5 4.9 11 2.5 8 2.5z" {...stroke} />
+          <circle cx="5.3" cy="7.4" r="0.8" fill="currentColor" />
+          <circle cx="7.6" cy="5.2" r="0.8" fill="currentColor" />
+          <circle cx="10.4" cy="6.2" r="0.8" fill="currentColor" />
+        </RailButton>
         <span className="rail__sep" />
         <RailButton label="Ouvrir le dossier de tuiles personnalisées" onClick={onOpenTileFolder}>
           <path d="M2 4.5h4l1.2 1.5H14v6.5H2z" {...stroke} />
@@ -146,7 +153,9 @@ export function ToolRail({
 
       {popover && (
         <div className={`rail__popover rail__popover--${popover}`}>
-          {popover === 'gamepad' ? (
+          {popover === 'look' ? (
+            <AppearanceSettings />
+          ) : popover === 'gamepad' ? (
             <div className="pad-settings">
               <span className="rail__popover-head">Manette PlayStation</span>
               <label className="pad-settings__toggle">

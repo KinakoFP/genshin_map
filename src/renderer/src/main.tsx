@@ -12,9 +12,11 @@ import './styles/theme.css'
 import './styles/index.css'
 import './styles/book.css'
 import type { PanelName } from './api'
+import { initAppearance } from './lib/appearance'
 import { installTauriApi } from './lib/tauriApi'
 
 installTauriApi()
+initAppearance()
 
 // A detached panel's window (src-tauri/src/panels.rs) loads that panel only.
 const panel = (window as unknown as { __PANEL__?: PanelName }).__PANEL__

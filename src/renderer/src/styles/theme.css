@@ -9,23 +9,38 @@
   --void: #0e1114;
   --panel: rgba(13, 15, 18, 0.92);
   --panel-solid: rgba(15, 17, 21, 0.97);
-  --line: rgba(236, 232, 225, 0.07);
-  --line-strong: rgba(236, 232, 225, 0.14);
-  --hover: rgba(236, 232, 225, 0.04);
-  --hover-strong: rgba(236, 232, 225, 0.08);
+  --line: rgba(var(--ivory), 0.07);
+  --line-strong: rgba(var(--ivory), 0.14);
+  --hover: rgba(var(--ivory), 0.04);
+  --hover-strong: rgba(var(--ivory), 0.08);
 
-  --accent: #d8c7a0;
-  --accent-ink: #e8d9b4;
-  --accent-soft: rgba(216, 199, 160, 0.12);
-  --accent-line: rgba(216, 199, 160, 0.55);
+  /* Chosen in « Apparence » (lib/appearance.ts); every shade follows it. */
+  --accent-base: #d8c7a0;
+  --accent: var(--accent-base);
+  --accent-ink: color-mix(in srgb, var(--accent) 72%, #fff);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
   --live: #9fd3b4;
+
+  /* Light text and lines on the dark panels, as "r, g, b" for rgba(). */
+  --ivory: 236, 232, 225;
+  --glow: 255, 255, 255;
+
+  /* Coloured text: success, warnings, « Capture de brillance »... */
+  --tone-green: #8fd0a4;
+  --tone-lime: #bfe3a0;
+  --tone-gold: #ecc96a;
+  --tone-pink: #f3c3ea;
+  --tone-red: #f2b3a3;
+  --tone-coral: #e9a494;
+  --tone-cyan: #9fe0ea;
 
   --rarity-1: #8e8a83;
   --rarity-2: #7fae7f;
   --rarity-3: #6f9fce;
   --rarity-4: #a98bd0;
   --rarity-5: #d8b56a;
-  --rarity-none: rgba(236, 232, 225, 0.2);
+  --rarity-none: rgba(var(--ivory), 0.2);
 
   --ink: #14171b;
   --text-primary: #ece8e1;
@@ -52,4 +67,80 @@
   --gutter: 16px;
   --sidebar-w: 348px;
   --right-w: 330px;
+}
+
+/* « Parchemin »: a warm light theme. Same layout, only the tokens change;
+   the accent is darkened so it stays readable on paper. */
+:root[data-theme='parchment'] {
+  color-scheme: light;
+  --void: #e7dfcc;
+  --panel: rgba(241, 235, 221, 0.95);
+  --panel-solid: rgba(244, 239, 227, 0.98);
+  --ivory: 58, 44, 28;
+  --glow: 58, 44, 28;
+  --line: rgba(var(--ivory), 0.13);
+  --line-strong: rgba(var(--ivory), 0.24);
+  --hover: rgba(var(--ivory), 0.05);
+  --hover-strong: rgba(var(--ivory), 0.1);
+
+  --accent: color-mix(in srgb, var(--accent-base) 58%, #3a2a16);
+  --accent-ink: color-mix(in srgb, var(--accent-base) 45%, #2a1d0e);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 60%, transparent);
+  --live: #3f8a5e;
+
+  --rarity-1: #7d776d;
+  --rarity-2: #4f8a4f;
+  --rarity-3: #3f75a8;
+  --rarity-4: #7a5aa8;
+  --rarity-5: #a8801f;
+
+  --ink: #f6f1e6;
+  --text-primary: #2a241d;
+  --text-secondary: #463d32;
+  --text-muted: #62584b;
+  --text-tertiary: #776c5e;
+  --danger: #a9472f;
+
+  --tone-green: #357a4c;
+  --tone-lime: #4f7a24;
+  --tone-gold: #93690c;
+  --tone-pink: #9a3f84;
+  --tone-red: #a34530;
+  --tone-coral: #a34530;
+  --tone-cyan: #24717f;
+
+  --shadow-panel: 0 18px 44px rgba(60, 40, 20, 0.22);
+}
+
+/* Over pictures (splash art, namecards, the book's stage) the panels stay
+   dark whatever the theme, so their light text keeps its contrast. */
+:root[data-theme='parchment'] :is(.wish-hero, .profile-banner, .book, .showcase-hero, .wcard__hero) {
+  --ivory: 236, 232, 225;
+  --glow: 255, 255, 255;
+  --panel: rgba(13, 15, 18, 0.92);
+  --panel-solid: rgba(15, 17, 21, 0.97);
+  --line: rgba(var(--ivory), 0.07);
+  --line-strong: rgba(var(--ivory), 0.14);
+  --hover: rgba(var(--ivory), 0.04);
+  --hover-strong: rgba(var(--ivory), 0.08);
+  --accent: var(--accent-base);
+  --accent-ink: color-mix(in srgb, var(--accent) 72%, #fff);
+  --ink: #14171b;
+  --text-primary: #ece8e1;
+  --text-secondary: #c9c5bd;
+  --text-muted: #a7a39b;
+  --text-tertiary: #8e8a83;
+  --tone-green: #8fd0a4;
+  --tone-lime: #bfe3a0;
+  --tone-gold: #ecc96a;
+  --tone-pink: #f3c3ea;
+  --tone-red: #f2b3a3;
+  --tone-coral: #e9a494;
+  --tone-cyan: #9fe0ea;
+  color-scheme: dark;
+}
+/* Their own backgrounds are see-through: a dark base under them. */
+:root[data-theme='parchment'] :is(.wish-hero, .profile-banner, .showcase-hero) {
+  background-color: #15181d;
 }
