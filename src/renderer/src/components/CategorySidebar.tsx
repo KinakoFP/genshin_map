@@ -14,6 +14,7 @@ import type { PanelName } from '../api'
 import { ProfileBanner } from './ProfileBanner'
 import { PrefarmPanel } from './PrefarmPanel'
 import { TeamBar, type TeamFocus } from './TeamBar'
+import { Fill } from './Fill'
 import { usePersistentState } from '../hooks/usePersistentState'
 
 interface Progress {
@@ -207,7 +208,7 @@ function CategoryGroup({
         </label>
 
         <span className="cat-rule" aria-hidden="true">
-          <span className={complete ? 'is-complete' : undefined} style={{ width: `${pct}%` }} />
+          <Fill pct={pct} complete={complete} />
         </span>
       </div>
       {!isLeaf && isExpanded && (
@@ -512,7 +513,7 @@ export function CategorySidebar({
                 <span className="sidebar__meta-pct">{Math.round(overallPct)} %</span>
               </div>
               <div className="hairline" aria-hidden="true">
-                <span style={{ width: `${overallPct}%` }} />
+                <Fill pct={overallPct} />
               </div>
             </>
           )}

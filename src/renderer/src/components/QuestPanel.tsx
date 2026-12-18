@@ -5,6 +5,7 @@ import type { QuestType } from '../../../shared/questTypes'
 import type { QuestsState } from '../hooks/useQuests'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { QuestStory } from './QuestStory'
+import { Fill } from './Fill'
 import {
   PRIMOGEM_ID,
   QUEST_TYPES,
@@ -49,7 +50,7 @@ function PrimoIcon({ size = 14 }: { size?: number }) {
 function Progress({ done, total }: { done: number; total: number }) {
   return (
     <span className="quest-bar" aria-hidden="true">
-      <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+      <Fill pct={total ? (done / total) * 100 : 0} />
     </span>
   )
 }

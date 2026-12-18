@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { TEYVAT_MAP_ID, type AreaLabel, type MapLabelNode, type MapPoint, type MapZone } from '../../../shared/mapTypes'
 import { numberSetCodec, usePersistentState } from '../hooks/usePersistentState'
+import { Fill } from './Fill'
 import { assignPointsToZones, rootOfLeaves, zonesOfArea } from '../lib/regionZones'
 
 interface Tally {
@@ -240,7 +241,7 @@ export function RegionFarmPanel({
                 </span>
               )}
               <span className="cat-rule" aria-hidden="true">
-                <span style={{ width: `${pct}%` }} />
+                <Fill pct={pct} />
               </span>
             </li>
           )

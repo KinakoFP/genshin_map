@@ -74,6 +74,9 @@ const legacyCharacter = readPersisted<string | null>('character')
 const legacyTeam: string[] = legacyCharacter ? [legacyCharacter] : []
 const ZERO_ORIGIN: [number, number] = [0, 0]
 
+/** How long a closing panel takes to slide away (index.css float-out). */
+const PANEL_LEAVE_MS = 160
+
 export default function App() {
   const characterDataVersion = useCharacterDataVersion() // re-render children when fresh character data lands
   useTalentGuidesVersion() // team totals follow the talent priority once it lands
@@ -662,6 +665,18 @@ export default function App() {
     []
   )
   const closePanel = useCallback(() => setPanel(null), [])
+  // A panel closing stays a moment, the time to slide away (.is-panel-leaving).
+  const [leaving, setLeaving] = useState<PanelName | null>(null)
+  const lastPanel = useRef(panel)
+  useEffect(() => {
+    const before = lastPanel.current
+    lastPanel.current = panel
+    if (panel || !before) return setLeaving(null)
+    setLeaving(before)
+    const t = setTimeout(() => setLeaving(null), PANEL_LEAVE_MS)
+    return () => clearTimeout(t)
+  }, [panel])
+  const shownPanel = panel ?? leaving
   const isPanel = (name: PanelName): boolean => panel === name || detached.panels.includes(name)
   // Alt+B from the game (main.rs open_build): opens « Ma vitrine » over the
   // game, or closes it and hands the clicks back to the game.
@@ -1028,7 +1043,10 @@ export default function App() {
   }
 
   return (
-    <div className={`app${interactive ? '' : ' app--passthrough'}${minimap ? ' app--mini' : ''}`} style={bodyStyle}>
+    <div
+      className={`app${interactive ? '' : ' app--passthrough'}${minimap ? ' app--mini' : ''}${!panel && leaving ? ' is-panel-leaving' : ''}`}
+      style={bodyStyle}
+    >
       {minimap && (
         <div className="mini-bar">
           {/* Grab anywhere here to move the mini-map (native window drag). */}
@@ -1208,11 +1226,11 @@ export default function App() {
         />
       )}
       {bookOpen && !minimap && <StoryBook onClose={() => setBookOpen(false)} />}
-      {panel === 'primo' && <PrimoCalculator onClose={closePanel} />}
-      {panel === 'codes' && <CodesPanel onClose={closePanel} onUnused={setCodesUnused} />}
-      {panel === 'wishes' && <WishesPanel onClose={closePanel} progress={wishImport} />}
-      {panel === 'plan' && <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={closePanel} />}
-      {panel === 'showcase' && <ShowcasePanel onClose={closePanel} sidebarHidden={sidebarCollapsed || !data} />}
+      {shownPanel === 'primo' && <PrimoCalculator onClose={closePanel} />}
+      {shownPanel === 'codes' && <CodesPanel onClose={closePanel} onUnused={setCodesUnused} />}
+      {shownPanel === 'wishes' && <WishesPanel onClose={closePanel} progress={wishImport} />}
+      {shownPanel === 'plan' && <DailyPlan teamNames={teamNames} weaponNames={weaponNames} onClose={closePanel} />}
+      {shownPanel === 'showcase' && <ShowcasePanel onClose={closePanel} sidebarHidden={sidebarCollapsed || !data} />}
 
       {data && farming && !sidebarCollapsed && (
         <WeaponPanel

@@ -5,6 +5,7 @@ import type { CharacterEntry } from '../data/charactersData'
 import { getFarmTargetLabels } from '../lib/characterMatch'
 import { useWeaponPlansVersion } from '../lib/weaponCost'
 import { elementColor as getElementColor } from '../lib/elements'
+import { Fill } from './Fill'
 import { getTalentBookDayLabels } from '../lib/domainToday'
 
 function findNodeById(nodes: MapLabelNode[], id: number): MapLabelNode | null {
@@ -167,7 +168,7 @@ export function CharacterMaterialsPanel({
                   <span className="check__box" aria-hidden="true" />
                 </label>
                 <span className="farm-row__rule" aria-hidden="true">
-                  <span className={complete ? 'is-complete' : undefined} style={{ width: `${pct}%` }} />
+                  <Fill pct={pct} complete={complete} />
                 </span>
               </li>
             )

@@ -7772,3 +7772,132 @@ select option {
     opacity: 1;
   }
 }
+
+/* ---------- Ornaments (Genshin style): gold corners, diamond rules, book titles ----------
+   Drawn with CSS masks on pseudo-elements: no image file, no extra element. */
+.showcase::after,
+.sidebar::after {
+  position: absolute;
+  inset: 5px;
+  z-index: 3;
+  background: var(--accent-line);
+  content: '';
+  opacity: 0.75;
+  pointer-events: none;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") top left / 22px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg transform='translate%2822 0%29 scale%28-1 1%29'%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") top right / 22px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg transform='translate%280 22%29 scale%281 -1%29'%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") bottom left / 22px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg transform='translate%2822 22%29 scale%28-1 -1%29'%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") bottom right / 22px 22px no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") top left / 22px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg transform='translate%2822 0%29 scale%28-1 1%29'%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") top right / 22px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg transform='translate%280 22%29 scale%281 -1%29'%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") bottom left / 22px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.1'%3E%3Cg transform='translate%2822 22%29 scale%28-1 -1%29'%3E%3Cpath d='M1 15V6.5Q1 1 6.5 1H15'/%3E%3Cpath d='M4.5 10V7.5Q4.5 4.5 7.5 4.5H10' stroke-width='0.8'/%3E%3Cpath d='M3.6 3.6l1.3-1.3 1.3 1.3-1.3 1.3z' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E") bottom right / 22px 22px no-repeat;
+}
+.sidebar--collapsed::after {
+  display: none;
+}
+/* Under a panel's title: a rule fading at both ends, a diamond in the middle. */
+.showcase__head {
+  position: relative;
+  margin-bottom: 6px;
+}
+.showcase__head::after {
+  position: absolute;
+  right: 18px;
+  bottom: -5px;
+  left: 18px;
+  height: 9px;
+  background: var(--accent-line);
+  content: '';
+  pointer-events: none;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M4.5 0.6 8.4 4.5 4.5 8.4 0.6 4.5z' fill='black' stroke='none'/%3E%3C/svg%3E") center / 9px 9px no-repeat,
+    linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent) center / 100% 1px no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M4.5 0.6 8.4 4.5 4.5 8.4 0.6 4.5z' fill='black' stroke='none'/%3E%3C/svg%3E") center / 9px 9px no-repeat,
+    linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent) center / 100% 1px no-repeat;
+}
+.showcase__title {
+  font-family: 'Alegreya Variable', Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+.sidebar__title {
+  font-family: 'Alegreya Variable', Georgia, serif;
+  font-size: 25px;
+  font-weight: 600;
+}
+
+/* ---------- Progress bars (Fill) ---------- */
+.fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: 1px;
+  border-radius: inherit;
+  background: var(--accent-line);
+  transition: width 0.5s var(--ease-out);
+}
+.quest-bar > .fill,
+.hairline > .fill {
+  background: var(--accent);
+}
+.hairline {
+  position: relative;
+}
+/* A glint at the tip while it moves forward. */
+.fill::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  box-shadow: 0 0 8px 2px var(--accent);
+  content: '';
+  opacity: 0;
+  transform: translate(50%, -50%);
+}
+.fill.is-rising::after {
+  animation: fill-glint 0.9s ease-out;
+}
+/* Full: gold, ending in a small diamond. */
+.fill.is-complete {
+  background: var(--accent);
+}
+.fill.is-complete::before {
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: 5px;
+  height: 5px;
+  background: var(--rarity-5);
+  content: '';
+  transform: translateY(-50%) rotate(45deg);
+}
+.quest-bar > .fill.is-complete::before {
+  display: none;
+}
+@keyframes fill-glint {
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- A closing panel slides away (App PANEL_LEAVE_MS) ---------- */
+.is-panel-leaving .showcase {
+  animation: float-out 0.16s ease-in forwards;
+  pointer-events: none;
+}
+@keyframes float-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

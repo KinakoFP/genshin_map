@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { AreaLabel, MapLabelNode, MapPoint } from '../../../shared/mapTypes'
 import { usePersistentState } from '../hooks/usePersistentState'
+import { Fill } from './Fill'
 import {
   CHAIN_KINDS,
   EASY_PRIMO_LABELS,
@@ -179,7 +180,7 @@ export function ExplorePanel({
 function Bar({ done, total }: { done: number; total: number }) {
   return (
     <span className="cat-rule explore-bar" aria-hidden="true">
-      <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+      <Fill pct={total ? (done / total) * 100 : 0} />
     </span>
   )
 }
