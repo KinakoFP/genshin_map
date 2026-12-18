@@ -499,14 +499,17 @@ h3.book-p {
   box-sizing: border-box;
   padding: 34px 48px;
   overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 0 76px;
   background: var(--paper);
   color: var(--ink);
-  column-count: 2;
-  column-gap: 76px;
+  overscroll-behavior: contain;
 }
 .is-single .book-toc {
   padding: 24px;
-  column-count: 1;
+  grid-template-columns: 1fr;
 }
 .book-toc h2 {
   margin: 0 0 18px;
@@ -516,8 +519,10 @@ h3.book-p {
 }
 .book-toc section {
   margin-bottom: 26px;
+  scroll-margin-top: 20px;
 }
-.book-toc h3 {
+.book-toc h3,
+.book-chooser h3 {
   margin: 0 0 4px;
   padding-bottom: 7px;
   border-bottom: 1px solid color-mix(in srgb, var(--faint) 40%, transparent);
@@ -525,19 +530,23 @@ h3.book-p {
   font-size: 25px;
   font-weight: 500;
 }
-.book-toc em {
+.book-toc em,
+.book-chooser em {
   color: var(--faint);
   font-size: 15.5px;
 }
-.book-toc ol {
+.book-toc ol,
+.book-acts {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.book-toc li {
+.book-toc li,
+.book-acts li {
   break-inside: avoid;
 }
-.book-toc li button {
+.book-toc li button,
+.book-acts li button {
   display: grid;
   width: calc(100% + 20px);
   min-height: 42px;
@@ -554,26 +563,34 @@ h3.book-p {
   text-align: left;
 }
 .book-toc li button:hover,
-.book-toc li .is-here {
+.book-toc li .is-here,
+.book-acts li button:hover,
+.book-acts li .is-here,
+.book-acts li .is-open {
   background: color-mix(in srgb, var(--faint) 15%, transparent);
 }
-.book-toc li .is-here {
+.book-toc li .is-here,
+.book-acts li .is-here {
   font-weight: 700;
 }
-.book-toc li .is-read {
+.book-toc li .is-read,
+.book-acts li .is-read {
   color: var(--faint);
 }
-.book-toc li em {
+.book-toc li em,
+.book-acts li em {
   display: block;
   font-weight: 400;
 }
-.book-toc li span:first-child {
+.book-toc li span:first-child,
+.book-acts li span:first-child {
   color: var(--faint);
   font-family: 'Alegreya SC', Georgia, serif;
   font-size: 14px;
   font-weight: 400;
 }
-.book-toc i {
+.book-toc i,
+.book-acts i {
   color: var(--faint);
   font-style: normal;
 }
@@ -628,4 +645,65 @@ h3.book-p {
   border-color: rgba(216, 199, 160, 0.28);
   background: #1b2638;
   color: var(--accent-ink);
+}
+
+/* A nation's acts, over the open book. */
+.book-chooser {
+  position: absolute;
+  top: 6%;
+  right: 4%;
+  z-index: 7;
+  display: flex;
+  width: min(440px, 88%);
+  max-height: 88%;
+  flex-direction: column;
+  padding: 18px 22px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    0 0 0 1px color-mix(in srgb, var(--faint) 35%, transparent);
+  color: var(--ink);
+}
+.book-chooser header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--faint) 40%, transparent);
+}
+.book-chooser h3 {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.book-chooser__dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.book .book-chooser header button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--faint);
+  font-size: 15px;
+}
+.book .book-chooser header button:hover {
+  background: color-mix(in srgb, var(--faint) 15%, transparent);
+  color: var(--ink);
+}
+.book-acts {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.is-single .book-chooser {
+  right: 2%;
+  left: 2%;
+  width: auto;
 }

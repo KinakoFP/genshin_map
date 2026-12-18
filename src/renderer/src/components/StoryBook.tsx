@@ -118,6 +118,10 @@ export function StoryBook({ onClose }: { onClose: () => void }) {
   const [night, setNight] = usePersistentState('bookNight', false)
   const [size, setSize] = usePersistentState('bookSize', 1)
   const [view, setView] = useState<'cover' | 'toc' | 'page'>('cover')
+  /** A nation's tab clicked while reading: its acts to pick from. */
+  const [chooser, setChooser] = useState<number | null>(null)
+  const toc = useRef<HTMLDivElement>(null)
+  useEffect(() => setChooser(null), [view])
   const [geo, setGeo] = useState(geometry)
 
   /** Place in the book: a block, not a page (page numbers change with the window). Infinity: the act's end. */
@@ -212,6 +216,7 @@ export function StoryBook({ onClose }: { onClose: () => void }) {
     Array.from({ length: geo.spread }, (_, i) => ({ act: a, page: first + i }))
 
   const open = useCallback((a: BookAct, block?: number): void => {
+    setChooser(null)
     looking.current = block === undefined
     setTurn(null)
     setPlace({ act: a, block: block ?? -1 })
@@ -238,16 +243,17 @@ export function StoryBook({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(t)
   }, [turn?.key])
 
-  const keys = useRef({ go, onClose, view })
-  keys.current = { go, onClose, view }
+  const keys = useRef({ go, onClose, view, chooser })
+  keys.current = { go, onClose, view, chooser }
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      const { go, onClose, view } = keys.current
+      const { go, onClose, view, chooser } = keys.current
       if (e.key === 'Escape') {
         e.stopPropagation()
+        if (chooser !== null) return setChooser(null)
         return view === 'cover' ? onClose() : setView('cover')
       }
-      if (view !== 'page') return
+      if (view !== 'page' || chooser !== null) return
       const dir = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0
       if (dir) {
         e.preventDefault()
@@ -259,6 +265,44 @@ export function StoryBook({ onClose }: { onClose: () => void }) {
   }, [])
 
   const marked = mark ? (acts.find((a) => a.id === mark.act) ?? null) : null
+
+  /** Contents in two columns of about as many acts each, so all of it scrolls. */
+  const columns = useMemo(() => {
+    if (!parts) return []
+    const total = parts.reduce((s, p) => s + p.acts.length + 2, 0)
+    let used = 0
+    const cut = parts.findIndex((p) => (used += p.acts.length + 2) >= total / 2) + 1
+    return geo.spread === 2 ? [parts.slice(0, cut), parts.slice(cut)] : [parts]
+  }, [parts, geo.spread])
+
+  // A tab: on the contents, scrolls to its nation; while reading, lists its acts.
+  const pickPart = (i: number): void => {
+    if (view === 'toc') {
+      toc.current?.querySelector(`[data-part="${i}"]`)?.scrollIntoView({ block: 'start' })
+      return
+    }
+    setChooser((c) => (c === i ? null : i))
+  }
+
+  const actItem = (a: BookAct) => (
+    <li key={a.id}>
+      <button
+        className={marked?.id === a.id ? 'is-here' : read.includes(a.id) ? 'is-read' : act?.id === a.id && view === 'page' ? 'is-open' : ''}
+        onClick={() => (marked?.id === a.id ? resume() : open(a))}
+      >
+        <span>{a.short}</span>
+        <span>
+          {a.title}
+          {marked?.id === a.id && mark && (
+            <em>
+              Ton marque-page, scène {mark.scene + 1} sur {mark.scenes}
+            </em>
+          )}
+        </span>
+        {read.includes(a.id) && <i aria-label="terminé">✓</i>}
+      </button>
+    </li>
+  )
   const part = act && parts ? parts[act.part] : null
   const resume = (): void => {
     if (marked && mark) open(marked, mark.block)
@@ -448,9 +492,10 @@ export function StoryBook({ onClose }: { onClose: () => void }) {
             return (
               <button
                 key={p.chapter}
-                className={`book-tab${past ? ' is-past' : ''}${view === 'page' && act?.part === i ? ' is-on' : ''}`}
+                className={`book-tab${past ? ' is-past' : ''}${(chooser ?? (view === 'page' ? act?.part : -1)) === i ? ' is-on' : ''}`}
+                aria-expanded={view === 'page' ? chooser === i : undefined}
                 style={{ '--tab': p.color, top: `${((i + 0.25) / parts.length) * 100}%`, height: `${88 / parts.length}%` } as CSSProperties}
-                onClick={() => open(p.acts[0])}
+                onClick={() => pickPart(i)}
                 title={`${p.place}, ${lowerFirst(p.chapter)}`}
               >
                 {p.place}
@@ -459,40 +504,40 @@ export function StoryBook({ onClose }: { onClose: () => void }) {
           })}
           <div className="book-stack" style={{ left: -4 - progress * 8, right: -12 + progress * 8 }} />
           {view === 'toc' ? (
-            <div className="book-toc">
-              <h2>Sommaire</h2>
-              {parts.map((p) => (
-                <section key={p.chapter}>
+            <div className="book-toc" ref={toc}>
+              {columns.map((col, c) => (
+                <div key={c}>
+                  {c === 0 && <h2>Sommaire</h2>}
+                  {col.map((p) => (
+                <section key={p.chapter} data-part={parts.indexOf(p)}>
                   <h3>
                     {p.place} <em>{p.chapter}</em>
                   </h3>
                   <ol>
-                    {p.acts.map((a) => (
-                      <li key={a.id}>
-                        <button
-                          className={marked?.id === a.id ? 'is-here' : read.includes(a.id) ? 'is-read' : ''}
-                          onClick={() => (marked?.id === a.id ? resume() : open(a))}
-                        >
-                          <span>{a.short}</span>
-                          <span>
-                            {a.title}
-                            {marked?.id === a.id && mark && (
-                              <em>
-                                Ton marque-page, scène {mark.scene + 1} sur {mark.scenes}
-                              </em>
-                            )}
-                          </span>
-                          {read.includes(a.id) && <i aria-label="terminé">✓</i>}
-                        </button>
-                      </li>
-                    ))}
+                    {p.acts.map(actItem)}
                   </ol>
                 </section>
+                  ))}
+                </div>
               ))}
             </div>
           ) : (
             <>
               <div className="book-pages">{leaves}</div>
+              {chooser !== null && (
+                <div className="book-chooser" role="dialog" aria-label={`Actes : ${parts[chooser].place}`}>
+                  <header>
+                    <span className="book-chooser__dot" style={{ background: parts[chooser].color }} />
+                    <h3>
+                      {parts[chooser].place} <em>{parts[chooser].chapter}</em>
+                    </h3>
+                    <button onClick={() => setChooser(null)} aria-label="Fermer la liste des actes">
+                      ✕
+                    </button>
+                  </header>
+                  <ol className="book-acts">{parts[chooser].acts.map(actItem)}</ol>
+                </div>
+              )}
               <span className="book-ribbon" />
               <button
                 className="book-arrow is-prev"
