@@ -53,6 +53,9 @@ export interface Showcase {
     achievements: number | null
     abyss: string | null
     avatarId: number | null
+    /** Image names from Enka's stores (« UI_NameCardPic_Bp1_P », « UI_AvatarIcon_Ambor_Circle »). */
+    namecard?: string | null
+    picture?: string | null
     shown: { id: number; level: number }[]
   }
   /** Empty when the player hides character details in their profile. */

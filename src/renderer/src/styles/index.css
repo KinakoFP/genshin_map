@@ -7575,3 +7575,73 @@ select option {
     max-width: 180px;
   }
 }
+
+/* The player's namecard across the top of the sidebar (ProfileBanner). */
+.profile-banner {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  height: 74px;
+  padding: 0 18px;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--hover);
+  color: var(--text-primary);
+  text-align: left;
+}
+.profile-banner__card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 40%;
+  pointer-events: none;
+}
+/* Readable over any namecard: darker on the text side, fading into the panel. */
+.profile-banner::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(13, 15, 18, 0.88) 0%, rgba(13, 15, 18, 0.55) 55%, rgba(13, 15, 18, 0.1) 100%),
+    linear-gradient(0deg, var(--panel) 0%, transparent 45%);
+  content: '';
+  pointer-events: none;
+}
+.profile-banner > :not(.profile-banner__card) {
+  position: relative;
+  z-index: 1;
+}
+.profile-banner__pic {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border: 2px solid var(--accent-line);
+  border-radius: 50%;
+  background: var(--panel-solid);
+}
+.profile-banner__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.profile-banner__text b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-banner__text small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.profile-banner:hover::after {
+  background:
+    linear-gradient(90deg, rgba(13, 15, 18, 0.8) 0%, rgba(13, 15, 18, 0.45) 55%, rgba(13, 15, 18, 0) 100%),
+    linear-gradient(0deg, var(--panel) 0%, transparent 45%);
+}

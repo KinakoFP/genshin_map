@@ -109,7 +109,7 @@ const KEPT_PROPS: [&str; 25] = [
     "46", "2000", "2001", "2002",
 ];
 /// Bump when the trimmed showcase changes shape: older caches are refetched.
-const SHOWCASE_SCHEMA: u64 = 3;
+const SHOWCASE_SCHEMA: u64 = 4;
 const COSTUMES_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 
 /// Costume id → its icon and splash art names ("UI_AvatarIcon_…", "UI_Costume_…"),
@@ -137,6 +137,32 @@ async fn costumes(app: &AppHandle) -> Map<String, Value> {
             out
         }
         Err(_) => cached.and_then(|c| c["costumes"].as_object().cloned()).unwrap_or_default(),
+    }
+}
+
+/// Namecard and profile picture ids → their image names ("UI_NameCardPic_…",
+/// "UI_AvatarIcon_…_Circle"), from Enka.Network's public stores (GitHub;
+/// nothing about the player is sent). Cached 7 days, like the costumes.
+async fn profile_images(app: &AppHandle) -> Value {
+    let path = data_dir(app).join("profile-images.json");
+    let cached = read_json::<Value>(&path);
+    if let Some(c) = &cached {
+        if now_ms().saturating_sub(c["fetchedAt"].as_u64().unwrap_or(0)) < COSTUMES_TTL_MS {
+            return c.clone();
+        }
+    }
+    let store = "https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/gi";
+    let name = |v: &Value| v.as_str().map(|s| s.trim_start_matches("/ui/").split('.').next().unwrap_or("").to_string());
+    let read = |list: Value, key: &str| -> Map<String, Value> {
+        list.as_object().into_iter().flatten().filter_map(|(id, v)| Some((id.clone(), json!(name(&v[key])?)))).collect()
+    };
+    match (get_json::<Value>(&format!("{store}/namecards.json")).await, get_json::<Value>(&format!("{store}/pfps.json")).await) {
+        (Ok(cards), Ok(pfps)) => {
+            let out = json!({ "fetchedAt": now_ms(), "namecards": read(cards, "Icon"), "pictures": read(pfps, "IconPath") });
+            let _ = write_json(&path, &out);
+            out
+        }
+        _ => cached.unwrap_or(Value::Null),
     }
 }
 
@@ -216,6 +242,8 @@ async fn fetch_showcase(app: &AppHandle, uid: &str) -> Result<Value, String> {
     let raw: Vec<Value> = d["avatarInfoList"].as_array().cloned().unwrap_or_default();
     let costumes = costumes(app).await;
     let costumes = &costumes;
+    let images = profile_images(app).await;
+    let image = |kind: &str, id: &Value| images[kind].get(id.to_string()).cloned().unwrap_or(Value::Null);
     let avatars: Vec<Value> = stream::iter(raw)
         .map(|a| async move {
             let order = talent_order(app, a["avatarId"].as_i64().unwrap_or(0)).await;
@@ -234,6 +262,8 @@ async fn fetch_showcase(app: &AppHandle, uid: &str) -> Result<Value, String> {
             "signature": p["signature"], "achievements": p["finishAchievementNum"],
             "abyss": if p["towerFloorIndex"].is_null() { Value::Null } else { json!(format!("{}-{}", p["towerFloorIndex"], p["towerLevelIndex"])) },
             "avatarId": p["profilePicture"]["avatarId"],
+            "namecard": image("namecards", &p["nameCardId"]),
+            "picture": image("pictures", &p["profilePicture"]["id"]),
             "shown": p["showAvatarInfoList"].as_array().map(|l| l.iter().map(|x| json!({ "id": x["avatarId"], "level": x["level"] })).collect::<Vec<_>>()).unwrap_or_default(),
         },
         // Empty when the player hides character details in their profile.

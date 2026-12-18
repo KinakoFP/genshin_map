@@ -11,6 +11,7 @@ import { RegionSelector } from './RegionSelector'
 import { MapSwitcher } from './MapSwitcher'
 import { PanelActions } from './PanelFrame'
 import type { PanelName } from '../api'
+import { ProfileBanner } from './ProfileBanner'
 import { PrefarmPanel } from './PrefarmPanel'
 import { TeamBar, type TeamFocus } from './TeamBar'
 import { usePersistentState } from '../hooks/usePersistentState'
@@ -457,6 +458,7 @@ export function CategorySidebar({
 
   return (
     <aside className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`} aria-hidden={collapsed}>
+      {!farming && <ProfileBanner onOpen={() => onTogglePanel('showcase')} />}
       {farming ? (
         <div className="sidebar__head sidebar__head--char">
           <div className="sidebar__head-row">

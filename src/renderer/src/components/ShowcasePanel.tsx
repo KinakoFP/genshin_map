@@ -29,6 +29,7 @@ import { buildScore } from '../lib/buildScore'
 import { WeaponSimulator } from './WeaponSimulator'
 import { TeamsGuide } from './TeamsGuide'
 import { ConstellationsPanel } from './ConstellationsPanel'
+import { pictureUrl } from './ProfileBanner'
 import { InvestmentPanel } from './InvestmentPanel'
 
 
@@ -201,9 +202,10 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
 function PlayerCard({ data, idx }: { data: Showcase; idx: NameIndex | null }) {
   const p = data.player
   const pic = p.avatarId ? avatarInfo(idx, p.avatarId) : null
+  const src = p.picture ? pictureUrl(p.picture) : pic?.icon ? iconUrl(pic.icon) : null
   return (
     <div className="showcase-player">
-      {pic?.icon ? <img className="showcase-player__pic" src={iconUrl(pic.icon)} alt="" /> : null}
+      {src ? <img className="showcase-player__pic" src={src} alt="" /> : null}
       <div className="showcase-player__text">
         <span className="showcase-player__name">{p.nickname}</span>
         <span className="showcase-player__meta">
