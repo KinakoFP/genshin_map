@@ -1,5 +1,5 @@
 import type { CostEntry } from '../../../shared/characterTypes'
-import { CHARACTER_COSTS, WEAPON_COSTS } from '../data/characterStore'
+import { CHARACTERS, CHARACTER_COSTS, WEAPON_COSTS } from '../data/characterStore'
 import type { UpcomingCharacter } from '../data/upcoming'
 import { categorizeCost } from './characterCost'
 
@@ -77,6 +77,22 @@ function resolveMaterials(list: UpcomingCharacter['materials'], idOffset = 0): P
     return { entry, available: true }
   })
   return out.sort((a, b) => Number(b.available) - Number(a.available))
+}
+
+const plain = (name: string): string =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+
+/**
+ * Whether the character data (genshin-db) already has this character: it then
+ * lives with the other characters, with its real materials, and leaves Préfarm.
+ */
+export function inCharacterData(character: UpcomingCharacter): boolean {
+  const key = plain(character.name)
+  return CHARACTERS.some((c) => plain(c.name) === key || (c.nameEn != null && plain(c.nameEn) === key))
 }
 
 /** Days until the release date (negative once out), or null without a date. */

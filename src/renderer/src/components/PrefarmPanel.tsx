@@ -6,7 +6,7 @@ import { useCharacterDataVersion } from '../data/characterStore'
 import { UPCOMING_CHARACTERS, type UpcomingCharacter } from '../data/upcoming'
 import { elementColor } from '../lib/elements'
 import { farmRouteFor } from '../lib/farmRoute'
-import { daysUntil, prefarmMaterials, prefarmTotal, prefarmWeaponMaterials, type PrefarmMaterial } from '../lib/prefarm'
+import { daysUntil, inCharacterData, prefarmMaterials, prefarmTotal, prefarmWeaponMaterials, type PrefarmMaterial } from '../lib/prefarm'
 import { weaponTypeShort } from '../lib/weaponTypes'
 import { usePersistentState } from '../hooks/usePersistentState'
 import {
@@ -429,7 +429,9 @@ export function PrefarmPanel(farm: FarmProps) {
   const [checkedNames, setCheckedNames] = usePersistentState<string[]>('prefarmChecked', [])
   const toggleChecked = (name: string): void =>
     setCheckedNames((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
-  const byDate = UPCOMING_CHARACTERS.slice().sort(
+  // Re-read when fresh character data arrives: a character it now lists moves out of Préfarm.
+  useCharacterDataVersion()
+  const byDate = UPCOMING_CHARACTERS.filter((c) => !inCharacterData(c)).sort(
     (a, b) => (daysUntil(a.release) ?? 9999) - (daysUntil(b.release) ?? 9999)
   )
   const checked = byDate.filter((c) => checkedNames.includes(c.name))
@@ -438,7 +440,7 @@ export function PrefarmPanel(farm: FarmProps) {
   const open = byDate.find((c) => c.name === openName)
   if (open) return <PrefarmDetail character={open} farm={farm} onBack={() => setOpenName(null)} />
 
-  // Out already: kept (still handy until removed from the file), but last.
+  // Out already but not yet in the character data: kept, but last.
   const isOut = (c: UpcomingCharacter): boolean => (daysUntil(c.release) ?? 0) < 0
   const upcoming = byDate.filter((c) => !isOut(c))
   const released = byDate.filter(isOut)
