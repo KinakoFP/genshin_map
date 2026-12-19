@@ -77,6 +77,17 @@ const ZERO_ORIGIN: [number, number] = [0, 0]
 /** How long a closing panel takes to slide away (index.css float-out). */
 const PANEL_LEAVE_MS = 160
 
+/** « Mondstadt », « Nod-Krai »… → the key index.css draws a pattern for, or ''. */
+const REGIONS = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'nodkrai', 'snezhnaya']
+function regionKey(name: string): string {
+  const plain = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+  return REGIONS.find((r) => plain.includes(r)) ?? ''
+}
+
 export default function App() {
   const characterDataVersion = useCharacterDataVersion() // re-render children when fresh character data lands
   useTalentGuidesVersion() // team totals follow the talent priority once it lands
@@ -877,6 +888,17 @@ export default function App() {
     )
   }, [mapInstance, data, allAreas])
 
+  // The nation under the middle of the map, for the sidebar's faint pattern
+  // (index.css, data-region): read once a move ends, never while it moves.
+  const [lookRegion, setLookRegion] = useState('')
+  useEffect(() => {
+    if (!mapInstance) return setLookRegion('')
+    const read = (): void => setLookRegion(regionKey(regionAtCenter()?.name ?? ''))
+    read()
+    mapInstance.on('moveend', read)
+    return () => void mapInstance.off('moveend', read)
+  }, [mapInstance, regionAtCenter])
+
   const enterRegionMode = useCallback(() => {
     if (!regionMode) {
       saveRegionSnapshot({ visible: visibleLabelIds, mapId: currentMapId })
@@ -1045,6 +1067,7 @@ export default function App() {
   return (
     <div
       className={`app${interactive ? '' : ' app--passthrough'}${minimap ? ' app--mini' : ''}${!panel && leaving ? ' is-panel-leaving' : ''}`}
+      data-region={lookRegion || undefined}
       style={bodyStyle}
     >
       {minimap && (

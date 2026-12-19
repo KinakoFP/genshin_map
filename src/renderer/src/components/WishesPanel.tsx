@@ -6,6 +6,7 @@ import { wishItem } from '../lib/wishItems'
 import { bannerStats, HARD_PITY, latestUid } from '../lib/wishStats'
 import { PanelHead } from './PanelFrame'
 import { FiveStarCards, WishLuck, WishSituation } from './WishCards'
+import { iconUrl } from '../lib/builds'
 import { WishImport } from './WishImport'
 
 const BANNERS: { id: WishBanner; name: string }[] = [
@@ -151,7 +152,18 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
                 <ul className="wish-rows">
                   {rows.slice(0, shown).map((w) => (
                     <li key={w.id} className={`is-rank-${w.rank}`}>
-                      <span>{wishItem(w.name, idx).name}</span>
+                      <span className="wish-rows__item">
+                        {w.rank === 5 && wishItem(w.name, idx).icon && (
+                          <img
+                            className="wish-rows__face"
+                            src={iconUrl(wishItem(w.name, idx).icon!)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+                        {wishItem(w.name, idx).name}
+                      </span>
                       <small>
                         {day(w.time)} {w.time.slice(11, 16)}
                       </small>

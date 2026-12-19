@@ -19,6 +19,7 @@ export function AppearanceSettings() {
         {(
           [
             ['night', 'Nuit'],
+            ['starry', 'Nuit étoilée'],
             ['parchment', 'Parchemin']
           ] as const
         ).map(([id, name]) => (

@@ -244,6 +244,9 @@ export function FiveStarCards({ kind, fives, idx }: { kind: WishBanner; fives: F
           return (
             <li key={f.wish.id} className={`wish-card${item.element ? '' : ' is-weapon'}`} style={elementVar(item.element)}>
               {item.icon && <img src={iconUrl(item.icon)} alt="" loading="lazy" decoding="async" draggable={false} />}
+              <span className="wish-card__stars" aria-hidden="true">
+                ★★★★★
+              </span>
               <span
                 className={`wish-card__pity is-${tone}`}
                 title={f.atLeast ? 'Premier 5★ connu : des vœux plus anciens peuvent manquer' : `Obtenu au ${f.pity}e vœu`}

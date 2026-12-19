@@ -5,6 +5,7 @@ import { CHARACTERS, type CharacterEntry } from '../data/charactersData'
 import { useCharacterDataVersion } from '../data/characterStore'
 import { CharacterAvatar } from './CharacterAvatar'
 import { ELEMENTS, elementColor } from '../lib/elements'
+import { ElementIcon } from './ElementIcon'
 import { WEAPON_TYPES } from '../lib/weaponTypes'
 
 /**
@@ -117,6 +118,7 @@ export function CharacterPicker({
                   style={{ '--element-color': elementColor(el) } as CSSProperties}
                   onClick={() => setElement(element === el ? null : el)}
                 >
+                  <ElementIcon element={el} size={12} />
                   {el}
                 </button>
               ))}

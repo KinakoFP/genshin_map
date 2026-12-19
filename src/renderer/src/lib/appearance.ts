@@ -2,7 +2,7 @@ import { readPersisted } from '../hooks/usePersistentState'
 
 /** How the app looks, chosen in « Apparence » (tool rail) and shared by every window. */
 export interface Appearance {
-  theme: 'night' | 'parchment'
+  theme: 'night' | 'starry' | 'parchment'
   /** Key of ACCENTS. */
   accent: string
   /** The astrolabe drawn for a second at startup. */

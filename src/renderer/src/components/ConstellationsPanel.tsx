@@ -54,6 +54,48 @@ function GainTag({ gain, suffix = '', title }: { gain: ConstellationGain | undef
   return <span className="cons-gain">{gain?.team ? 'équipe' : 'utilitaire'}</span>
 }
 
+/** Six points for a character's figure, the same every time (seeded by their id). */
+function starPoints(id: number): [number, number][] {
+  let seed = id % 2147483647 || 1
+  const rand = (): number => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+  return Array.from({ length: 6 }, (_, i) => [24 + i * 46 + (rand() - 0.5) * 18, 16 + rand() * 58])
+}
+
+/** The constellation as a figure: six stars joined in order, lit up to the ones owned. */
+function StarChart({ id, owned, open, onPick }: { id: number; owned: number; open: number | null; onPick: (i: number) => void }) {
+  const pts = starPoints(id)
+  return (
+    <svg className="cons-chart" viewBox="0 0 280 90" role="group" aria-label={`Constellation : ${owned} sur 6`}>
+      {pts.slice(1).map(([x, y], i) => (
+        <line
+          key={i}
+          x1={pts[i][0]}
+          y1={pts[i][1]}
+          x2={x}
+          y2={y}
+          className={i + 1 < owned ? 'is-lit' : undefined}
+        />
+      ))}
+      {pts.map(([x, y], i) => (
+        <g
+          key={i}
+          className={`cons-chart__star${i < owned ? ' is-lit' : ''}${open === i ? ' is-open' : ''}`}
+          transform={`translate(${x} ${y})`}
+          onClick={() => onPick(i)}
+        >
+          <title>C{i + 1}</title>
+          <circle r="11" className="cons-chart__hit" />
+          {i < owned && <circle r="7" className="cons-chart__halo" />}
+          <path d="M0 -6 1.4 -1.4 6 0 1.4 1.4 0 6 -1.4 1.4 -6 0 -1.4 -1.4z" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 /**
  * « Constellations »: the six, the ones the character has, what each does and
  * an estimate of what it adds to their damage (lib/damage.ts): talent levels
@@ -96,6 +138,7 @@ export function ConstellationsPanel({
   const nextGain = owned < 6 ? gains[owned] : null
   return (
     <div className="cons">
+      <StarChart id={avatar.id} owned={owned} open={open} onPick={(i) => setOpen(open === i ? null : i)} />
       <p className="cons__summary">
         <strong>C{owned}</strong>
         {owned < 6 && nextGain ? (

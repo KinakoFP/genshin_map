@@ -69,6 +69,15 @@
   --right-w: 330px;
 }
 
+/* « Nuit étoilée »: Nuit in deep blue; the stars are drawn in index.css. */
+:root[data-theme='starry'] {
+  --void: #0a0f1f;
+  --panel: rgba(11, 15, 31, 0.93);
+  --panel-solid: rgba(13, 18, 36, 0.97);
+  --ivory: 226, 231, 245;
+  --glow: 235, 240, 255;
+}
+
 /* « Parchemin »: a warm light theme. Same layout, only the tokens change;
    the accent is darkened so it stays readable on paper. */
 :root[data-theme='parchment'] {
@@ -115,7 +124,7 @@
 
 /* Over pictures (splash art, namecards, the book's stage) the panels stay
    dark whatever the theme, so their light text keeps its contrast. */
-:root[data-theme='parchment'] :is(.wish-hero, .profile-banner, .book, .showcase-hero, .wcard__hero) {
+:root[data-theme='parchment'] :is(.wish-hero, .profile-banner, .book, .showcase-hero, .wcard__hero, .wish-card) {
   --ivory: 236, 232, 225;
   --glow: 255, 255, 255;
   --panel: rgba(13, 15, 18, 0.92);

@@ -30,6 +30,7 @@ import { WeaponSimulator } from './WeaponSimulator'
 import { TeamsGuide } from './TeamsGuide'
 import { ConstellationsPanel } from './ConstellationsPanel'
 import { pictureUrl } from './ProfileBanner'
+import { ElementIcon } from './ElementIcon'
 import { InvestmentPanel } from './InvestmentPanel'
 
 
@@ -85,9 +86,15 @@ export function ShowcasePanel({ onClose, sidebarHidden = false }: { onClose: () 
   }
 
   const open = data?.avatars.find((a) => a.id === openId) ?? null
+  // A character's page takes on their element's colour (accent, bars, ornaments).
+  const openColor = open ? GAME_ELEMENT_COLOR[avatarInfo(idx, open.id).element] : undefined
 
   return (
-    <section className={`showcase${sidebarHidden ? ' showcase--alone' : ''}`} aria-label="Ma vitrine">
+    <section
+      className={`showcase${sidebarHidden ? ' showcase--alone' : ''}${openColor ? ' el-tint' : ''}`}
+      style={openColor ? ({ '--el-tint': openColor } as CSSProperties) : undefined}
+      aria-label="Ma vitrine"
+    >
       <PanelHead panel="showcase" onClose={onClose} closeLabel="Fermer la vitrine">
         {open ? (
           <button className="link-btn" data-pad-back onClick={() => setOpenId(null)}>
@@ -306,7 +313,10 @@ function AvatarDetail({ avatar, idx }: { avatar: ShowcaseAvatar; idx: NameIndex 
         )}
         {avatar.costume?.art && <span className="showcase-hero__skin">Tenue</span>}
         <div className="showcase-hero__text">
-          <span className="showcase-hero__name">{info.name}</span>
+          <span className="showcase-hero__name">
+            <ElementIcon element={info.element} size={18} />
+            {info.name}
+          </span>
           <span className="showcase-hero__meta">
             Nv. {avatar.level ?? '?'} · Constellation {avatar.constellation}
             {avatar.friendship ? ` · Amitié ${avatar.friendship}` : ''}
