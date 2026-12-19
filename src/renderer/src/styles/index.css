@@ -7901,3 +7901,33 @@ select option {
     transform: translateY(6px);
   }
 }
+
+/* Team DPS (published simulations) and team bonuses (Hexerei…) on team cards. */
+.team-dps {
+  padding: 1px 6px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.team-bonus-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone-pink) 16%, transparent);
+  color: var(--tone-pink);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.team-bonus__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}

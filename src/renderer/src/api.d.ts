@@ -4,7 +4,7 @@ import type { CharacterDataPayload, TalentSheetsPayload } from '../../shared/cha
 import type { UpdateInfo, UpdateProgress } from '../../shared/updateTypes'
 import type { QuestDetails, QuestListPayload, QuestSyncProgress } from '../../shared/questTypes'
 import type { WishHistory, WishImportEvent, WishSource } from '../../shared/wishTypes'
-import type { Banner, BuildNames, ConstellationData, PromoCode, Showcase, MemberBuild, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
+import type { Banner, BuildNames, ConstellationData, PromoCode, Showcase, MemberBuild, TeamSims, TeamsPayload, WeaponSim } from '../../shared/buildTypes'
 
 /** The app's bridge to the Rust side, installed by lib/tauriApi.ts (one Tauri command each). */
 /** PlayStation controller (src-tauri/src/gamepad.rs). */
@@ -60,6 +60,8 @@ export interface Api {
   getGamepadStatus: () => Promise<GamepadStatus>
   /** Best teams of a character (genshin-builds.com), by its English name. */
   getTeams: (nameEn: string) => Promise<TeamsPayload>
+  /** Published gcsim simulations including this character (KQM Sim Database), by gcsim name. */
+  getTeamSims: (name: string) => Promise<TeamSims>
   getMemberBuild: (nameEn: string) => Promise<MemberBuild>
   /** Wishes imported so far, and the past banners to read them by (src-tauri/src/wishes.rs). */
   getWishes: () => Promise<WishHistory>

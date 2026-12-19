@@ -357,7 +357,7 @@ pub async fn load_weapon(app: &AppHandle, id: i64) -> Result<Value, String> {
     Ok(entry)
 }
 
-const CONSTELLATIONS_SCHEMA: u64 = 1;
+const CONSTELLATIONS_SCHEMA: u64 = 2;
 
 /// "Rituel du sang" text from Amber: <color=…> tags and escaped newlines out.
 fn plain_text(s: &str) -> String {
@@ -479,5 +479,64 @@ fn shape_constellations(data: &Value) -> Value {
         })
         .collect();
 
-    json!({ "constellations": constellations, "talents": out_talents })
+    let team_bonuses: Vec<Value> = data["talent"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(_, t)| team_bonus(t["description"].as_str()?, t["name"].as_str().unwrap_or("")))
+        .collect();
+
+    json!({ "constellations": constellations, "talents": out_talents, "teamBonuses": team_bonuses })
+}
+
+/// A team bonus the character takes part in, written in the game as « Si
+/// l'équipe contient au moins 2 personnages héxères, elle bénéficie de l'effet
+/// <Hexerei : Rituel secret> … », then a paragraph titled with that name saying
+/// what it gives this character. Read from the text, so later bonuses written
+/// the same way are found too.
+fn team_bonus(raw: &str, talent: &str) -> Option<Value> {
+    let raw = raw.replace("\\n", "\n");
+    let rule = raw.find("Si l'équipe contient au moins ")?;
+    let after = &raw[rule + "Si l'équipe contient au moins ".len()..];
+    let needs: u64 = after.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().ok()?;
+    let effect_at = after.find("bénéficie de l'effet <color=")?;
+    let named = &after[effect_at..];
+    let open = named.find('>')? + 1;
+    let close = named.find("</color>")?;
+    let name = named[open..close].trim().to_string();
+    // The paragraph titled with the bonus's name.
+    let title = format!(">{name}</color>\n");
+    let body = raw.rfind(&title).map(|i| &raw[i + title.len()..]).unwrap_or("");
+    let body = body.split("\n\n").next().unwrap_or("");
+    let effect = strip_links(&plain_text(body)).trim().to_string();
+    Some(json!({ "name": name, "needs": needs, "effect": effect, "talent": talent }))
+}
+
+/// « {LINK#P1232101}Manifestation…{/LINK} » → « Manifestation… ».
+fn strip_links(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find("{LINK#").or_else(|| rest.find("{/LINK}")) {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        rest = rest.find('}').map(|j| &rest[j + 1..]).unwrap_or("");
+    }
+    out.push_str(rest);
+    out
+}
+
+#[cfg(test)]
+mod team_bonus_tests {
+    use super::team_bonus;
+
+    #[test]
+    fn reads_hexerei_from_venti_and_durin() {
+        let venti = team_bonus("Après avoir terminé le <color=#FFD780FF>devoir de la sorcière « Du réveil du vent »</color>, Venti devient un personnage <color=#FFD780FF>héxère</color>. Si l'équipe contient au moins 2 personnages héxères, elle bénéficie de l'effet <color=#FFD780FF>Hexerei : Rituel secret</color> qui améliore les personnages héxères.\\n\\n<color=#FFD780FF>Hexerei : Rituel secret</color>\\nPendant la durée de l'œil de la tempête créé par son déchaînement élémentaire <color=#FFD780FF>Ode au vent</color>, pendant 4 s après qu'un personnage déployé à proximité a déclenché une réaction de Dispersion ou d'Astrodispersion, ses DGT augmentent de 50 % et l'œil de la tempête de Venti inflige des DGT d'une valeur équivalant à 135 % des DGT d'origine.", "Veillée").unwrap();
+        assert_eq!(venti["name"], "Hexerei : Rituel secret");
+        assert_eq!(venti["needs"], 2);
+        assert!(venti["effect"].as_str().unwrap().starts_with("Pendant la durée de l'œil de la tempête"));
+        let durin = team_bonus("Après avoir terminé le <color=#FFD780FF>devoir de la sorcière « De ce monde »</color>, Durin devient un personnage <color=#FFD780FF>héxère</color>. Si l'équipe contient au moins 2 personnages héxères, elle bénéficie de l'effet <color=#FFD780FF>Hexerei : Rituel secret</color> qui améliore les personnages héxères.\\n\\n<color=#FFD780FF>Hexerei : Rituel secret</color>\\nTous les effets, sauf la durée, de l'aptitude d'élévation {LINK#P1232101}<color=#FFD780FF>Manifestation lumineuse du calcul divin</color>{/LINK} augmentent de 75 %.", "Veillée").unwrap();
+        assert_eq!(durin["effect"], "Tous les effets, sauf la durée, de l'aptitude d'élévation Manifestation lumineuse du calcul divin augmentent de 75 %.");
+        assert!(team_bonus("Augmente l'ATQ de 20 %.", "x").is_none());
+    }
 }

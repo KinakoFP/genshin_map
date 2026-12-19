@@ -143,6 +143,17 @@ export interface ConstellationData {
       { name: string; lines: { label: string; format: string; params: number[] }[]; levels: number[][] }
     >
   >
+  /**
+   * Team bonuses the character takes part in (Hexerei : Rituel secret…): the
+   * least members needed and what it gives this character. Missing on older caches.
+   */
+  teamBonuses?: { name: string; needs: number; effect: string; talent: string }[]
+}
+
+/** Published gcsim simulations including a character (src-tauri/src/sims.rs). */
+export interface TeamSims {
+  /** team: [gcsim name, constellation] per member; dps: mean DPS on one target. */
+  sims: { team: [string, number][]; dps: number }[]
 }
 
 /** A wish banner (api.ennead.cc, src-tauri/src/banners.rs). Ids are the game's (same as Enka and Amber). */

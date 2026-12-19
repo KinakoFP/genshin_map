@@ -4,6 +4,9 @@ import { iconUrl, type NameIndex } from '../lib/builds'
 import { useBuildNames } from '../data/buildNamesStore'
 import { talentGuideByName, useTalentGuidesVersion } from '../data/talentPriorityStore'
 import { pickBuild } from '../lib/talentPriority'
+import { loadConstellations } from '../lib/constellations'
+import { formatDps, loadSims, simName, teamDps } from '../lib/teamSims'
+import type { TeamSims } from '../../../shared/buildTypes'
 
 // Teams already fetched this session, by English name.
 const cache = new Map<string, Promise<TeamsPayload>>()
@@ -266,6 +269,88 @@ function MemberCard({ member: listed, data: page, idx }: { member: TeamMember; d
   )
 }
 
+interface ActiveBonus {
+  name: string
+  members: { name: string; effect: string; talent: string }[]
+}
+
+/**
+ * Team bonuses this team gets (Hexerei : Rituel secret…), read in each
+ * member's talents (Project Amber): active once enough members take part.
+ */
+function useTeamBonuses(members: { gameId: string | undefined; name: string }[]): ActiveBonus[] {
+  const key = members.map((m) => m.gameId ?? '').join(',')
+  const [bonuses, setBonuses] = useState<ActiveBonus[]>([])
+  useEffect(() => {
+    setBonuses([])
+    let live = true
+    Promise.all(
+      members.map((m) =>
+        m.gameId ? loadConstellations(Number(m.gameId)).then((d) => d.teamBonuses ?? [], () => []) : Promise.resolve([])
+      )
+    ).then((lists) => {
+      if (!live) return
+      const byName = new Map<string, { needs: number; members: ActiveBonus['members'] }>()
+      lists.forEach((list, i) => {
+        for (const b of list) {
+          const entry = byName.get(b.name) ?? { needs: b.needs, members: [] }
+          entry.needs = Math.min(entry.needs, b.needs)
+          entry.members.push({ name: members[i].name, effect: b.effect, talent: b.talent })
+          byName.set(b.name, entry)
+        }
+      })
+      setBonuses(
+        [...byName].filter(([, b]) => b.members.length >= b.needs).map(([name, b]) => ({ name, members: b.members }))
+      )
+    })
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return bonuses
+}
+
+/** « Hexerei : Rituel secret » → « Hexerei ». */
+const bonusShort = (name: string): string => name.split(' : ')[0]
+
+function TeamBonusTags(props: { members: { gameId: string | undefined; name: string }[] }) {
+  const bonuses = useTeamBonuses(props.members)
+  return (
+    <>
+      {bonuses.map((b) => (
+        <span key={b.name} className="team-bonus-tag" title={`Bonus d'équipe actif : ${b.name}`}>
+          {bonusShort(b.name)}
+        </span>
+      ))}
+    </>
+  )
+}
+
+function TeamBonusDetails(props: { members: { gameId: string | undefined; name: string }[] }) {
+  const bonuses = useTeamBonuses(props.members)
+  return (
+    <>
+      {bonuses.map((b) => (
+        <section key={b.name} className="team-bonus">
+          <span className="eyebrow">Bonus d’équipe · {b.name}</span>
+          <ul className="team-bonus__list">
+            {b.members.map((m) => (
+              <li key={m.name}>
+                <b>{m.name}</b> : {m.effect}
+              </li>
+            ))}
+          </ul>
+          <p className="build-note">
+            Actif dès que l’équipe compte assez de persos concernés, à condition de l’avoir débloqué en jeu pour chacun
+            (aptitude « {b.members[0].talent} »).
+          </p>
+        </section>
+      ))}
+    </>
+  )
+}
+
 /**
  * Best teams for a character: the ones players really use in the Spiral Abyss
  * (YShelper's statistics), the site's own when those say too little; a click opens the team with each member's build and the rotation.
@@ -276,6 +361,20 @@ export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limi
   const [state, setState] = useState<{ data?: TeamsPayload; error?: string }>({})
   const [open, setOpen] = useState<number | null>(null)
   const [all, setAll] = useState(false)
+  const [sims, setSims] = useState<TeamSims | null>(null)
+  useEffect(() => {
+    setSims(null)
+    if (!nameEn) return
+    let live = true
+    loadSims(simName(nameEn)).then(
+      (s) => live && setSims(s),
+      () => {}
+    )
+    return () => {
+      live = false
+    }
+  }, [nameEn])
+  const icons = useIcons(idx)
   useEffect(() => {
     setState({})
     setOpen(null)
@@ -301,6 +400,12 @@ export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limi
       {(all || !limit ? data.teams : data.teams.slice(0, limit)).map((team, i) => {
         const isOpen = open === i
         const rotation = team.rotation.length > 0 ? team.rotation : derivedRotation(team, data, idx)
+        const people = team.characters.map((m) => {
+          const name = memberName(m.id, data, idx)
+          const a = m.id === 'traveler' ? null : icons.avatar(m.id, name)
+          return { name, gameId: a?.id, sim: a ? simName(a.en) : '', rank: a?.rank ?? 5 }
+        })
+        const dps = teamDps(sims, people)
         return (
           <article key={i} className={`team-card${isOpen ? ' is-open' : ''}`}>
             <button className="team-card__head" onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen}>
@@ -320,6 +425,15 @@ export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limi
               <span className="team-card__name">
                 {teamName(team, data, idx)}
                 {team.is_f2p && <span className="build-tag">F2P</span>}
+                {dps && (
+                  <span
+                    className="team-dps"
+                    title={`DPS d'équipe sur une cible : médiane de ${dps.count} simulation${dps.count > 1 ? 's' : ''} gcsim publiée${dps.count > 1 ? 's' : ''} (base KQM), persos 5★ à C0`}
+                  >
+                    ≈ {formatDps(dps.dps)} DPS
+                  </span>
+                )}
+                <TeamBonusTags members={people} />
                 {team.usage && (
                   <span className="team-card__usage" title="Part des joueurs possédant ces quatre persos qui ont joué l’équipe aux Abysses">
                     {shareText(team.usage.rate)} de ceux qui ont ces persos
@@ -335,6 +449,14 @@ export function TeamsGuide({ nameEn, limit }: { nameEn: string | undefined; limi
                     {team.usage.cycles} des 4 derniers cycles d’Abysses.
                   </p>
                 )}
+                {dps && (
+                  <p className="team-card__idea">
+                    DPS d’équipe ≈ {formatDps(dps.dps)} sur une cible : médiane de {dps.count} simulation
+                    {dps.count > 1 ? 's' : ''} gcsim publiée{dps.count > 1 ? 's' : ''} par la communauté (base KQM), avec
+                    les persos 5★ à C0. Ça dépend beaucoup des builds : c’est un ordre de grandeur.
+                  </p>
+                )}
+                <TeamBonusDetails members={people} />
                 {(team.core_idea || team.description) && (
                   <p className="team-card__idea">
                     <Rich text={team.core_idea || team.description} />

@@ -41,6 +41,7 @@ export function installTauriApi(): void {
     getWeaponSim: (id: number) => call('get_weapon_sim', { id }),
     getGamepadStatus: () => call('get_gamepad_status'),
     getTeams: (nameEn: string) => call('get_teams', { nameEn }),
+    getTeamSims: (name: string) => call('get_team_sims', { name }),
     getMemberBuild: (nameEn: string) => call('get_member_build', { nameEn }),
     getCodes: (force = false) => call('get_codes', { force }),
     getConstellations: (avatarId: number) => call('get_constellations', { avatarId }),

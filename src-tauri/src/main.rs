@@ -5,6 +5,7 @@ mod hoyolab;
 mod overlay;
 mod panels;
 mod quests;
+mod sims;
 mod builds;
 mod gamepad;
 mod teams;
@@ -160,6 +161,11 @@ async fn get_codes(app: AppHandle, force: bool) -> Result<Value, String> {
 #[tauri::command]
 fn redeem_code(code: String) -> Result<(), String> {
     quests::open_url(&codes::redeem_url(&code)?)
+}
+
+#[tauri::command]
+async fn get_team_sims(app: AppHandle, name: String) -> Result<Value, String> {
+    sims::load_sims(&app, &name).await
 }
 
 #[tauri::command]
@@ -432,6 +438,7 @@ fn main() {
             get_weapon_sim,
             get_gamepad_status,
             get_teams,
+            get_team_sims,
             get_member_build,
             get_codes,
             get_banners,
