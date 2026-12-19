@@ -7931,3 +7931,23 @@ select option {
   font-size: 12px;
   line-height: 1.45;
 }
+
+/* Wishes: how much history is kept and when to import again. */
+.wish-keep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 10px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.wish-keep p {
+  margin: 0;
+}
+.wish-keep .is-soon {
+  color: var(--tone-gold);
+}
+.wish-keep .is-late {
+  color: var(--tone-coral);
+}

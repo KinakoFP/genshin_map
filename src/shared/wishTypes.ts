@@ -17,6 +17,11 @@ export interface WishAccount {
   updatedAt: number
   /** Oldest first. */
   wishes: Partial<Record<WishBanner, Wish[]>>
+  /**
+   * Stretches HoYoverse had already forgotten when imported (times of the
+   * last wish kept before and the first read after): wishes may be missing.
+   */
+  gaps?: { banner: WishBanner; after: string; before: string }[]
 }
 
 /** A past or current banner and its featured 5★ (names without spaces or accents). */

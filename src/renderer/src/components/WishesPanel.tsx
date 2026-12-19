@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Wish, WishBanner, WishHistory, WishImportEvent } from '../../../shared/wishTypes'
+import type { Wish, WishAccount, WishBanner, WishHistory, WishImportEvent } from '../../../shared/wishTypes'
 import { useBuildNames } from '../data/buildNamesStore'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { wishItem } from '../lib/wishItems'
@@ -96,6 +96,7 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
                 {importing ? 'Fermer l’import' : 'Mettre à jour'}
               </button>
             </div>
+            <WishKeeping account={account} />
             <div className="text-tabs text-tabs--wrap" role="tablist" aria-label="Bannière">
               {BANNERS.filter((b) => b.id === '301' || b.id === banner || account.wishes[b.id]?.length).map((b) => (
                 <button
@@ -167,8 +168,8 @@ export function WishesPanel({ onClose, progress }: { onClose: () => void; progre
               )}
             </section>
             <p className="build-source">
-              HoYoverse efface les vœux après environ 6 mois : importe de temps en temps, Astrolabe garde tout sur ce PC. Dates
-              des bannières : paimon.moe.
+              HoYoverse efface les vœux après 6 mois ; Astrolabe garde tout sur ce PC, et chaque import n’ajoute que les vœux
+              qu’il ne connaît pas encore. Dates des bannières : paimon.moe.
             </p>
           </>
         )}
@@ -189,4 +190,47 @@ export function useWishImport(onTerminal?: () => void): WishImportEvent | null {
     [onTerminal]
   )
   return progress
+}
+
+const DAY = 86400000
+const dateFr = (d: Date): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+/** HoYoverse's « 2026-12-16 02:03:04 », read as a date. */
+const wishDate = (time: string): Date => new Date(time.replace(' ', 'T'))
+
+/**
+ * How much history is kept on this PC, by when to import again so nothing is
+ * lost (HoYoverse shows the last 6 months), and the stretches it had already
+ * forgotten at an import.
+ */
+function WishKeeping({ account }: { account: WishAccount }) {
+  const all = Object.values(account.wishes).flatMap((list) => list ?? [])
+  if (all.length === 0) return null
+  const times = all.map((w) => w.time).sort()
+  const first = wishDate(times[0])
+  const last = wishDate(times[times.length - 1])
+  const months = Math.max(1, Math.round((last.getTime() - first.getTime()) / (30.44 * DAY)))
+  const deadline = new Date(account.updatedAt)
+  deadline.setMonth(deadline.getMonth() + 6)
+  const left = Math.ceil((deadline.getTime() - Date.now()) / DAY)
+  const gaps = account.gaps ?? []
+  return (
+    <div className="wish-keep">
+      <p>
+        Historique gardé du {dateFr(first)} au {dateFr(last)}, soit {months} mois
+        {months > 6 ? ' (plus que ce que HoYoverse montre)' : ''}.
+      </p>
+      <p className={left <= 0 ? 'is-late' : left <= 30 ? 'is-soon' : undefined}>
+        {left <= 0
+          ? `Dernier import il y a plus de 6 mois : des vœux faits juste après ont pu être effacés par HoYoverse. Importe dès que possible.`
+          : `Importe avant le ${dateFr(deadline)} pour ne rien perdre${left <= 30 ? ` (dans ${left} jour${left > 1 ? 's' : ''})` : ''}.`}
+      </p>
+      {gaps.map((g, i) => (
+        <p key={i} className="is-late">
+          Trou possible ({BANNERS.find((b) => b.id === g.banner)?.name.toLowerCase() ?? g.banner}) entre le{' '}
+          {dateFr(wishDate(g.after))} et le {dateFr(wishDate(g.before))} : HoYoverse avait déjà effacé ces vœux à
+          l’import. Le pity et les 50/50 juste après peuvent être faux.
+        </p>
+      ))}
+    </div>
+  )
 }

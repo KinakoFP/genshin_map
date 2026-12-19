@@ -50,6 +50,27 @@ struct Account {
     updated_at: u64,
     /// Oldest first, by banner.
     wishes: BTreeMap<String, Vec<Wish>>,
+    /// Stretches HoYoverse had already forgotten when imported: wishes made
+    /// there may be missing.
+    gaps: Vec<Gap>,
+}
+
+#[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
+pub struct Gap {
+    banner: String,
+    /// Time of the last wish kept before, and of the first one read after.
+    after: String,
+    before: String,
+}
+
+/// A gap when the server's history ran out before reaching the wishes kept
+/// from last time: what lay between them is gone from HoYoverse.
+fn gap_between(kept: Option<&Vec<Wish>>, new: &[Wish], reached_end: bool, banner: &str) -> Option<Gap> {
+    let last = kept?.last()?;
+    // New wishes come newest first: the oldest read is the last one.
+    let first = new.last()?;
+    let newer = (first.id.len(), &first.id) > (last.id.len(), &last.id);
+    (reached_end && newer).then(|| Gap { banner: banner.into(), after: last.time.clone(), before: first.time.clone() })
 }
 type Accounts = BTreeMap<String, Account>;
 
@@ -362,6 +383,7 @@ async fn read_history(path: &Path, keys: Vec<Key>, tell: impl Fn(Value)) -> Resu
     for banner in BANNERS {
         let mut new: Vec<Wish> = Vec::new();
         let mut end_id = "0".to_string();
+        let mut reached_end = false;
         for page in 1.. {
             let data = match ready.take() {
                 Some(d) => d,
@@ -392,11 +414,15 @@ async fn read_history(path: &Path, keys: Vec<Key>, tell: impl Fn(Value)) -> Resu
             new.extend(wishes);
             tell(json!({ "state": "reading", "banner": banner, "count": new.len() }));
             if seen || rows.len() < PAGE {
+                reached_end = !seen;
                 break;
             }
         }
         if !new.is_empty() {
             let account = accounts.entry(uid.clone()).or_default();
+            if let Some(gap) = gap_between(account.wishes.get(banner), &new, reached_end, banner) {
+                account.gaps.push(gap);
+            }
             added += merge(account.wishes.entry(banner.into()).or_default(), new);
             account.updated_at = now_ms();
             write_json(path, &accounts)?;
@@ -785,5 +811,42 @@ mod tests {
     fn real_refusal() {
         let key = keys_in(URL, true).remove(0);
         assert_eq!(tauri::async_runtime::block_on(fetch_page(&key, "301", 1, "0")), Err(Refusal::Expired));
+    }
+}
+
+#[cfg(test)]
+mod gap_tests {
+    use super::*;
+
+    fn w(id: &str, time: &str) -> Wish {
+        Wish { id: id.into(), name: "x".into(), rank: 3, time: time.into(), gacha: "301".into() }
+    }
+
+    #[test]
+    fn gap_only_when_history_ran_out_before_the_kept_wishes() {
+        let kept = vec![w("100", "2026-01-01 00:00:00"), w("200", "2026-02-01 00:00:00")];
+        let new = vec![w("900", "2026-12-01 00:00:00"), w("800", "2026-09-01 00:00:00")];
+        let gap = gap_between(Some(&kept), &new, true, "301").unwrap();
+        assert_eq!((gap.after.as_str(), gap.before.as_str()), ("2026-02-01 00:00:00", "2026-09-01 00:00:00"));
+        // Reached a kept wish: continuous.
+        assert!(gap_between(Some(&kept), &new, false, "301").is_none());
+        // First import: nothing kept, no gap.
+        assert!(gap_between(None, &new, true, "301").is_none());
+        assert!(gap_between(Some(&vec![]), &new, true, "301").is_none());
+    }
+
+    #[test]
+    fn imports_keep_old_wishes_forever_and_never_twice() {
+        // First import: months 1 to 6.
+        let mut kept = Vec::new();
+        let first: Vec<Wish> = (1..=6).map(|m| w(&format!("{m}00"), &format!("2026-{m:02}-01 00:00:00"))).collect();
+        assert_eq!(merge(&mut kept, first), 6);
+        // Three months later the server only shows months 4 to 9.
+        let later: Vec<Wish> = (4..=9).rev().map(|m| w(&format!("{m}00"), &format!("2026-{m:02}-01 00:00:00"))).collect();
+        assert_eq!(merge(&mut kept, later.clone()), 3);
+        assert_eq!(kept.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["100", "200", "300", "400", "500", "600", "700", "800", "900"]);
+        // Scanning again adds nothing.
+        assert_eq!(merge(&mut kept, later), 0);
+        assert_eq!(kept.len(), 9);
     }
 }
